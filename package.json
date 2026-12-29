@@ -16,6 +16,7 @@
     "e2e:db:start": "bash scripts/e2e-db.sh start",
     "e2e:db:stop": "bash scripts/e2e-db.sh stop",
     "imdb:resync": "tsx scripts/imdb-resync-all.ts",
+    "brand:icons": "tsx scripts/generate-brand-icons.ts",
     "store:play:graphics": "tsx scripts/generate-play-store-graphics.ts",
     "store:play:backdrop": "tsx scripts/play-phone-backdrop.ts",
     "store:play:screenshots": "tsx scripts/generate-play-phone-screenshots.ts",

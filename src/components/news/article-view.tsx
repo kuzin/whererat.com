@@ -35,7 +35,7 @@ function typeLabel(type: NewsItemType) {
 export function TypeChip({ type }: { type: NewsItemType }) {
     const style = TYPE_STYLES[type] ?? TYPE_STYLES.update;
     return (
-        <span className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.1em] ${style.chip}`}>
+        <span className={`inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${style.chip}`}>
             {typeLabel(type)}
         </span>
     );
@@ -58,7 +58,7 @@ export function ArticleView({
     return (
         <article>
             {item.imageUrl && (
-                <div className="relative mb-8 aspect-[5/3] w-full overflow-hidden rounded-2xl sm:aspect-[5/2]">
+                <div className="relative mb-8 aspect-[5/3] w-full overflow-hidden rounded-xl sm:aspect-[5/2]">
                     <Image
                         src={item.imageUrl}
                         alt={item.imageAlt ?? ""}
@@ -79,12 +79,12 @@ export function ArticleView({
 
             <div className="flex flex-wrap items-center gap-3">
                 <TypeChip type={item.type} />
-                <time dateTime={pubDate.toISOString()} className="text-sm text-stone-500 dark:text-stone-400">
+                <time dateTime={pubDate.toISOString()} className="text-sm text-stone-600 dark:text-stone-400">
                     {formattedDate}
                 </time>
             </div>
 
-            <Title className="wr-display mt-3 text-3xl font-bold leading-tight tracking-tight text-stone-950 sm:text-4xl dark:text-stone-50">
+            <Title className="wr-title-section mt-3 text-stone-950 sm:text-3xl dark:text-stone-50">
                 {item.title}
             </Title>
 
@@ -102,7 +102,7 @@ export function ArticleView({
                 />
                 <div>
                     <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">{item.authorName}</p>
-                    <p className="text-xs text-stone-500 dark:text-stone-400">WhereRat team</p>
+                    <p className="text-xs text-stone-600 dark:text-stone-400">WhereRat team</p>
                 </div>
             </div>
         </article>

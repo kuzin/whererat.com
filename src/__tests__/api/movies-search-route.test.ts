@@ -156,6 +156,28 @@ describe("query validation", () => {
   });
 });
 
+describe("seed catalogue relevance", () => {
+  beforeEach(() => {
+    delete process.env.OMDB_API_KEY;
+    mockCatalog.mockResolvedValue([movie("b", "The Boys", "tt2"), movie("d", "The Departed", "tt1")]);
+  });
+
+  it.each([
+    ["The Departed", ["The Departed"]],
+    ["The Departedt", ["The Departed"]],
+    ["the boys", ["The Boys"]],
+    ["the zzzz", []],
+  ])("%s ignores filler words like \"the\"", async (q, titles) => {
+    const { body } = await call(`?q=${encodeURIComponent(q)}`);
+    expect(body.results.map((r: { title: string }) => r.title)).toEqual(titles);
+  });
+
+  it("still matches on \"the\" when that is the whole query", async () => {
+    const { body } = await call("?q=the");
+    expect(body.results).toHaveLength(2);
+  });
+});
+
 describe("seed catalogue (no OMDb key)", () => {
   beforeEach(() => {
     delete process.env.OMDB_API_KEY;

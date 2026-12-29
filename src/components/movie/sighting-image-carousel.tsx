@@ -156,7 +156,7 @@ export function SightingImageCarousel({
             className="pointer-events-none absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 bg-gradient-to-t from-black/75 via-black/45 to-black/25 px-6 text-center"
             aria-hidden={true}
           >
-            <p className="wr-display max-w-[20rem] text-lg font-black tracking-tight text-white drop-shadow-[0_2px_8px_rgb(0_0_0/0.85)] sm:text-xl">
+            <p className="wr-display max-w-[20rem] text-lg font-bold tracking-tight text-white drop-shadow-[0_2px_8px_rgb(0_0_0/0.85)] sm:text-xl">
               Spoiler warning
             </p>
             <p className="max-w-[22rem] text-sm font-semibold text-white/90 drop-shadow-[0_1px_4px_rgb(0_0_0/0.75)]">

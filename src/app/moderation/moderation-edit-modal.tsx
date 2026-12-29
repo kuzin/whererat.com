@@ -161,7 +161,7 @@ export function ModerationEditModal({
                 defaultChecked={submission.spoiler}
                 className="peer sr-only"
               />
-              <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-amber-500 dark:bg-stone-600 dark:peer-checked:bg-amber-500" />
+              <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-[var(--wr-selected-bg)] dark:bg-stone-600 dark:peer-checked:bg-[var(--wr-selected-bg)]" />
               <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
             </span>
           </label>

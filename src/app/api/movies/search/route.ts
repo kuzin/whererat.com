@@ -114,29 +114,39 @@ function readSeriesTotalEpisodes(snapshot: Record<string, unknown> | undefined):
   return n;
 }
 
+const FILLER_WORDS = new Set(["a", "an", "and", "in", "of", "on", "the", "to"]);
+
 function searchSeedCatalog(
   query: string,
   deletedMovieIds: Set<string>,
   catalogMovies: Movie[],
 ): MovieSearchResult[] {
   const normalizedQuery = normalizeSearchTerm(query);
-  const queryTokens = normalizedQuery.split(" ").filter(Boolean);
+  const allTokens = normalizedQuery.split(" ").filter(Boolean);
+  // "the" must not make every "The …" title a match, unless it is all there is to go on.
+  const meaningful = allTokens.filter((t) => !FILLER_WORDS.has(t));
+  const queryTokens = meaningful.length > 0 ? meaningful : allTokens;
 
   const scored = catalogMovies
     .filter((movie) => !deletedMovieIds.has(movie.id))
     .map((movie) => {
       const score = scoreTitleByQuery(movie.title, query);
+      const titleTokens = normalizeSearchTerm(movie.title).split(" ");
       // Also match on IMDb ID
       const imdbMatch = movie.externalIds.imdb.toLowerCase().includes(normalizedQuery) ? 10 : 0;
-      return { movie, score: score + imdbMatch };
+      return { movie, titleTokens, score: score + imdbMatch };
     })
-    .filter(({ score, movie }) => {
-      if (score > 0) return true;
-      // Fallback: any query token appears anywhere in title/year/imdbId
+    .filter(({ movie, titleTokens }) => {
+      // Any meaningful query word appears anywhere in title/year/imdbId
       const label = normalizeSearchTerm(
         `${movie.title} ${movie.releaseYear} ${movie.externalIds.imdb}`,
       );
-      return queryTokens.some((t) => label.includes(t));
+      return queryTokens.some(
+        (t) =>
+          label.includes(t) ||
+          // Overshot by a letter or two: "departedt" still finds "Departed".
+          titleTokens.some((word) => word.length >= 4 && t.length - word.length <= 2 && t.startsWith(word)),
+      );
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, 8);

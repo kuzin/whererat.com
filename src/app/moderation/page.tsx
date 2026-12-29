@@ -38,6 +38,10 @@ import {
 import { ResyncAllButton } from "@/components/moderation/resync-all-button";
 import { readUserStore } from "@/lib/user-store";
 import { sightingImageCount } from "@/lib/sighting-images-view";
+import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { MoviePoster } from "@/components/movie/movie-poster";
+import { WarningIcon } from "@/components/ui/icons";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -181,18 +185,12 @@ export default async function ModerationPage({
     }))
     .sort((a, b) => b.reviewCount - a.reviewCount || a.displayName.localeCompare(b.displayName));
   return (
-    <main className="wr-page-shell py-10">
+    <main className="wr-page-shell pt-10 pb-20">
+      <PageHeader title="Moderation" description="Review new sightings before they go live." />
       {session.role === "owner" ? (
-        <div className="mb-8 rounded-2xl border border-amber-600/40 bg-amber-50/80 px-5 py-4 dark:border-amber-500/20 dark:bg-amber-950/15">
-          <div className="mb-3 flex items-center gap-2">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" className="text-amber-600 dark:text-amber-400" aria-hidden>
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-              <line x1="12" y1="9" x2="12" y2="13" />
-              <line x1="12" y1="17" x2="12.01" y2="17" />
-            </svg>
-            <span className="text-sm font-bold text-amber-800 dark:text-amber-300">Owner controls</span>
-          </div>
-          <div className="flex items-center gap-1">
+        <div className="wr-card mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
+          <h2 className="wr-title-card text-stone-950 dark:text-stone-50">Owner controls</h2>
+          <div className="flex flex-wrap items-center gap-2">
             <form action={resyncAllMovies}>
               <ResyncAllButton />
             </form>
@@ -236,7 +234,7 @@ export default async function ModerationPage({
               {sightingsWithoutImages > 0 ? (
                 <span
                   aria-hidden
-                  className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full border border-amber-700/40 bg-amber-500 px-1 text-center text-[10px] font-black leading-[18px] text-stone-950 dark:border-amber-300/40 dark:bg-amber-400 dark:text-stone-950"
+                  className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full wr-selected px-1 text-center text-xs font-bold leading-5"
                 >
                   {sightingsWithoutImages > 99 ? "99+" : sightingsWithoutImages}
                 </span>
@@ -257,10 +255,10 @@ export default async function ModerationPage({
         </div>
       ) : null}
 
-      <section className="grid grid-cols-1 gap-6">
+      <section className="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-6">
         <aside className="contents">
-          <div className="order-3 wr-card-soft space-y-3 p-5 sm:p-7">
-            <h2 className="text-xl font-black text-stone-950 dark:text-stone-100">Queue health</h2>
+          <div className="order-3 wr-card space-y-3 p-5 sm:p-7">
+            <h2 className="wr-title-card text-stone-950 dark:text-stone-50">Queue health</h2>
             <dl className="mt-3 divide-y divide-stone-900/12 dark:divide-white/12">
               <div className="flex items-center justify-between py-3">
                 <dt className="flex items-center gap-2 font-bold text-stone-600 dark:text-stone-300">
@@ -270,7 +268,7 @@ export default async function ModerationPage({
                   />
                   Pending
                 </dt>
-                <dd className="text-2xl font-black text-stone-950 dark:text-yellow-100">{pendingSubmissions.length}</dd>
+                <dd className="text-2xl font-bold text-stone-950 dark:text-stone-50">{pendingSubmissions.length}</dd>
               </div>
               <div className="flex items-center justify-between py-3">
                 <dt className="flex items-center gap-2 font-bold text-stone-600 dark:text-stone-300">
@@ -280,7 +278,7 @@ export default async function ModerationPage({
                   />
                   Verified public
                 </dt>
-                <dd className="text-2xl font-black text-stone-950 dark:text-emerald-100">{stats.sightings}</dd>
+                <dd className="text-2xl font-bold text-stone-950 dark:text-stone-50">{stats.sightings}</dd>
               </div>
               <div className="flex items-center justify-between py-3">
                 <dt className="flex items-center gap-2 font-bold text-stone-600 dark:text-stone-300">
@@ -290,13 +288,13 @@ export default async function ModerationPage({
                   />
                   Spoiler flags
                 </dt>
-                <dd className="text-2xl font-black text-stone-950 dark:text-rose-100">{stats.spoilerSightings}</dd>
+                <dd className="text-2xl font-bold text-stone-950 dark:text-stone-50">{stats.spoilerSightings}</dd>
               </div>
             </dl>
           </div>
 
-          <div className="order-4 wr-card-soft space-y-3 p-5 sm:p-7">
-            <h2 className="text-xl font-black text-stone-950 dark:text-stone-100">User trust signals</h2>
+          <div className="order-4 wr-card space-y-3 p-5 sm:p-7">
+            <h2 className="wr-title-card text-stone-950 dark:text-stone-50">User trust signals</h2>
             <div className="mt-2 divide-y divide-stone-900/12 dark:divide-white/12">
               {trustSignalAccounts.map((user) => (
                 <div
@@ -312,15 +310,15 @@ export default async function ModerationPage({
                       className="h-10 w-10 rounded-xl border border-stone-900/12 object-cover dark:border-white/16"
                     />
                     <div>
-                      <p className="font-black text-stone-950 dark:text-stone-100">{user.displayName}</p>
-                      <p className="text-sm text-stone-500 dark:text-stone-400">{user.roleLabel}</p>
+                      <p className="font-bold text-stone-950 dark:text-stone-100">{user.displayName}</p>
+                      <p className="text-sm text-stone-600 dark:text-stone-400">{user.roleLabel}</p>
                     </div>
                   </div>
                   <p className="flex items-baseline gap-1.5 text-right">
-                    <span className="font-black text-stone-950 dark:text-stone-100">
+                    <span className="font-bold text-stone-950 dark:text-stone-100">
                       {user.reviewCount}
                     </span>
-                    <span className="text-xs font-semibold uppercase tracking-[0.12em] text-stone-500 dark:text-stone-400">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400">
                       Reviews
                     </span>
                   </p>
@@ -332,7 +330,7 @@ export default async function ModerationPage({
         </aside>
 
         <section
-          className="order-2 wr-card-soft p-6 sm:p-7"
+          className="order-2 min-w-0 lg:col-span-full"
           aria-label="Sightings"
         >
           <SightingsTabs
@@ -343,15 +341,7 @@ export default async function ModerationPage({
               <>
                 <div className="space-y-5">
                   {pendingSubmissions.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-stone-500/75 bg-stone-100/90 p-10 text-center dark:border-white/20 dark:bg-stone-900/40">
-                      <img src="/openmoji/color/svg/1F573.svg" alt="" width={40} height={40} className="mx-auto" aria-hidden />
-                      <h3 className="wr-display mt-3 text-2xl font-bold">
-                        Quiet burrow. No crumbs.
-                      </h3>
-                      <p className="mt-2 text-stone-700 dark:text-stone-300">
-                        New public submissions will appear here as pending reviews.
-                      </p>
-                    </div>
+                    <EmptyState title="Quiet burrow. No crumbs.">New public submissions will appear here as pending reviews.</EmptyState>
                   ) : null}
 
                   {pendingSlice.map((submission) => {
@@ -365,7 +355,7 @@ export default async function ModerationPage({
               return (
                 <article
                   key={submission.id}
-                  className="wr-card overflow-hidden rounded-2xl"
+                  className="wr-card overflow-hidden"
                 >
                   <div className="p-4 sm:p-5">
                     <div>
@@ -373,8 +363,8 @@ export default async function ModerationPage({
                       {/* ── Movie block ── */}
                       <div className="flex gap-4">
                         {posterUrl ? (
-                          <div className="w-14 sm:w-20 shrink-0 self-stretch">
-                            <Image
+                          <div className="aspect-[2/3] w-14 shrink-0 self-start sm:w-20">
+                            <MoviePoster
                               src={posterUrl}
                               alt={`${submission.movieTitle} poster`}
                               width={80}
@@ -384,16 +374,16 @@ export default async function ModerationPage({
                           </div>
                         ) : null}
                         <div className="min-w-0 self-start">
-                          <h3 className="text-xl font-black text-stone-950 dark:text-stone-100">
+                          <h3 className="wr-title-card text-stone-950 dark:text-stone-50">
                             {submission.movieTitle}
                             {submission.movieYear ? (
-                              <span className="ml-1.5 text-base font-semibold text-stone-500 dark:text-stone-400">
+                              <span className="ml-1.5 text-base font-semibold text-stone-600 dark:text-stone-400">
                                 ({submission.movieYear})
                               </span>
                             ) : null}
                           </h3>
                           {episodeContext ? (
-                            <p className="mt-0.5 truncate text-xs font-semibold uppercase tracking-[0.12em] text-stone-500 dark:text-stone-400">
+                            <p className="mt-0.5 truncate text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400">
                               {episodeContext}
                             </p>
                           ) : null}
@@ -430,7 +420,7 @@ export default async function ModerationPage({
                       {/* ── Duplicate warning ── */}
                       {catalogMovie ? (
                         <div className="mt-3 flex items-start gap-1.5 rounded-lg border border-amber-600/60 bg-amber-100 px-3 py-2.5 text-xs font-semibold text-amber-950 dark:border-amber-400/30 dark:bg-amber-950/30 dark:text-amber-200">
-                          <img src="/openmoji/color/svg/26A0.svg" alt="" width={16} height={16} className="mt-px shrink-0" aria-hidden />
+                          <WarningIcon size={16} className="mt-px shrink-0" />
                           <span>Already in catalog — verify this isn&apos;t a duplicate sighting before approving.</span>
                         </div>
                       ) : null}
@@ -438,7 +428,7 @@ export default async function ModerationPage({
                       <div className="mt-4 border-t border-stone-950/8 dark:border-white/8" />
 
                       {/* ── Sighting block ── */}
-                      <dl className="mt-3 grid grid-cols-1 gap-y-0.5 text-sm sm:grid-cols-[10rem_1fr] sm:gap-x-3 sm:gap-y-2 [&_dt]:mt-4 [&_dt]:text-xs [&_dt]:font-semibold [&_dt]:uppercase [&_dt]:tracking-wide [&_dt]:opacity-60 sm:[&_dt]:mt-0 sm:[&_dt]:text-sm sm:[&_dt]:font-bold sm:[&_dt]:normal-case sm:[&_dt]:tracking-normal sm:[&_dt]:opacity-100">
+                      <dl className="mt-3 grid grid-cols-1 gap-y-0.5 text-sm sm:grid-cols-[10rem_1fr] sm:gap-x-3 sm:gap-y-2 [&_dt]:mt-4 [&_dt]:text-xs [&_dt]:font-semibold [&_dt]:uppercase [&_dt]:tracking-wider [&_dt]:opacity-60 sm:[&_dt]:mt-0 sm:[&_dt]:text-sm sm:[&_dt]:font-bold sm:[&_dt]:normal-case sm:[&_dt]:tracking-normal sm:[&_dt]:opacity-100">
                         {episodeContext ? (
                           <>
                             <dt className="font-bold text-stone-600 dark:text-stone-400">Episode</dt>
@@ -453,7 +443,7 @@ export default async function ModerationPage({
                           {catalogMovie?.runtimeMinutes && (
                             <>
                               {" · "}
-                              <span className="text-stone-500 dark:text-stone-400">
+                              <span className="text-stone-600 dark:text-stone-400">
                                 {formatPercentAsTimestamp(submission.timestamp, catalogMovie.runtimeMinutes) ?? "—"}
                               </span>
                             </>
@@ -461,7 +451,7 @@ export default async function ModerationPage({
                         </dd>
                         <dt className="font-bold text-stone-600 dark:text-stone-400">Count</dt>
                         <dd className="text-stone-700 dark:text-stone-200">
-                          ~{formatApproximateRatLine(submission.approximateRatCount, submission.rodentTypes)}
+                          {formatApproximateRatLine(submission.approximateRatCount, submission.rodentTypes)}
                         </dd>
                         {catalogMovie?.runtimeMinutes ? (
                           <>
@@ -528,21 +518,21 @@ export default async function ModerationPage({
                                       : (opt?.label ?? id);
                                     const code = isOther ? "270F" : (opt?.openmojiCode ?? "26A0");
                                     return (
-                                      <span key={id} className="inline-flex items-center gap-1 rounded-md border border-amber-700/35 bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-950 dark:border-amber-400/25 dark:bg-amber-950/35 dark:text-amber-200">
+                                      <span key={id} className="inline-flex items-center gap-1 rounded-lg border border-amber-700/35 bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-950 dark:border-amber-400/25 dark:bg-amber-950/35 dark:text-amber-200">
                                         <img src={`/openmoji/color/svg/${code}.svg`} alt="" width={18} height={18} aria-hidden />
                                         {display}
                                       </span>
                                     );
                                   })}
                                   {submission.spoiler ? (
-                                    <span className="inline-flex items-center rounded-md border border-red-700/35 bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-950 dark:border-red-400/30 dark:bg-red-950/35 dark:text-red-200">
+                                    <span className="inline-flex items-center rounded-lg border border-red-700/35 bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-950 dark:border-red-400/30 dark:bg-red-950/35 dark:text-red-200">
                                       Spoiler
                                     </span>
                                   ) : null}
                                   {warnings.map((id) => {
                                     const opt = CONTENT_WARNING_OPTIONS.find((o) => o.id === id);
                                     return (
-                                      <span key={id} className="inline-flex items-center gap-1 rounded-md border border-yellow-700/35 bg-yellow-100 px-2 py-0.5 text-xs font-semibold text-yellow-950 dark:border-yellow-400/25 dark:bg-yellow-950/35 dark:text-yellow-200">
+                                      <span key={id} className="inline-flex items-center gap-1 rounded-lg border border-yellow-700/35 bg-yellow-100 px-2 py-0.5 text-xs font-semibold text-yellow-950 dark:border-yellow-400/25 dark:bg-yellow-950/35 dark:text-yellow-200">
                                         <img src={`/openmoji/color/svg/${opt?.openmojiCode ?? "26A0"}.svg`} alt="" width={18} height={18} aria-hidden />
                                         {formatContentWarningLabel(id, submission.rodentTypes)}
                                       </span>
@@ -557,7 +547,7 @@ export default async function ModerationPage({
                       {!catalogMovie && submission.imdbId ? (
                         <div className="mt-3 rounded-lg border border-stone-900/15 bg-stone-50 p-2.5 text-xs text-stone-700 dark:border-white/12 dark:bg-stone-900/30 dark:text-stone-300">
                           <p className="leading-relaxed">
-                            <strong><img src="/openmoji/color/svg/1F4CC.svg" alt="" width={14} height={14} style={{ display: "inline", verticalAlign: "middle" }} aria-hidden /> Note:</strong> This film is not yet in the catalog. Runtime data will be available once synced with IMDb (timestamp conversion requires duration). Approve to add it to the catalog.
+                            <strong>Note:</strong> This film is not yet in the catalog. Runtime data will be available once synced with IMDb (timestamp conversion requires duration). Approve to add it to the catalog.
                           </p>
                         </div>
                       ) : null}

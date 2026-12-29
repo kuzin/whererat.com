@@ -9,6 +9,7 @@ import { verifyModeratorSession } from "@/lib/moderator-session";
 import { getStoredModeratorById } from "@/lib/user-store";
 import { updatePassword, updateProfile } from "./actions";
 import { AvatarUploadField } from "@/components/forms/avatar-upload-field";
+import { PageHeader } from "@/components/layout/page-header";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -43,29 +44,29 @@ export default async function ProfilePage({
   }
 
   return (
-    <main className="wr-page-shell py-10">
-      <section className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
-        <aside className="self-start rounded-2xl wr-panel-warm p-8">
-          <Image
-            src={account.avatarUrl}
-            alt={`${account.name} profile picture`}
-            width={160}
-            height={160}
-            className="h-28 w-28 rounded-2xl border-2 border-stone-950/90 object-cover shadow-[2px_2px_0_0_var(--wr-shadow-btn-soft)] dark:border-white/22 dark:shadow-[2px_2px_0_0_rgb(0_0_0/0.45)]"
-          />
-          <h1 className="wr-display mt-6 text-4xl font-bold tracking-tight">
-            {account.name}
-          </h1>
-          <p className="mt-2 text-stone-800 dark:text-amber-100/90">
-            @{account.username} · {account.role}
-          </p>
-          <p className="mt-1 text-stone-800 dark:text-amber-100/90">{account.email}</p>
-
-        </aside>
+    <main className="wr-page-shell pt-10 pb-20">
+      <div className="mx-auto max-w-3xl">
+        <PageHeader
+          title={account.name}
+          media={
+            <Image
+              src={account.avatarUrl}
+              alt={`${account.name} profile picture`}
+              width={160}
+              height={160}
+              className="h-20 w-20 rounded-2xl border border-[var(--wr-card-border)] object-cover shadow-control"
+            />
+          }
+          description={
+            <>
+              @{account.username} · {account.role} · <span className="break-all">{account.email}</span>
+            </>
+          }
+        />
 
         <div className="space-y-6">
           <section className="wr-card p-6 sm:p-7">
-            <h2 className="wr-display text-3xl font-black tracking-tight">Profile settings</h2>
+            <h2 className="wr-title-section">Profile settings</h2>
             <form action={updateProfile} className="mt-6 grid gap-4">
               <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
                 Display name
@@ -84,7 +85,7 @@ export default async function ProfilePage({
                   readOnly
                   className="wr-input opacity-80"
                 />
-                <span className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                <span className="text-xs font-medium text-stone-600 dark:text-stone-400">
                   Usernames are managed by admins. Contact an admin if you need to change yours.
                 </span>
               </label>
@@ -103,7 +104,7 @@ export default async function ProfilePage({
                 <p className="wr-input flex items-center font-medium capitalize" data-testid="profile-role">
                   {account.role}
                 </p>
-                <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                <p className="text-xs font-medium text-stone-600 dark:text-stone-400">
                   Roles are managed by an owner on the Users page.
                 </p>
               </div>
@@ -115,7 +116,7 @@ export default async function ProfilePage({
           </section>
 
           <section className="wr-card p-6 sm:p-7">
-            <h2 className="wr-display text-3xl font-black tracking-tight">Update password</h2>
+            <h2 className="wr-title-section">Update password</h2>
             <form action={updatePassword} className="mt-6 grid gap-4">
               <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
                 Current password
@@ -150,12 +151,12 @@ export default async function ProfilePage({
                 />
               </label>
               <button type="submit" className="wr-btn-primary">
-                Update passphrase
+                Update password
               </button>
             </form>
           </section>
         </div>
-      </section>
+      </div>
     </main>
   );
 }

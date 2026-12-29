@@ -219,12 +219,6 @@ const toneBorder: Record<ToastTone, string> = {
   info: "border-amber-600 dark:border-amber-400",
 };
 
-const toneShadow: Record<ToastTone, string> = {
-  success: "shadow-[0_8px_40px_rgb(0_0_0/0.3),4px_4px_0_0_rgb(21_128_61/0.7)] dark:shadow-[0_8px_40px_rgb(0_0_0/0.45),4px_4px_0_0_rgb(22_101_52/0.8)]",
-  error: "shadow-[0_8px_40px_rgb(0_0_0/0.3),4px_4px_0_0_rgb(185_28_28/0.7)] dark:shadow-[0_8px_40px_rgb(0_0_0/0.45),4px_4px_0_0_rgb(153_27_27/0.8)]",
-  info: "shadow-[0_8px_40px_rgb(0_0_0/0.3),4px_4px_0_0_rgb(180_83_9/0.7)] dark:shadow-[0_8px_40px_rgb(0_0_0/0.45),4px_4px_0_0_rgb(146_64_14/0.8)]",
-};
-
 export function ToastNotifications() {
   const router = useRouter();
   const pathname = usePathname();
@@ -318,7 +312,7 @@ export function ToastNotifications() {
       <div
         role="status"
         aria-live="polite"
-        className={`pointer-events-auto w-full max-w-sm rounded-2xl border-2 bg-white p-5 dark:bg-stone-900/95 ${toneBorder[toast.tone]} ${toneShadow[toast.tone]}`}
+        className={`pointer-events-auto w-full max-w-sm rounded-2xl border-2 bg-white p-5 dark:bg-stone-900/95 ${toneBorder[toast.tone]} shadow-overlay`}
       >
         <div className="flex items-start justify-between gap-4">
           <div>

@@ -16,16 +16,19 @@ type Props = {
      * a11y "Back to {label}" tooltip in all cases.
      */
     back?: { href: string; label: string };
-    /** Optional page title shown next to the back chevron. */
+    /** Page title (the h1), next to the back chevron when there is one. */
     title?: string;
+    /** One or two sentences under the title. */
+    description?: ReactNode;
+    /** Picture or icon to the left of the title, e.g. a profile photo. */
+    media?: ReactNode;
     /** Standard action buttons, collapse to "..." when more than ActionMenuRow's maxVisible. */
     actions?: Action[];
     /** Prominent primary action — icon-only on mobile, icon + label on `sm:` and up. Always visible. */
     primaryAction?: PrimaryAction;
     /**
-     * When `true`, the back link picks up `var(--wr-accent-btn)` for its text/hover
-     * color so it matches the page's accent palette. Use on themed pages such as
-     * /movies/[slug] where the palette overrides `--wr-accent-btn` on `:root`.
+     * When `true`, the back link picks up the movie page's `--movie-accent` so it matches
+     * the tinted page behind it.
      */
     themed?: boolean;
     /** Tailwind class for the wrapper (e.g., `mb-6`). Defaults to a 6-unit bottom margin. */
@@ -33,10 +36,9 @@ type Props = {
 };
 
 /**
- * Shared page-header bar: bare back chevron, optional title, ActionMenuRow on the right
- * (with auto-overflow), and an optional always-visible primary action button.
- *
- * Used by /movies/[slug], /moderation/news, /moderation/users — same look everywhere.
+ * The one page header: optional back chevron, title, description, ActionMenuRow on the right
+ * (with auto-overflow), and an optional always-visible primary action button. Every page
+ * except the homepage and the centered status pages starts with it.
  *
  * Convention for slotting actions:
  *  • **Submit / create** actions (the page's main CTA) belong in `primaryAction` —
@@ -51,6 +53,8 @@ type Props = {
 export function PageHeader({
     back,
     title,
+    description,
+    media,
     actions,
     primaryAction,
     themed = false,
@@ -58,13 +62,11 @@ export function PageHeader({
 }: Props) {
     const backTooltip = back ? `Back to ${back.label}` : undefined;
 
-    // Themed: blend the page's `--wr-accent-btn` with the surrounding tone so the
-    // link stays readable on a tinted background — light mode pulls the accent
-    // toward near-black, dark mode keeps the airier accent-only treatment.
-    // Untheme: muted stone with near-black hover.
+    // Themed: blend the movie accent toward the text color so the link stays readable on the
+    // tinted page. Otherwise: muted stone with near-black hover.
     const backLinkColor = themed
-        ? "text-[color-mix(in_srgb,var(--wr-accent-btn)_55%,#1c1917)] hover:text-[color-mix(in_srgb,var(--wr-accent-btn)_75%,#000)] dark:text-[color-mix(in_srgb,var(--wr-accent-btn)_75%,transparent)] dark:hover:text-[var(--wr-accent-btn)]"
-        : "text-stone-500 hover:text-stone-950 dark:text-stone-400 dark:hover:text-stone-50";
+        ? "text-[color-mix(in_srgb,var(--movie-accent)_45%,#1c1917)] hover:text-stone-950 dark:text-[color-mix(in_srgb,var(--movie-accent)_45%,#fff8ed)] dark:hover:text-white"
+        : "text-stone-600 hover:text-stone-950 dark:text-stone-400 dark:hover:text-stone-50";
     const chevron = (
         <svg
             width="22"
@@ -82,7 +84,8 @@ export function PageHeader({
     );
 
     return (
-        <div className={`flex items-center gap-2 ${className}`}>
+        <div className={className}>
+        <div className="flex items-center gap-3">
             <div className="flex min-w-0 flex-1 items-center gap-2">
                 {back && (
                     title ? (
@@ -107,8 +110,9 @@ export function PageHeader({
                         </Link>
                     )
                 )}
+                {media ? <div className="mr-2 shrink-0">{media}</div> : null}
                 {title && (
-                    <h1 className="truncate text-xl font-black text-stone-950 sm:text-2xl dark:text-stone-50">
+                    <h1 className="wr-title-page min-w-0 break-words text-stone-950 dark:text-stone-50">
                         {title}
                     </h1>
                 )}
@@ -117,6 +121,10 @@ export function PageHeader({
                 {actions && actions.length > 0 && <ActionMenuRow actions={actions} />}
                 {primaryAction && <PrimaryActionButton {...primaryAction} />}
             </div>
+        </div>
+        {description ? (
+            <div className="mt-3 max-w-2xl leading-relaxed text-stone-700 dark:text-stone-300">{description}</div>
+        ) : null}
         </div>
     );
 }

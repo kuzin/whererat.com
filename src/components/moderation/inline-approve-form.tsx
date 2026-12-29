@@ -16,7 +16,7 @@ export function InlineApproveForm({
       <label className="flex flex-col gap-1.5">
         <span className="flex items-baseline gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
           Curator note
-          <span className="text-xs font-medium text-stone-400 dark:text-stone-500">Optional</span>
+          <span className="text-xs font-medium text-stone-600 dark:text-stone-400">Optional</span>
         </span>
         <textarea
           name="curatorNote"

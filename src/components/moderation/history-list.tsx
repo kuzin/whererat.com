@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { HistoryCard } from "@/components/moderation/history-card";
 import type { Submission } from "@/lib/whererat";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const PAGE_SIZE = 20;
 
@@ -30,17 +31,9 @@ export function HistoryList({
 
   if (items.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-stone-500/75 bg-stone-100/90 p-10 text-center dark:border-white/20 dark:bg-stone-900/40">
-        <img src="/openmoji/color/svg/1F573.svg" alt="" width={40} height={40} className="mx-auto" aria-hidden />
-        <h3 className="wr-display mt-3 text-2xl font-bold">
-          Quiet burrow. No crumbs.
-        </h3>
-        <p className="mt-2 text-stone-700 dark:text-stone-300">
-          {mode === "approved"
+      <EmptyState title="Quiet burrow. No crumbs.">{mode === "approved"
             ? "Approved sightings will appear here once you publish a submission."
-            : "Denied submissions will appear here for reference and possible re-review."}
-        </p>
-      </div>
+            : "Denied submissions will appear here for reference and possible re-review."}</EmptyState>
     );
   }
 
@@ -67,7 +60,7 @@ export function HistoryList({
             type="button"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={safePage === 1}
-            className="wr-btn bg-stone-950 text-amber-100 disabled:cursor-not-allowed disabled:border-stone-400 disabled:bg-stone-300 disabled:text-stone-500 dark:disabled:border-white/12 dark:disabled:bg-stone-800 dark:disabled:text-stone-500"
+            className="wr-btn-ghost disabled:cursor-not-allowed disabled:opacity-40"
           >
             ← Previous
           </button>
@@ -78,7 +71,7 @@ export function HistoryList({
             type="button"
             onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
             disabled={safePage === pageCount}
-            className="wr-btn bg-stone-950 text-amber-100 disabled:cursor-not-allowed disabled:border-stone-400 disabled:bg-stone-300 disabled:text-stone-500 dark:disabled:border-white/12 dark:disabled:bg-stone-800 dark:disabled:text-stone-500"
+            className="wr-btn-ghost disabled:cursor-not-allowed disabled:opacity-40"
           >
             Next →
           </button>

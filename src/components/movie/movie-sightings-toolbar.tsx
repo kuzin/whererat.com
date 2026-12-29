@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/select-menu";
 import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -25,8 +26,8 @@ export function MovieSightingsSortControl({ moviePath, sort, palette, isSeries, 
   const sortOptions = getMovieSightingsSortOptions(isSeries);
 
   const selectSkin = palette
-    ? "border-[color-mix(in_srgb,var(--movie-accent)_22%,rgb(120_113_108))] bg-[color-mix(in_srgb,var(--movie-column-wash)_40%,rgb(253_251_246))] dark:border-[color-mix(in_srgb,var(--movie-accent)_28%,rgb(76_72_69))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_16%,rgb(26_20_14))] dark:text-stone-100"
-    : "border-stone-950/85 bg-[var(--wr-surface-cream-muted)]";
+    ? "border-[color-mix(in_srgb,var(--movie-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--movie-column-wash)_40%,rgb(253_251_246))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_16%,rgb(26_20_14))] dark:text-stone-100"
+    : "border-[var(--wr-card-border)] bg-[var(--wr-surface-cream-muted)]";
 
   const pushSort = (nextSort: MovieSightingsSortOption) => {
     const href = buildMovieSightingsPath(moviePath, {
@@ -41,20 +42,17 @@ export function MovieSightingsSortControl({ moviePath, sort, palette, isSeries, 
       <span className="whitespace-nowrap text-sm font-bold text-stone-800 dark:text-stone-200">
         Sort by
       </span>
-      <select
-        className={`wr-select min-w-[12.5rem] flex-1 py-2 pl-3 sm:flex-initial ${selectSkin}`}
+      <SelectMenu
+        label="Sort by"
+        className={`min-w-[12.5rem] flex-1 sm:flex-initial ${selectSkin}`}
         value={sort}
         disabled={pending}
-        onChange={(event) =>
-          pushSort(event.target.value as MovieSightingsSortOption)
-        }
-      >
-        {sortOptions.map((option) => (
-          <option key={option} value={option}>
-            {option === "rats" && sortLabelRats ? sortLabelRats : movieSightingsSortLabels[option]}
-          </option>
-        ))}
-      </select>
+        onChange={(next) => pushSort(next as MovieSightingsSortOption)}
+        options={sortOptions.map((option) => ({
+          value: option,
+          label: option === "rats" && sortLabelRats ? sortLabelRats : movieSightingsSortLabels[option],
+        }))}
+      />
     </label>
   );
 }
@@ -85,7 +83,8 @@ export function MovieSightingsPagingBar({
     totalCount,
   );
 
-  if (totalCount === 0) return null;
+  // Nothing to page through.
+  if (pageCount <= 1) return null;
   const isBottom = placement === "bottom";
 
   const navLandmarkLabel = isBottom
@@ -93,20 +92,20 @@ export function MovieSightingsPagingBar({
     : "Sightings pagination (top)";
 
   const prevEnabledSkin = palette
-    ? "border-[color-mix(in_srgb,var(--movie-accent)_28%,rgb(120_113_108))] bg-[color-mix(in_srgb,var(--movie-column-wash)_55%,rgb(253_251_246))] text-[color-mix(in_srgb,var(--movie-accent)_32%,rgb(44_38_35))] dark:border-[color-mix(in_srgb,var(--movie-accent)_34%,rgb(245_240_232/0.35))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_16%,rgb(26_20_14))] dark:text-[color-mix(in_srgb,var(--movie-accent)_42%,rgb(245_240_232))]"
-    : "border-stone-950/90 bg-white text-stone-950 dark:border-white/18 dark:bg-stone-800 dark:text-stone-100";
+    ? "border-[color-mix(in_srgb,var(--movie-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--movie-column-wash)_55%,rgb(253_251_246))] text-[color-mix(in_srgb,var(--movie-accent)_32%,rgb(44_38_35))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_16%,rgb(26_20_14))] dark:text-[color-mix(in_srgb,var(--movie-accent)_42%,rgb(245_240_232))]"
+    : "border-[var(--wr-card-border)] bg-white text-stone-950 dark:bg-stone-800 dark:text-stone-100";
 
   const nextEnabledSkin = palette
-    ? "border-[color-mix(in_srgb,var(--movie-accent)_58%,rgb(62_45_30))] bg-[color-mix(in_srgb,var(--movie-accent)_82%,rgb(253_224_71))] text-stone-950 dark:border-[color-mix(in_srgb,var(--movie-accent)_45%,rgb(245_240_232/0.38))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_52%,rgb(85_55_22))] dark:text-[color-mix(in_srgb,var(--movie-accent)_10%,rgb(255_252_244))]"
-    : "border-stone-950/90 bg-[var(--wr-cheese)] text-stone-950 dark:border-amber-400/40 dark:bg-[var(--wr-accent-btn-dark)] dark:text-amber-50";
+    ? "border-[color-mix(in_srgb,var(--movie-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--movie-accent)_82%,rgb(253_224_71))] text-stone-950 dark:bg-[color-mix(in_srgb,var(--movie-accent)_52%,rgb(85_55_22))] dark:text-[color-mix(in_srgb,var(--movie-accent)_10%,rgb(255_252_244))]"
+    : "wr-selected";
 
   const disabledSkin = palette
-    ? "border-dashed border-[color-mix(in_srgb,var(--movie-accent)_48%,rgb(161_161_170))] text-[color-mix(in_srgb,var(--movie-accent)_44%,rgb(120_113_108))] dark:border-[color-mix(in_srgb,var(--movie-accent)_42%,rgb(113_113_122))] dark:text-[color-mix(in_srgb,var(--movie-accent)_38%,rgb(161_161_170))]"
-    : "border-dashed border-stone-400 text-stone-400 dark:border-stone-600 dark:text-stone-500";
+    ? "border-[color-mix(in_srgb,var(--movie-accent)_25%,transparent)] text-[color-mix(in_srgb,var(--movie-accent)_44%,rgb(120_113_108))] dark:text-[color-mix(in_srgb,var(--movie-accent)_38%,rgb(161_161_170))]"
+    : "border-[var(--wr-divider)] text-stone-500 dark:text-stone-400";
 
   const bottomDividerSkin = palette
-    ? "border-[color-mix(in_srgb,var(--movie-accent)_26%,rgb(120_113_108/0.72))] dark:border-[color-mix(in_srgb,var(--movie-accent)_28%,rgb(245_240_232/0.24))]"
-    : "border-stone-900/22 dark:border-white/18";
+    ? "border-[color-mix(in_srgb,var(--movie-accent)_25%,transparent)]"
+    : "border-[var(--wr-divider)]";
 
   return (
     <div
@@ -141,14 +140,14 @@ export function MovieSightingsPagingBar({
               sort,
               page: safePage - 1,
             })}
-            className={`wr-btn px-4 py-2 text-xs font-black uppercase tracking-wide hover:brightness-[0.98] ${prevEnabledSkin}`}
+            className={`wr-btn px-4 py-2 text-xs font-bold uppercase tracking-wider hover:brightness-[0.98] ${prevEnabledSkin}`}
             scroll={false}
           >
             ← Previous
           </Link>
         ) : (
           <span
-            className={`inline-flex rounded-xl border px-4 py-2 text-xs font-bold uppercase tracking-wide ${disabledSkin}`}
+            className={`inline-flex rounded-xl border px-4 py-2 text-xs font-bold uppercase tracking-wider ${disabledSkin}`}
           >
             ← Previous
           </span>
@@ -160,14 +159,14 @@ export function MovieSightingsPagingBar({
               sort,
               page: safePage + 1,
             })}
-            className={`wr-btn px-4 py-2 text-xs font-black uppercase tracking-wide hover:brightness-[0.98] ${nextEnabledSkin}`}
+            className={`wr-btn px-4 py-2 text-xs font-bold uppercase tracking-wider hover:brightness-[0.98] ${nextEnabledSkin}`}
             scroll={false}
           >
             Next →
           </Link>
         ) : (
           <span
-            className={`inline-flex rounded-xl border px-4 py-2 text-xs font-bold uppercase tracking-wide ${disabledSkin}`}
+            className={`inline-flex rounded-xl border px-4 py-2 text-xs font-bold uppercase tracking-wider ${disabledSkin}`}
           >
             Next →
           </span>

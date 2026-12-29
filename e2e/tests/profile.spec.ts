@@ -32,7 +32,7 @@ test.describe("profile: roles can't be self-assigned", () => {
     await loginThroughForm(page, MODERATOR.username, MODERATOR.password);
     await page.waitForURL(/toast=logged-in/);
     await page.goto("/profile");
-    await expect(page.locator('select[name="role"]')).toHaveCount(0);
+    await expect(page.locator('[name="role"]')).toHaveCount(0);
     await expect(page.getByTestId("profile-role")).toHaveText(/moderator/i);
   });
 

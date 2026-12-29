@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { InfoPageShell, InfoHero, InfoSection, InfoNote, OM } from "@/components/layout/info-page";
+import { InfoPageShell, type InfoPageSection } from "@/components/layout/info-page";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -9,70 +9,78 @@ export const metadata: Metadata = {
   },
 };
 
-const sections = [
+const sections: InfoPageSection[] = [
   {
-    icon: <OM code="1F4F1" label="Mobile phone" size={28} />,
-    title: "Native app (v1)",
-    body: "WhereRat mobile v1 is read-only. It mirrors public catalog data and does not include account sign-in, profile creation, or submission uploads from the app.",
+    id: "browsing",
+    title: "When you browse",
+    body: (
+      <p>
+        You don&rsquo;t need an account. We use Vercel&rsquo;s analytics to see which pages get visited and how fast
+        they load. The only cookie we set is the one that keeps moderators signed in.
+      </p>
+    ),
   },
   {
-    icon: <OM code="1F310" label="Globe" size={28} />,
-    title: "Network requests",
-    body: "The app and web client call WhereRat HTTPS APIs to load movies and sightings. In v1 mobile, these are read-only GET requests and do not include user credentials.",
+    id: "submitting",
+    title: "When you send a sighting",
+    body: (
+      <>
+        <ul>
+          <li>
+            <strong>Your display name</strong>{" "}
+            is shown with the sighting once it&rsquo;s approved.
+          </li>
+          <li>
+            <strong>Your email</strong>, if you give one, isn&rsquo;t shown publicly. Moderators can see it, and we use
+            it to write to you about your submission.
+          </li>
+          <li>
+            <strong>Your IP address</strong> is used to limit how many submissions come from one place, which keeps
+            spam out.
+          </li>
+        </ul>
+        <p>The news emails are separate: you only get them after you confirm by email, and each one has an unsubscribe link.</p>
+      </>
+    ),
   },
   {
-    icon: <OM code="1F5BC" label="Frame" size={28} />,
-    title: "Third-party services",
-    body: "WhereRat uses IMDb-linked metadata providers (including OMDb) and may load poster/still assets from referenced media hosts. Opening outbound links (for example IMDb pages) sends requests directly to those third-party services under their own terms.",
+    id: "app",
+    title: "The mobile app",
+    body: (
+      <p>
+        The app only reads the public catalog. It has no sign-in and no submissions, and keeps just a temporary cache
+        on your device. Apple or Google may collect crash and diagnostic data under their own policies.
+      </p>
+    ),
   },
   {
-    icon: <OM code="1F5C2" label="Card index" size={28} />,
-    title: "Data retention (v1 mobile)",
-    body: "The current native app is read-only and does not create user accounts or submission records in-app. Any local data is limited to temporary app/device cache needed to render catalog content.",
+    id: "others",
+    title: "Other services",
+    body: (
+      <p>
+        Movie details come from IMDb-linked providers, including OMDb, and some posters and stills load from other
+        hosts. If you follow a link to IMDb or another site, that site&rsquo;s own terms apply.
+      </p>
+    ),
   },
   {
-    icon: <OM code="1F9EA" label="Test tube" size={28} />,
-    title: "Diagnostics",
-    body: "Platform-level logs and crash data may be collected by Apple/Google and any services you enable in production builds. If analytics or crash tooling is added, disclosures should be updated in app-store listings and this page.",
-  },
-  {
-    icon: <OM code="267F" label="Accessibility" size={28} />,
-    title: "Accessibility and support",
-    body: "If you need this policy in another format or encounter accessibility barriers, use the public support contact listed on WhereRat and app store support pages.",
-  },
-  {
-    icon: <OM code="2709" label="Envelope" size={28} />,
+    id: "questions",
     title: "Questions",
-    body: "For moderation, legal, or data questions, use the public contact listed on WhereRat.com and your app-store support metadata.",
+    body: (
+      <p>
+        Want something removed, or need this page in another format? Get in touch through any of the links at the bottom
+        of the page. WhereRat is a personal project, and this page is a plain summary, not a formal legal policy.
+      </p>
+    ),
   },
 ];
 
 export default function PrivacyPage() {
   return (
     <InfoPageShell
-      hero={
-        <InfoHero
-          icon={<OM code="1F512" label="Lock" size={56} />}
-          title="Privacy"
-          description="How WhereRat handles data today, what third-party services may see, and what changes if we expand beyond the current read-only mobile scope."
-        />
-      }
-    >
-      {sections.map((s) => (
-        <InfoSection key={s.title} icon={s.icon} title={s.title}>
-          {s.body}
-        </InfoSection>
-      ))}
-
-      <InfoNote>
-        This page reflects the current v1 behavior and should be updated when new features are added
-        (accounts, app submissions, analytics providers, or additional data retention).
-      </InfoNote>
-
-      <InfoNote>
-        This page is not a legal privacy policy. WhereRat is a personal project and makes no legal
-        warranties. For formal legal advice, consult a qualified professional.
-      </InfoNote>
-    </InfoPageShell>
+      title="Privacy"
+      description="What we know about you, which isn’t much, and what we do with it."
+      sections={sections}
+    />
   );
 }

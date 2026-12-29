@@ -189,7 +189,7 @@ export function ComposeNewsletterModal({
               className="wr-input"
               maxLength={140}
             />
-            <span className="text-xs font-medium text-stone-400 dark:text-stone-500">
+            <span className="text-xs font-medium text-stone-600 dark:text-stone-400">
               Auto-suggested from your selection. Edit freely.
             </span>
           </label>
@@ -260,7 +260,7 @@ export function ComposeNewsletterModal({
               rows={3}
               maxLength={400}
             />
-            <span className="text-xs font-medium text-stone-400 dark:text-stone-500">
+            <span className="text-xs font-medium text-stone-600 dark:text-stone-400">
               Supports **bold** and _italic_.
             </span>
           </div>
@@ -279,7 +279,7 @@ export function ComposeNewsletterModal({
               )}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <span className="text-xs text-stone-500 dark:text-stone-400">Already sent</span>
+              <span className="text-xs text-stone-600 dark:text-stone-400">Already sent</span>
               <Toggle
                 checked={showAlreadySent}
                 onChange={setShowAlreadySent}
@@ -311,7 +311,7 @@ export function ComposeNewsletterModal({
                       }`}
                     >
                       <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                           checked
                             ? "border-amber-500 bg-amber-500"
                             : "border-stone-300 dark:border-stone-600"
@@ -327,10 +327,10 @@ export function ComposeNewsletterModal({
                         <p className={`truncate text-sm font-semibold ${checked ? "text-amber-900 dark:text-amber-200" : "text-stone-950 dark:text-stone-100"}`}>
                           {item.title}
                         </p>
-                        <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+                        <p className="mt-0.5 text-xs text-stone-600 dark:text-stone-400">
                           {item.type} · {formattedDate(item.publishedAt)}
                           {item.alreadySent && (
-                            <span className="ml-2 inline-flex rounded border border-amber-700/35 bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-950 dark:border-amber-400/25 dark:bg-amber-950/35 dark:text-amber-200">
+                            <span className="ml-2 inline-flex rounded-lg border border-amber-700/35 bg-amber-100 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-amber-950 dark:border-amber-400/25 dark:bg-amber-950/35 dark:text-amber-200">
                               Sent
                             </span>
                           )}
@@ -365,7 +365,7 @@ export function ComposeNewsletterModal({
       {/* Right pane — live email preview (desktop only) */}
       <div className="relative hidden min-h-0 flex-1 overflow-hidden bg-stone-50 lg:block dark:bg-stone-950">
         {selectedItems.length === 0 ? (
-          <div className="flex h-full items-center justify-center p-8 text-center text-sm text-stone-400 dark:text-stone-500">
+          <div className="flex h-full items-center justify-center p-8 text-center text-sm text-stone-600 dark:text-stone-400">
             Select posts on the left to preview the email.
           </div>
         ) : (

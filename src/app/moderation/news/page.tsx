@@ -1,3 +1,4 @@
+import { SelectMenu } from "@/components/ui/select-menu";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -18,6 +19,7 @@ import {
     togglePublishAction,
     deleteNewsItemAction,
 } from "./actions";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata: Metadata = {
     title: "Manage News",
@@ -41,7 +43,7 @@ function TypeBadge({ type }: { type: string }) {
     const label = NEWS_ITEM_TYPES.find((t) => t.value === type)?.label ?? type;
     const colorClass = TYPE_COLORS[type] ?? TYPE_COLORS.update;
     return (
-        <span className={`inline-flex rounded-lg border px-2.5 py-1 text-xs font-semibold leading-none shadow-[1px_1px_0_0_rgb(28_25_23/0.10)] dark:shadow-[1px_1px_0_0_rgb(0_0_0/0.35)] ${colorClass}`}>
+        <span className={`inline-flex rounded-lg border px-2.5 py-1 text-xs font-semibold leading-none ${colorClass}`}>
             {label}
         </span>
     );
@@ -167,13 +169,12 @@ function NewsFormFields({ item, showPublishToggle }: { item?: NewsItem; showPubl
 
                 <label className="flex flex-col gap-1.5 sm:col-span-2">
                     <span className="text-sm font-bold text-stone-700 dark:text-stone-200">Type</span>
-                    <select name="type" defaultValue={item?.type ?? "announcement"} className="wr-select">
-                        {NEWS_ITEM_TYPES.map((t) => (
-                            <option key={t.value} value={t.value}>
-                                {t.label}
-                            </option>
-                        ))}
-                    </select>
+                    <SelectMenu
+                        name="type"
+                        label="Type"
+                        defaultValue={item?.type ?? "announcement"}
+                        options={NEWS_ITEM_TYPES.map(({ value, label }) => ({ value, label }))}
+                    />
                 </label>
 
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
@@ -188,7 +189,7 @@ function NewsFormFields({ item, showPublishToggle }: { item?: NewsItem; showPubl
                 <label className="flex flex-col gap-1.5 sm:col-span-2">
                     <span className="flex items-baseline gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
                         Image alt text
-                        <span className="text-xs font-medium text-stone-400 dark:text-stone-500">Optional</span>
+                        <span className="text-xs font-medium text-stone-600 dark:text-stone-400">Optional</span>
                     </span>
                     <input
                         name="image_alt"
@@ -208,7 +209,7 @@ function NewsFormFields({ item, showPublishToggle }: { item?: NewsItem; showPubl
             {showPublishToggle && (
                 <label className="group mt-1 flex cursor-pointer select-none items-center gap-3 text-sm font-semibold text-stone-700 dark:text-stone-200">
                     <input type="checkbox" name="publish" value="true" className="peer sr-only" />
-                    <span className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-stone-300 bg-stone-200 transition-colors peer-checked:border-orange-500 peer-checked:bg-orange-500 peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500/50 peer-focus-visible:ring-offset-1 dark:border-stone-600 dark:bg-stone-700 dark:peer-checked:border-orange-500 dark:peer-checked:bg-orange-500">
+                    <span className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-stone-300 bg-stone-200 transition-colors peer-checked:border-[var(--wr-selected-bg)] peer-checked:bg-[var(--wr-selected-bg)] peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500/50 peer-focus-visible:ring-offset-1 dark:border-stone-600 dark:bg-stone-700 dark:peer-checked:border-orange-500 dark:peer-checked:bg-orange-500">
                         <span className="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform group-has-[input:checked]:translate-x-4 dark:bg-stone-300 dark:group-has-[input:checked]:bg-white" />
                     </span>
                     Publish immediately
@@ -252,7 +253,7 @@ export default async function ManageNewsPage({
         : [];
 
     return (
-        <main className="wr-page-shell py-10">
+        <main className="wr-page-shell pt-10 pb-20">
             <PageHeader
                 back={{ href: "/moderation", label: "Moderation" }}
                 title="Manage News"
@@ -281,19 +282,17 @@ export default async function ManageNewsPage({
 
             {/* All posts list */}
             <section>
-                <h2 className="mb-4 text-lg font-black text-stone-950 dark:text-stone-100">
+                <h2 className="mb-4 wr-title-card text-stone-950 dark:text-stone-100">
                     All posts{" "}
-                    <span className="text-base font-semibold text-stone-400 dark:text-stone-500">
+                    <span className="text-base font-semibold text-stone-600 dark:text-stone-400">
                         ({allItems.length})
                     </span>
                 </h2>
 
                 {allItems.length === 0 ? (
-                    <p className="rounded-2xl border border-dashed border-stone-300 p-10 text-center text-stone-500 dark:border-stone-700 dark:text-stone-400">
-                        No posts yet. Use the &ldquo;New post&rdquo; button above to create one.
-                    </p>
+                    <EmptyState title="No posts yet.">Use the &ldquo;New post&rdquo; button above to create one.</EmptyState>
                 ) : (
-                    <div className="divide-y divide-stone-900/10 rounded-2xl border border-stone-900/12 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-stone-900/70">
+                    <div className="divide-y divide-stone-900/10 wr-card dark:divide-white/10">
                         {allItems.map((item) => (
                             <div
                                 key={item.id}
@@ -308,7 +307,7 @@ export default async function ManageNewsPage({
                                     ) : (
                                         <p className="font-bold text-stone-950 dark:text-stone-100">{item.title}</p>
                                     )}
-                                    <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+                                    <p className="mt-0.5 text-xs text-stone-600 dark:text-stone-400">
                                         {item.authorName} ·{" "}
                                         {item.publishedAt
                                             ? `Published ${item.publishedAt.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}`
@@ -317,11 +316,11 @@ export default async function ManageNewsPage({
                                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                         <TypeBadge type={item.type} />
                                         {item.publishedAt ? (
-                                            <span className="inline-flex rounded-lg border border-green-400/60 bg-green-50 px-2.5 py-1 text-xs font-semibold leading-none text-green-800 shadow-[1px_1px_0_0_rgb(28_25_23/0.10)] dark:border-green-600/30 dark:bg-green-950/20 dark:text-green-400 dark:shadow-[1px_1px_0_0_rgb(0_0_0/0.35)]">
+                                            <span className="inline-flex rounded-lg border border-green-400/60 bg-green-50 px-2.5 py-1 text-xs font-semibold leading-none text-green-800 dark:border-green-600/30 dark:bg-green-950/20 dark:text-green-400">
                                                 Published
                                             </span>
                                         ) : (
-                                            <span className="inline-flex rounded-lg border border-stone-300 bg-stone-100 px-2.5 py-1 text-xs font-semibold leading-none text-stone-500 shadow-[1px_1px_0_0_rgb(28_25_23/0.10)] dark:border-white/15 dark:bg-stone-800 dark:text-stone-400 dark:shadow-[1px_1px_0_0_rgb(0_0_0/0.35)]">
+                                            <span className="inline-flex rounded-lg border border-stone-300 bg-stone-100 px-2.5 py-1 text-xs font-semibold leading-none text-stone-500 dark:border-white/15 dark:bg-stone-800 dark:text-stone-400">
                                                 Draft
                                             </span>
                                         )}
@@ -348,7 +347,7 @@ export default async function ManageNewsPage({
                         <>
                             <label className="group mr-auto flex cursor-pointer select-none items-center gap-3 text-sm font-semibold text-stone-700 dark:text-stone-200">
                                 <input form="news-create-form" type="checkbox" name="publish" value="true" className="peer sr-only" />
-                                <span className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-stone-300 bg-stone-200 transition-colors peer-checked:border-orange-500 peer-checked:bg-orange-500 peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500/50 peer-focus-visible:ring-offset-1 dark:border-stone-600 dark:bg-stone-700 dark:peer-checked:border-orange-500 dark:peer-checked:bg-orange-500">
+                                <span className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-stone-300 bg-stone-200 transition-colors peer-checked:border-[var(--wr-selected-bg)] peer-checked:bg-[var(--wr-selected-bg)] peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500/50 peer-focus-visible:ring-offset-1 dark:border-stone-600 dark:bg-stone-700 dark:peer-checked:border-orange-500 dark:peer-checked:bg-orange-500">
                                     <span className="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform group-has-[input:checked]:translate-x-4 dark:bg-stone-300 dark:group-has-[input:checked]:bg-white" />
                                 </span>
                                 Publish immediately

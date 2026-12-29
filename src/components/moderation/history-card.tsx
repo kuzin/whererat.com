@@ -42,7 +42,7 @@ export function HistoryCard({
     .join(" ");
 
   return (
-    <article className="overflow-hidden rounded-xl border border-stone-900/25 bg-stone-50 dark:border-white/12 dark:bg-stone-900/70">
+    <article className="overflow-hidden wr-card">
       {/* Collapsed row — always visible */}
       <button
         type="button"
@@ -50,12 +50,12 @@ export function HistoryCard({
         className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-stone-100/70 dark:hover:bg-white/4"
       >
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-black text-stone-950 dark:text-stone-100">
+          <p className="truncate text-sm font-bold text-stone-950 dark:text-stone-100">
             {title}
           </p>
-          <p className="truncate text-xs text-stone-500 dark:text-stone-400">{subtitle}</p>
+          <p className="truncate text-xs text-stone-600 dark:text-stone-400">{subtitle}</p>
         </div>
-        <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold uppercase tracking-[0.12em] transition-colors duration-150 ${statusClass}`}>
+        <span className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold uppercase tracking-wider transition-colors duration-150 ${statusClass}`}>
           {submission.status}
         </span>
         <svg
@@ -76,7 +76,7 @@ export function HistoryCard({
           </div>
 
           <div className="mt-4 border-t border-stone-900/8 pt-3 dark:border-white/8">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-stone-400 dark:text-stone-500">
+            <p className="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400">
               {historyTab === "approved" ? "Approved" : "Denied"} by{" "}
               {reviewerName ?? "Unknown"}
             </p>
@@ -85,19 +85,19 @@ export function HistoryCard({
                 viewHref ? (
                   <Link
                     href={viewHref}
-                    className="wr-btn-ghost px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em]"
+                    className="wr-btn-ghost px-3 py-1.5 text-xs font-bold uppercase tracking-wider"
                   >
                     View
                   </Link>
                 ) : (
-                  <span className="rounded-md border border-stone-400/40 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-stone-500 dark:border-white/18 dark:text-stone-400">
+                  <span className="rounded-lg border border-stone-400/40 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-stone-500 dark:border-white/18 dark:text-stone-400">
                     View unavailable
                   </span>
                 )
               ) : null}
               <Link
                 href={`/moderation?edit=${submission.id}`}
-                className="wr-btn-ghost px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em]"
+                className="wr-btn-ghost px-3 py-1.5 text-xs font-bold uppercase tracking-wider"
               >
                 Edit
               </Link>
@@ -106,7 +106,7 @@ export function HistoryCard({
                 <input type="hidden" name="returnTo" value={returnTo} />
                 <button
                   type="submit"
-                  className="wr-btn-ghost border-emerald-700/35 bg-emerald-50 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-emerald-800 hover:bg-emerald-100 dark:border-emerald-400/30 dark:bg-emerald-950/35 dark:text-emerald-200 dark:hover:bg-emerald-950/45"
+                  className="wr-btn-ghost border-emerald-700/35 bg-emerald-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-emerald-800 hover:bg-emerald-100 dark:border-emerald-400/30 dark:bg-emerald-950/35 dark:text-emerald-200 dark:hover:bg-emerald-950/45"
                 >
                   Re-review
                 </button>
@@ -117,7 +117,7 @@ export function HistoryCard({
                 <ConfirmSubmitButton
                   confirmMessage="Delete this submission permanently?"
                   type="submit"
-                  className="wr-btn-ghost border-red-700/35 bg-red-50 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-red-800 hover:bg-red-100 dark:border-red-400/30 dark:bg-red-950/35 dark:text-red-200 dark:hover:bg-red-950/45"
+                  className="wr-btn-ghost border-red-700/35 bg-red-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-red-800 hover:bg-red-100 dark:border-red-400/30 dark:bg-red-950/35 dark:text-red-200 dark:hover:bg-red-950/45"
                 >
                   Delete
                 </ConfirmSubmitButton>

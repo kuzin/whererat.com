@@ -12,6 +12,7 @@ import {
 } from "@/components/forms/sighting-fields";
 import { MovieSearchField } from "@/components/forms/movie-search-field";
 import { ImageUploadGallery } from "@/components/forms/image-upload-gallery";
+import { WarningIcon } from "@/components/ui/icons";
 
 // Main SubmitForm component (restored full implementation)
 type PreselectedMovie = {
@@ -142,7 +143,7 @@ export function SubmitForm({
   };
 
   return (
-    <form action={submitAction} noValidate onSubmit={onSubmit} className="grid gap-12">
+    <form action={submitAction} noValidate onSubmit={onSubmit} className="grid gap-8">
       {/* Hidden fields for logged-in moderators so the submission logic gets their identity */}
       {(canAutoApprove || moderatorName) && loggedInName && (
         <>
@@ -154,7 +155,7 @@ export function SubmitForm({
       {/* Error summary — click each item to jump to the field */}
       {orderedErrors.length > 0 ? (
         <div className="rounded-xl border border-red-800/35 bg-red-50 p-4 text-sm text-red-900 dark:border-red-400/35 dark:bg-red-950/50 dark:text-red-100">
-          <p className="font-bold flex items-center gap-1.5"><img src="/openmoji/color/svg/26A0.svg" alt="Warning" width={16} height={16} /> Please fix the following:</p>
+          <p className="font-bold flex items-center gap-1.5"><WarningIcon size={16} /> Please fix the following:</p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {orderedErrors.map(({ field, message }) => (
               <li key={field}>
@@ -172,7 +173,7 @@ export function SubmitForm({
       ) : null}
 
       {/* -- 01 · Find the film ----------------------------------------------- */}
-      <div className="grid gap-7">
+      <div className="grid gap-6">
         <SectionHeader title="Find the film" />
         <MovieSearchField
           fieldErrors={fieldErrors}
@@ -187,7 +188,7 @@ export function SubmitForm({
       </div>
 
       {/* -- 02 · The rat moment ---------------------------------------------- */}
-      <div className="grid gap-7">
+      <div className="grid gap-6 border-t border-[var(--wr-divider)] pt-8">
         <SectionHeader title="The sighting" />
         {/* Sighting title */}
         <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
@@ -251,9 +252,9 @@ export function SubmitForm({
 
       {/* -- 03 · Credit yourself --------------------------------------------- */}
       {!(canAutoApprove || moderatorName) && (
-        <div className="grid gap-7">
+        <div className="grid gap-6 border-t border-[var(--wr-divider)] pt-8">
           <SectionHeader title="Credit yourself" />
-          <div className="grid gap-7">
+          <div className="grid gap-6">
             <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
               <span>
                 Your name
@@ -283,7 +284,7 @@ export function SubmitForm({
             <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
               <span className="flex items-baseline">
                 Email
-                <span className="ml-1 text-xs font-medium text-stone-400 dark:text-stone-500">(optional)</span>
+                <span className="ml-1 text-xs font-medium text-stone-600 dark:text-stone-400">(optional)</span>
               </span>
               {lockedSubmitterFields ? (
                 <input name="submitterEmail" type="hidden" value={loggedInEmail} />
@@ -313,7 +314,7 @@ export function SubmitForm({
                     className="peer sr-only"
                     defaultChecked={false}
                   />
-                  <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-amber-500 dark:bg-stone-600 dark:peer-checked:bg-amber-500" />
+                  <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-[var(--wr-selected-bg)] dark:bg-stone-600 dark:peer-checked:bg-[var(--wr-selected-bg)]" />
                   <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
                 </span>
                 <span>Turn on to subscribe to our news feed and updates</span>
@@ -328,14 +329,14 @@ export function SubmitForm({
         </div>
       )}
 
-      <div className="grid gap-4">
+      <div className="grid gap-6 border-t border-[var(--wr-divider)] pt-8">
         <SectionHeader title="Other settings" />
-        <div className="overflow-hidden rounded-xl border border-stone-900/12 bg-stone-50 dark:border-white/10 dark:bg-stone-900/50">
+        <div className="overflow-hidden rounded-xl wr-inset">
           <label className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100 dark:text-stone-100 dark:hover:bg-white/5">
             <span>Contains plot spoilers</span>
             <span className="relative inline-flex shrink-0 items-center">
               <input name="spoiler" type="checkbox" className="peer sr-only" />
-              <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-amber-500 dark:bg-stone-600 dark:peer-checked:bg-amber-500" />
+              <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-[var(--wr-selected-bg)] dark:bg-stone-600 dark:peer-checked:bg-[var(--wr-selected-bg)]" />
               <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
             </span>
           </label>
@@ -346,13 +347,13 @@ export function SubmitForm({
             <label className="flex cursor-pointer items-center justify-between gap-4 border-t border-stone-900/8 px-4 py-3 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100 dark:border-white/8 dark:text-stone-100 dark:hover:bg-white/5">
               <span>
                 <span className="block">Auto-approve this submission</span>
-                <span className="mt-0.5 block text-xs font-medium text-stone-500 dark:text-stone-400">
+                <span className="mt-0.5 block text-xs font-medium text-stone-600 dark:text-stone-400">
                   Signed in as {moderatorName} · skips the pending queue
                 </span>
               </span>
               <span className="relative inline-flex shrink-0 items-center">
                 <input name="autoApprove" type="checkbox" className="peer sr-only" />
-                <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-amber-500 dark:bg-stone-600 dark:peer-checked:bg-amber-500" />
+                <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-[var(--wr-selected-bg)] dark:bg-stone-600 dark:peer-checked:bg-[var(--wr-selected-bg)]" />
                 <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
               </span>
             </label>
@@ -379,12 +380,9 @@ function RequiredMarker() {
 
 function SectionHeader({ title }: { title: string }) {
   return (
-    <div className="flex items-center gap-3 mb-1">
-      <h2 className="wr-display text-2xl font-bold text-stone-900 dark:text-amber-50">
-        {title}
-      </h2>
-      <div className="h-px flex-1 bg-amber-500/30 dark:bg-amber-500/20" />
-    </div>
+    <h2 className="wr-title-section text-stone-950 dark:text-stone-50">
+      {title}
+    </h2>
   );
 }
 

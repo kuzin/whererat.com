@@ -173,7 +173,7 @@ function SpoilerPlaceholderCopy({
     <div ref={wrapRef} className="relative w-full min-w-0 select-none" aria-hidden>
       <span
         ref={headFontProbeRef}
-        className="wr-display pointer-events-none absolute top-0 left-0 -z-10 text-2xl font-bold leading-snug opacity-0 md:text-3xl md:leading-[1.18]"
+        className="wr-display pointer-events-none absolute top-0 left-0 -z-10 text-2xl font-semibold leading-snug opacity-0"
         aria-hidden
       >
         Hg
@@ -252,24 +252,24 @@ export function MovieSightingsCards({
   const panelSkin = tabCardColors(palette);
 
   const chipColors = palette
-    ? "border-[color-mix(in_srgb,var(--movie-accent)_32%,rgb(28_25_23/0.16))] bg-[color-mix(in_srgb,var(--movie-accent)_10%,rgb(255_253_248))] text-[color-mix(in_srgb,var(--movie-accent)_85%,rgb(20_8_2))] dark:border-[color-mix(in_srgb,var(--movie-accent)_30%,rgb(255_243_199/0.18))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_18%,rgb(18_12_8))] dark:text-[color-mix(in_srgb,var(--movie-accent)_60%,rgb(254_243_220))]"
+    ? "border-transparent bg-[color-mix(in_srgb,var(--movie-accent)_10%,rgb(255_253_248))] text-[color-mix(in_srgb,var(--movie-accent)_85%,rgb(20_8_2))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_18%,rgb(18_12_8))] dark:text-[color-mix(in_srgb,var(--movie-accent)_60%,rgb(254_243_220))]"
     : "";
 
   const toggleSkin = palette
-    ? "border-[color-mix(in_srgb,var(--movie-accent)_68%,rgb(120_113_108))] bg-[color-mix(in_srgb,var(--movie-column-wash)_68%,rgb(253_251_246))] dark:border-[color-mix(in_srgb,var(--movie-accent)_72%,rgb(76_72_69))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_40%,rgb(26_20_14))] dark:text-stone-100"
-    : "border-stone-950/22 bg-[var(--wr-surface-cream-muted)]";
+    ? "border-[var(--wr-card-border)] bg-[color-mix(in_srgb,var(--movie-column-wash)_68%,rgb(253_251_246))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_40%,rgb(26_20_14))] dark:text-stone-100"
+    : "border-[var(--wr-card-border)] bg-[var(--wr-surface-cream-muted)]";
 
   return (
     <>
       {showSpoilerToggle ? (
         <div
-          className={`my-6 flex items-center justify-between gap-4 rounded-xl border-2 px-4 py-3.5 sm:px-5 ${toggleSkin}`}
+          className={`my-6 flex items-center justify-between gap-4 rounded-xl border px-4 py-3.5 sm:px-5 ${toggleSkin}`}
         >
           <div className="min-w-0 space-y-0.5">
             <p className="text-sm font-semibold text-stone-800 dark:text-stone-200">
-              {spoilerCountMovie === 1 ? "1 sighting" : `${spoilerCountMovie} sightings`} contain spoilers
+              {spoilerCountMovie === 1 ? "1 sighting contains" : `${spoilerCountMovie} sightings contain`} spoilers
             </p>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
+            <p className="text-xs text-stone-600 dark:text-stone-400">
               Titles, descriptions, and images are hidden until you reveal them.
             </p>
           </div>
@@ -279,9 +279,9 @@ export function MovieSightingsCards({
             aria-checked={showSpoilers}
             aria-label={showSpoilers ? "Hide spoilers" : "Show spoilers"}
             onClick={() => setShowSpoilers((prev) => !prev)}
-            className={`relative inline-flex h-8 w-[3.25rem] shrink-0 items-center rounded-full border-2 transition-[background-color,border-color,box-shadow,transform] duration-300 ease-out active:scale-[0.94] motion-reduce:duration-150 motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color-mix(in_srgb,var(--movie-accent,#ea580c)_75%,white)] ${showSpoilers
+            className={`relative inline-flex h-8 w-[3.25rem] shrink-0 items-center rounded-full border transition-[background-color,border-color,box-shadow,transform] duration-300 ease-out active:scale-[0.94] motion-reduce:duration-150 motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color-mix(in_srgb,var(--movie-accent,#ea580c)_75%,white)] ${showSpoilers
               ? "border-[color-mix(in_srgb,var(--movie-accent,#ea580c)_88%,#000)] bg-[color-mix(in_srgb,var(--movie-accent,#ea580c)_80%,white)] dark:border-[color-mix(in_srgb,var(--movie-accent,#ea580c)_78%,white)] dark:bg-[color-mix(in_srgb,var(--movie-accent,#ea580c)_78%,white)]"
-              : "border-stone-700/80 bg-[color-mix(in_srgb,rgb(120_113_108)_22%,rgb(255_253_248))] dark:border-white/25 dark:bg-stone-700"
+              : "border-transparent bg-[color-mix(in_srgb,rgb(120_113_108)_40%,rgb(255_253_248))] dark:bg-stone-600"
               }`}
           >
             <span
@@ -307,7 +307,7 @@ export function MovieSightingsCards({
           const episodeContext = formatSightingEpisodeContext(sighting);
           const submitterCredit = trimNote(sighting.submitterName);
           const submittedByLine = submitterCredit ? (
-            <p className="pt-0.5 text-left text-xs text-stone-500 dark:text-stone-400">
+            <p className="pt-0.5 text-left text-xs text-stone-600 dark:text-stone-400">
               Submitted by{" "}
               <span className="font-semibold text-stone-700 dark:text-stone-300">{submitterCredit}</span>
             </p>
@@ -320,7 +320,7 @@ export function MovieSightingsCards({
           return (
             <article
               key={sighting.id}
-              className={`overflow-hidden rounded-2xl border-2 shadow-[3px_3px_0_0_rgb(28_25_23/0.55)] dark:shadow-[3px_3px_0_0_rgb(0_0_0/0.4)] ${panelSkin}`}
+              className={`overflow-hidden rounded-2xl border shadow-card ${panelSkin}`}
             >
               {hasCarousel ? (
                 <SightingImageCarousel
@@ -349,7 +349,7 @@ export function MovieSightingsCards({
                         <div
                           role="heading"
                           aria-level={3}
-                          className="wr-display min-w-0 max-w-none pr-11 text-2xl leading-snug md:text-3xl md:leading-[1.18]"
+                          className="wr-display min-w-0 max-w-none pr-11 text-2xl leading-snug"
                           aria-label="Sighting title hidden until spoilers are shown"
                         >
                           <SpoilerPlaceholderCopy
@@ -365,7 +365,7 @@ export function MovieSightingsCards({
                       </>
                     ) : (
                       <>
-                        <h3 className="wr-display min-w-0 max-w-none pr-11 text-2xl font-bold leading-snug text-stone-950 md:text-3xl md:leading-[1.18] dark:text-stone-50">
+                        <h3 className="wr-display min-w-0 max-w-none pr-11 text-2xl font-semibold leading-snug text-stone-950 dark:text-stone-50">
                           {headlineText}
                         </h3>
                         <SightingMarkdown
@@ -425,7 +425,7 @@ export function MovieSightingsCards({
                         );
                       })}
                       <span
-                        className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold tracking-tight tabular-nums ${palette ? chipColors : "border-amber-900/25 bg-amber-50 text-amber-950 dark:border-amber-400/35 dark:bg-amber-950/45 dark:text-amber-100"}`}
+                        className={`inline-flex min-h-9 max-w-full flex-wrap items-center gap-x-1.5 rounded-lg border px-2.5 text-xs font-semibold tracking-tight tabular-nums ${palette ? chipColors : "border-amber-900/25 bg-amber-50 text-amber-950 dark:border-amber-400/35 dark:bg-amber-950/45 dark:text-amber-100"}`}
                         title="Estimated rats on screen for this moment"
                       >
                         <SightingRatPresenceVisual
@@ -439,7 +439,7 @@ export function MovieSightingsCards({
                   </div>
                   {curatorNote ? (
                     <div className={`mt-1 border-l-2 pl-3.5 ${palette ? "border-[color-mix(in_srgb,var(--movie-accent)_45%,rgb(214_211_209))]" : "border-amber-400/70 dark:border-amber-500/50"}`}>
-                      <p className="text-[0.7rem] font-bold uppercase tracking-[0.12em] text-stone-400 dark:text-stone-500">Curator note</p>
+                      <p className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400">Curator note</p>
                       <p className="mt-1 text-sm leading-relaxed text-stone-700 dark:text-stone-300">{curatorNote}</p>
                     </div>
                   ) : null}

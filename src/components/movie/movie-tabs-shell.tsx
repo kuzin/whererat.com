@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/select-menu";
 import { Children, type ReactNode } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 
@@ -39,10 +40,10 @@ export function MovieTabsShell({
   // Active bg must exactly match the panel background so the tab "sits on" it.
   // Palette light  → var(--movie-wash)      = gradient 0% stop of .movie-page-palette-bg
   // Palette dark   → var(--movie-wash-dark) = gradient 0% stop of .dark .movie-page-palette-bg
-  // No-palette l/d → #fffbeb / #2d241d = wr-cheese-tile-cream base colours
+  // No palette     → the plain card background
   const activeBg = palette
     ? "bg-[var(--movie-wash,#fffbeb)] dark:bg-[color-mix(in_srgb,var(--movie-accent)_24%,rgb(12_9_7))]"
-    : "bg-amber-50 dark:bg-[#2d241d]";
+    : "bg-[var(--wr-card-bg)]";
 
   const activeText = "text-stone-900 dark:text-stone-50";
 
@@ -52,7 +53,7 @@ export function MovieTabsShell({
     : "border-stone-950/85 dark:border-white/18";
   const activeBottomBorder = palette
     ? "[border-bottom-color:var(--movie-wash,#fffbeb)] dark:[border-bottom-color:color-mix(in_srgb,var(--movie-accent)_24%,rgb(12_9_7))]"
-    : "[border-bottom-color:#fffbeb] dark:[border-bottom-color:#2d241d]";
+    : "[border-bottom-color:var(--wr-card-bg)]";
 
   // Inactive: warm mid-tone — dark enough to recede against the hero, light
   // enough to read comfortably. Mixes the accent in at ~35% over a mid-dark base.
@@ -95,8 +96,8 @@ export function MovieTabsShell({
     <>
       {/* ── Folder tab bar — desktop only (sm:flex) ─────────────────────────
        *  -mt-[52px] + h-[52px]: tab bar renders entirely inside the hero,
-       *  with the tab bottoms flush against the hero's border-b-2.
-       *  The active tab's invisible bottom border covers that 2px seam.
+       *  with the tab bottoms flush against the hero's border-b.
+       *  The active tab's invisible bottom border covers that 1px seam.
        * ──────────────────────────────────────────────────────────────────*/}
       <div className="relative z-10 -mt-[52px] hidden items-end justify-center px-6 sm:flex lg:justify-start lg:px-10">
         <div className="flex items-end gap-2" role="tablist">
@@ -110,12 +111,12 @@ export function MovieTabsShell({
                 aria-selected={isActive}
                 onClick={() => setActiveIdx(i)}
                 className={[
-                  "h-[52px] cursor-pointer rounded-t-xl px-3 text-xs font-extrabold tracking-tight whitespace-nowrap sm:px-5 sm:text-sm md:px-6 md:text-base",
+                  "h-[52px] cursor-pointer rounded-t-xl px-3 text-xs font-bold tracking-tight whitespace-nowrap sm:px-5 sm:text-sm md:px-6 md:text-base",
                   // Only animate color/shadow — never geometry — so there's no size flash or movement
                   "transition-[background-color,color,box-shadow,border-color] duration-150",
                   `focus-visible:outline-none focus-visible:ring-2 ${focusRing} focus-visible:ring-offset-1`,
-                  // Both states keep border-2 so the box size never changes on switch
-                  "border-2",
+                  // Both states keep a border so the box size never changes on switch
+                  "border",
                   isActive
                     ? [
                       activeBorder,
@@ -126,7 +127,7 @@ export function MovieTabsShell({
                     : [
                       // Transparent border — same box size as active, invisible edge
                       "border-transparent",
-                      "-translate-y-[2px]",
+                      "-translate-y-px",
                       inactiveBg,
                       inactiveText,
                       inactiveHoverBg,
@@ -146,34 +147,13 @@ export function MovieTabsShell({
        *  Sits just below the hero border (no negative margin) so it never
        *  overlaps the poster/hero image on small screens.               */}
       <div className={`sm:hidden px-4 py-3 ${selectBg}`}>
-        <div className="relative">
-          <select
-            value={activeIdx}
-            onChange={(e) => setActiveIdx(Number(e.target.value))}
-            aria-label="Select tab"
-            className={[
-              "w-full h-10 rounded-lg border-2 pl-3 pr-10 font-bold text-sm",
-              "appearance-none cursor-pointer",
-              "transition-[background-color,color,border-color] duration-150",
-              `focus:outline-none focus:ring-2 ${focusRing.replace('focus-visible:', 'focus:')} focus:ring-offset-1`,
-              selectBg,
-              selectText,
-              selectBorder,
-            ].join(" ")}
-          >
-            {tabs.map((tab, i) => (
-              <option key={tab.id} value={i}>
-                {tab.label}
-              </option>
-            ))}
-          </select>
-          {/* Custom chevron — pointer-events-none so clicks pass through to the select */}
-          <span className={`pointer-events-none absolute inset-y-0 right-3 flex items-center ${selectText}`}>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="size-4 opacity-70">
-              <path fillRule="evenodd" d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" />
-            </svg>
-          </span>
-        </div>
+        <SelectMenu
+          label="Select tab"
+          value={String(activeIdx)}
+          onChange={(next) => setActiveIdx(Number(next))}
+          options={tabs.map((tab, i) => ({ value: String(i), label: tab.label }))}
+          className={`w-full font-bold ${selectBg} ${selectText} ${selectBorder}`}
+        />
       </div>
 
       {/* ── Two-column content grid ─────────────────────────────────────
@@ -182,7 +162,7 @@ export function MovieTabsShell({
       <div className={`grid gap-10 p-6 lg:grid-cols-[1fr_minmax(0,20rem)] lg:gap-10 lg:p-10 ${activeBg}`}>
         <aside
           className={`order-2 flex min-w-0 flex-col gap-8 lg:order-2 lg:border-l lg:pl-11 lg:pt-0.5 ${palette
-            ? "lg:border-[color-mix(in_srgb,var(--movie-accent)_28%,rgb(120_113_108/0.85))] dark:lg:border-[color-mix(in_srgb,var(--movie-accent)_32%,rgb(245_240_232/0.28))]"
+            ? "lg:border-[color-mix(in_srgb,var(--movie-accent)_25%,transparent)]"
             : "lg:border-stone-900/22 dark:lg:border-white/18"
             }`}
         >

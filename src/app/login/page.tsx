@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/layout/page-header";
 import { loginModerator } from "./actions";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -25,10 +26,10 @@ export default async function LoginPage({
   const next = single(params.next) ?? "/moderation";
 
   return (
-    <main className="wr-page-shell flex flex-1 flex-col items-center justify-center py-10">
-      <section className="wr-card w-full max-w-md p-6 sm:p-7">
-        <h1 className="wr-display text-3xl font-black tracking-tight">Log in</h1>
-        <form action={loginModerator} className="mt-6 grid gap-4">
+    <main className="wr-page-shell max-w-md flex flex-1 flex-col justify-center py-10">
+      <PageHeader title="Log in" />
+      <section className="wr-card p-6 sm:p-7">
+        <form action={loginModerator} className="grid gap-4">
           <input name="next" type="hidden" value={next} />
           <label className="flex flex-col gap-2.5 text-sm font-bold text-stone-800 dark:text-stone-200">
             Username

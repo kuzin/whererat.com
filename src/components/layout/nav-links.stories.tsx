@@ -32,7 +32,7 @@ const session: ModeratorSession = {
 export const PublicNav: Story = {
   args: { session: undefined },
   render: (args) => (
-    <div className="border-b-2 border-stone-200 bg-[var(--wr-header-bg)] px-6 py-3 dark:border-white/10">
+    <div className="border-b border-stone-200 bg-[var(--wr-header-bg)] px-6 py-3 dark:border-white/10">
       <div className="mx-auto flex max-w-7xl items-center justify-between">
         <span className="text-sm font-bold text-stone-500">WhereRat</span>
         <NavLinks {...args} />
@@ -44,7 +44,7 @@ export const PublicNav: Story = {
 export const ModeratorNav: Story = {
   args: { session },
   render: (args) => (
-    <div className="border-b-2 border-stone-200 bg-[var(--wr-header-bg)] px-6 py-3 dark:border-white/10">
+    <div className="border-b border-stone-200 bg-[var(--wr-header-bg)] px-6 py-3 dark:border-white/10">
       <div className="mx-auto flex max-w-7xl items-center justify-between">
         <span className="text-sm font-bold text-stone-500">WhereRat</span>
         <NavLinks {...args} />

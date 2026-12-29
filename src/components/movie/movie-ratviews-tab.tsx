@@ -1,8 +1,11 @@
 "use client";
 
+import { SelectMenu } from "@/components/ui/select-menu";
 import { useEffect, useState, type ReactNode } from "react";
 import type { ImdbReview } from "@/lib/whererat";
-import { tabCardClass, tabCardColors, tabHeaderBorderClass } from "@/lib/movie-tab-classes";
+import { tabCardClass, tabHeaderBorderClass } from "@/lib/movie-tab-classes";
+import { EmptyState } from "@/components/ui/empty-state";
+import { RatMark } from "@/components/ui/rat-mark";
 
 const RODENT_RE =
   /\b(rats?|ratty|rat-like|ratcatcher|mice|mouse|rodents?|gerbils?|hamsters?|squirrels?|voles?|beavers?|marmots?|guinea\s+pigs?|murine|vermin)\b/gi;
@@ -17,7 +20,7 @@ function highlightRodentWords(text: string): ReactNode {
     parts.push(
       <mark
         key={match.index}
-        className="rounded-sm bg-amber-200/70 px-0.5 text-amber-950 not-italic dark:bg-amber-500/30 dark:text-amber-200"
+        className="rounded-lg bg-amber-200/70 px-0.5 text-amber-950 not-italic dark:bg-amber-500/30 dark:text-amber-200"
       >
         {match[0]}
       </mark>,
@@ -75,7 +78,7 @@ function ReviewDate({ date }: { date: string }) {
   return (
     <time
       dateTime={date}
-      className="text-xs text-stone-400 dark:text-stone-500"
+      className="text-xs text-stone-600 dark:text-stone-400"
     >
       {formatted}
     </time>
@@ -141,14 +144,14 @@ export function MovieRatviewsTab({ reviews, palette }: Props) {
   });
 
   const selectSkin = palette
-    ? "border-[color-mix(in_srgb,var(--movie-accent)_22%,rgb(120_113_108))] bg-[color-mix(in_srgb,var(--movie-column-wash)_40%,rgb(253_251_246))] dark:border-[color-mix(in_srgb,var(--movie-accent)_28%,rgb(76_72_69))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_16%,rgb(26_20_14))] dark:text-stone-100"
-    : "border-stone-950/85 bg-[var(--wr-surface-cream-muted)]";
+    ? "border-[color-mix(in_srgb,var(--movie-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--movie-column-wash)_40%,rgb(253_251_246))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_16%,rgb(26_20_14))] dark:text-stone-100"
+    : "border-[var(--wr-card-border)] bg-[var(--wr-surface-cream-muted)]";
 
   return (
     <div>
       <header className={`mb-6 border-b pb-4 ${tabHeaderBorderClass(palette)}`}>
         <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <h2 className="wr-display text-2xl font-bold tracking-tight text-stone-950 dark:text-stone-50 sm:text-3xl">
+          <h2 className="wr-title-section text-stone-950 dark:text-stone-50">
             Reviews
           </h2>
 
@@ -166,7 +169,7 @@ export function MovieRatviewsTab({ reviews, palette }: Props) {
                   aria-label="Show only reviews that mention rodents"
                   onClick={() => setOnlyRats((v) => !v)}
                   className={[
-                    "relative inline-flex h-9 w-[3.75rem] shrink-0 cursor-pointer items-center rounded-full border-2 transition-colors duration-200",
+                    "relative inline-flex h-9 w-[3.75rem] shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-200",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--movie-accent,#ea580c)_65%,rgb(245_240_232/0.7))] focus-visible:ring-offset-1",
                     onlyRats
                       ? "border-[color-mix(in_srgb,var(--movie-accent,#ea580c)_88%,#000)] bg-[color-mix(in_srgb,var(--movie-accent,#ea580c)_80%,white)] dark:border-[color-mix(in_srgb,var(--movie-accent,#ea580c)_78%,white)] dark:bg-[color-mix(in_srgb,var(--movie-accent,#ea580c)_78%,white)]"
@@ -181,7 +184,7 @@ export function MovieRatviewsTab({ reviews, palette }: Props) {
                         : "translate-x-0.5 bg-white opacity-70",
                     ].join(" ")}
                   >
-                    <img src="/openmoji/color/svg/1F400.svg" alt="Rat" width={22} height={22} />
+                    <RatMark pose="look" size={14} />
                   </span>
                 </button>
               </div>
@@ -192,16 +195,17 @@ export function MovieRatviewsTab({ reviews, palette }: Props) {
               <span className="whitespace-nowrap text-sm font-bold leading-none text-stone-800 dark:text-stone-200">
                 Sort by:
               </span>
-              <select
+              <SelectMenu
+                label="Sort reviews"
                 value={sort}
-                onChange={(e) => setSort(e.target.value as SortKey)}
-                aria-label="Sort reviews"
-                className={`wr-select py-2 pl-3 ${selectSkin}`}
-              >
-                <option value="latest">Latest</option>
-                <option value="highest">Highest rated</option>
-                <option value="lowest">Lowest rated</option>
-              </select>
+                onChange={(next) => setSort(next as SortKey)}
+                className={`min-w-[10.5rem] ${selectSkin}`}
+                options={[
+                  { value: "latest", label: "Latest" },
+                  { value: "highest", label: "Highest rated" },
+                  { value: "lowest", label: "Lowest rated" },
+                ]}
+              />
             </label>
 
           </div>
@@ -210,15 +214,7 @@ export function MovieRatviewsTab({ reviews, palette }: Props) {
 
 
       {reviews.length === 0 ? (
-        <div className={`rounded-2xl border-2 border-dashed px-6 py-14 text-center ${tabCardColors(palette)}`}>
-          <img src="/openmoji/color/svg/1F4DD.svg" alt="" width={40} height={40} className="mx-auto" aria-hidden />
-          <p className="wr-display mt-4 text-lg font-bold text-stone-800 dark:text-stone-100">
-            No reviews yet
-          </p>
-          <p className="mx-auto mt-2 max-w-sm text-sm text-stone-600 dark:text-stone-400">
-            Hit <strong>Resync</strong> to pull reviews from IMDb.
-          </p>
-        </div>
+        <EmptyState title="No reviews yet">Hit <strong>Resync</strong> to pull reviews from IMDb.</EmptyState>
       ) : (
         <>
           <div className={`transition-opacity duration-150 ${listFlash ? "opacity-50" : "opacity-100"}`}>
@@ -278,7 +274,7 @@ function ReviewCard({
               className="cursor-default leading-none"
               title="This review mentions rats!"
             >
-              <img src="/openmoji/color/svg/1F400.svg" alt="Rat" width={24} height={24} />
+              <RatMark pose="sniff" size={18} />
             </span>
           ) : null}
         </div>
@@ -303,7 +299,7 @@ function ReviewCard({
                 <p className="line-clamp-3 text-sm leading-relaxed text-stone-700 dark:text-stone-300">
                   {highlightRodentWords(review.text)}
                 </p>
-                <span className="mt-1 inline-block text-xs font-semibold text-stone-500 dark:text-stone-400">
+                <span className="mt-1 inline-block text-xs font-semibold text-stone-600 dark:text-stone-400">
                   Read more ↓
                 </span>
               </div>
@@ -312,7 +308,7 @@ function ReviewCard({
                 <p className="text-sm leading-relaxed text-stone-700 dark:text-stone-300">
                   {highlightRodentWords(review.text)}
                 </p>
-                <span className="mt-1 inline-block text-xs font-semibold text-stone-500 dark:text-stone-400">
+                <span className="mt-1 inline-block text-xs font-semibold text-stone-600 dark:text-stone-400">
                   Show less ↑
                 </span>
               </div>

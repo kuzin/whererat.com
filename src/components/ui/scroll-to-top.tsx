@@ -69,7 +69,7 @@ export function ScrollToTop() {
             onClick={handleClick}
             aria-label="Scroll to top"
             title="Scroll to top"
-            className={`fixed right-5 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full border-2 text-stone-900 outline-none transition-[opacity,transform] duration-200 focus-visible:ring-2 focus-visible:ring-stone-950/40 focus-visible:ring-offset-2 active:brightness-[0.97] sm:right-6 dark:text-stone-100 dark:focus-visible:ring-amber-400/55 dark:focus-visible:ring-offset-stone-900 ${
+            className={`fixed right-5 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full border text-stone-900 outline-none transition-[opacity,transform] duration-200 focus-visible:ring-2 focus-visible:ring-stone-950/40 focus-visible:ring-offset-2 active:brightness-[0.97] sm:right-6 dark:text-stone-100 dark:focus-visible:ring-amber-400/55 dark:focus-visible:ring-offset-stone-900 ${
                 visible
                     ? "translate-y-0 opacity-100"
                     : "pointer-events-none translate-y-3 opacity-0"
@@ -78,7 +78,7 @@ export function ScrollToTop() {
                 bottom: `${BASE_OFFSET_PX}px`,
                 backgroundColor: "var(--wr-btn-ghost-bg)",
                 borderColor: "var(--wr-btn-ghost-border)",
-                boxShadow: "2px 2px 0 0 var(--wr-shadow-btn-soft)",
+                boxShadow: "2px 2px 0 0 var(--wr-shadow-card)",
             }}
         >
             <svg
