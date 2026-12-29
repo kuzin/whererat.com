@@ -31,8 +31,8 @@ const config: StorybookConfig = {
     config.define = {
       ...config.define,
       "process.env.NODE_ENV": JSON.stringify("development"),
-      "process.env": "({})",
-      "process": "({ env: { NODE_ENV: 'development' } })",
+      "process.env": "{}",
+      "process": JSON.stringify({ env: { NODE_ENV: "development" } }),
     };
     return config;
   },
