@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { InfoPageShell, InfoHero, InfoSection, OM } from "@/components/layout/info-page";
+import { InfoPageShell, type InfoPageSection } from "@/components/layout/info-page";
 
 export const metadata: Metadata = {
   title: "Submission Guidelines",
@@ -11,76 +10,133 @@ export const metadata: Metadata = {
   },
 };
 
-const sections = [
+const COUNTS = ["Live, dead or animated rodents", "Quick cameos", "Any rodent you can really see on screen"];
+const DOES_NOT_COUNT = ["Posters and background decorations", "Stuffed animals", "Metaphorical rats"];
+
+const sections: InfoPageSection[] = [
   {
-    icon: <OM code="1F400" label="Rat" size={28} />,
-    title: "What counts as a sighting",
-    body: "A valid sighting must have an actual on-screen rodent — live, dead, or animated — visible in the film frame. Background decorations, posters, stuffed animals, and metaphorical rodents don't count. A quick cameo still qualifies; the rodent just needs to be genuinely present on screen.",
-  },
-  {
-    icon: <OM code="1F3AC" label="Clapperboard" size={28} />,
+    id: "include",
     title: "What to include",
-    body: "Every submission needs a sighting title, an approximate point in the film (as a percentage), a short description, an approximate rodent count, and your display name. Contact email is optional and only used for moderator follow-up. Markdown formatting is welcome in descriptions — bold, italics, lists, and links all render. Use the preview on the submit form to check your formatting before submitting.",
+    body: (
+      <>
+        <ul>
+          <li>The movie or show, picked from the search so it matches an IMDb title</li>
+          <li>A title for the sighting, and a short description</li>
+          <li>Roughly how far in it happens, as a percentage</li>
+          <li>About how many rodents there are</li>
+          <li>Your display name</li>
+        </ul>
+        <p>
+          Email is optional. Descriptions can use Markdown for bold, italics, lists and links, and the form has a
+          preview.
+        </p>
+      </>
+    ),
   },
   {
-    icon: <OM code="26A0" label="Warning" size={28} />,
+    id: "spoilers",
     title: "Spoilers",
-    body: "Mark a submission as a spoiler if the rodent appears during a major plot reveal, a character's death, the ending, or a punchline that depends entirely on surprise. When in doubt, mark it — readers can always choose to reveal spoilers themselves.",
+    body: (
+      <p>
+        Mark it as a spoiler if the rodent turns up in a big reveal, a character&rsquo;s death, the ending, or a joke
+        that only works as a surprise. <strong>When in doubt, mark it.</strong> Readers can always choose to look.
+      </p>
+    ),
   },
   {
-    icon: <OM code="1F91D" label="Handshake" size={28} />,
-    title: "Be inclusive and kind",
-    body: "WhereRat is for everyone who loves film and rodents. Submissions, descriptions, and display names must not contain hate speech, slurs, harassment, or content that demeans any person or group based on race, gender, sexuality, religion, disability, or any other characteristic. Descriptions should focus on the rodent — keep it about the cinema.",
+    id: "descriptions",
+    title: "Good descriptions",
+    body: (
+      <p>
+        Say what is happening on screen, so it&rsquo;s useful to people who are blind or have low vision.
+        &ldquo;The rodent in the bottom left&rdquo; needs more context, and &ldquo;rat scene&rdquo; isn&rsquo;t much of
+        a title. Write from your own viewing, and note any other source you used.
+      </p>
+    ),
   },
   {
-    icon: <OM code="267F" label="Accessibility" size={28} />,
-    title: "Accessibility",
-    body: "Write descriptions that work for everyone. Describe what is actually visible on screen so that sightings are useful to people who are blind or have low vision. Avoid descriptions that rely purely on visual cues like \"the rodent in the bottom left\" without additional context. Sighting titles should be meaningful, not just \"rat scene.\"",
+    id: "images",
+    title: "Images",
+    body: (
+      <p>
+        Use your own screenshots: a clean frame grab from your own copy is fine. Please don&rsquo;t upload promotional
+        stills, watermarked press images or clips.
+      </p>
+    ),
   },
   {
-    icon: <OM code="1F50E" label="Magnifying glass" size={28} />,
-    title: "Sources and images",
-    body: "Descriptions should be based on personal viewing. If referencing a timestamp or external source, note it briefly. Uploaded images should be your own screenshots. Avoid uploading copyrighted promotional stills, watermarked press images, or clips — a clean frame grab from your own copy of the film is fine.",
+    id: "kind",
+    title: "Be kind",
+    body: (
+      <p>
+        WhereRat is for everyone who loves film and rodents. No hate speech, slurs, harassment, or anything that
+        demeans a person or group for their race, gender, sexuality, religion, disability or any other characteristic.
+        That goes for display names too.
+      </p>
+    ),
   },
   {
-    icon: <OM code="1F9FE" label="Receipt" size={28} />,
-    title: "Movie metadata",
-    body: "Every movie must be matched to an IMDb title. WhereRat uses the IMDb ID to fetch posters, genres, runtimes, ratings, and release info through an approved data provider. If a movie isn't in the catalog yet, include the IMDb title ID in your submission and a moderator will add it.",
-  },
-  {
-    icon: <OM code="1F6E1" label="Shield" size={28} />,
-    title: "Moderation",
-    body: "Moderators review all submissions before they appear publicly. They may approve, reject, or lightly edit a submission for clarity, formatting, or accuracy. Rejections are not personal — common reasons include no rodent on screen, duplicate sighting, or a description that needs more detail. You're welcome to resubmit with improvements.",
-  },
-  {
-    icon: <OM code="1F6AB" label="No entry" size={28} />,
-    title: "What will be rejected",
-    body: "Submissions will be rejected for: no on-screen rodent, duplicate of an existing sighting, hate speech or discriminatory content, spam or promotional content, descriptions that are unintelligible or contain only a single word, and images that are clearly watermarked or from press kits.",
+    id: "moderation",
+    title: "What happens next",
+    body: (
+      <>
+        <p>
+          A moderator reviews every submission before it goes live, and may lightly edit it for clarity, formatting or
+          accuracy. We turn down submissions with:
+        </p>
+        <ul>
+          <li>No rodent on screen</li>
+          <li>A sighting that&rsquo;s already in the catalog</li>
+          <li>Hateful, spammy or promotional content</li>
+          <li>A description that&rsquo;s one word or doesn&rsquo;t make sense</li>
+          <li>Watermarked or press-kit images</li>
+        </ul>
+        <p>It&rsquo;s never personal. Fix it up and send it again.</p>
+      </>
+    ),
   },
 ];
+
+function Verdict({ title, items, good }: { title: string; items: string[]; good?: boolean }) {
+  return (
+    <div className="p-5 sm:p-6">
+      <h2 className="wr-title-card text-stone-950 dark:text-stone-50">{title}</h2>
+      <ul className="mt-3 space-y-2">
+        {items.map((item) => (
+          <li key={item} className="flex gap-2.5 text-stone-700 dark:text-stone-300">
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={`mt-1 h-4 w-4 shrink-0 ${good ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}
+            >
+              {good ? <path d="m5 13 4 4L19 7" /> : <path d="M6 6l12 12M18 6 6 18" />}
+            </svg>
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export default function GuidelinesPage() {
   return (
     <InfoPageShell
-      hero={
-        <InfoHero
-          icon={<OM code="1F4D6" label="Book" size={56} />}
-          title="Guidelines"
-          description="Standards for submissions, spoilers, moderation, inclusivity, and accessibility — so the catalog stays accurate, welcoming, and easy to trust."
-          cta={
-            <Link href="/submit" className="wr-btn-primary px-5 py-2.5 text-sm font-bold">
-              Submit a sighting →
-            </Link>
-          }
-        />
+      rat="sniff"
+      title="Guidelines"
+      description="What counts, what to send, and what happens after you hit submit."
+      lead={
+        <div className="wr-card grid divide-y divide-[var(--wr-divider)] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <Verdict title="Counts" items={COUNTS} good />
+          <Verdict title="Doesn’t count" items={DOES_NOT_COUNT} />
+        </div>
       }
-    >
-      {sections.map((s) => (
-        <InfoSection key={s.title} icon={s.icon} title={s.title}>
-          {s.body}
-        </InfoSection>
-      ))}
-
-    </InfoPageShell>
+      sections={sections}
+    />
   );
 }

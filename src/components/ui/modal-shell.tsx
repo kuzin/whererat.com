@@ -26,12 +26,12 @@ export function ModalShell({
     return (
         <div className="fixed inset-0 z-[220] flex items-center justify-center bg-black/55 p-6">
             <div
-                className={`flex w-full flex-col overflow-hidden rounded-2xl border-2 border-stone-950/22 shadow-[0_20px_60px_rgb(0_0_0/0.45)] ${containerClassName}`}
+                className={`flex w-full flex-col overflow-hidden rounded-2xl border border-[var(--wr-card-border)] shadow-overlay ${containerClassName}`}
                 style={{ maxHeight: "min(92dvh, calc(100dvh - 3rem))" }}
             >
                 {/* Header */}
                 <div className={`flex shrink-0 items-center gap-3 border-b px-5 py-4 sm:px-6 sm:py-5 ${headerFooterClassName}`}>
-                    <h2 className="min-w-0 flex-1 truncate text-lg font-black text-stone-950 dark:text-stone-100">
+                    <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-stone-950 dark:text-stone-100">
                         {title}
                     </h2>
                     <Link

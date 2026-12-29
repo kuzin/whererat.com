@@ -39,7 +39,7 @@ export const AsIconButton: Story = {
     "aria-label": "Delete",
     title: "Delete",
     className:
-      "inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-red-700/30 bg-red-50/80 text-red-700 shadow-[2px_2px_0_0_rgb(185_28_28/0.28)] hover:bg-red-100 dark:border-red-400/25 dark:bg-red-950/40 dark:text-red-400",
+      "inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-red-700/30 bg-red-50/80 text-red-700 shadow-[2px_2px_0_0_rgb(185_28_28/0.28)] hover:bg-red-100 dark:border-red-400/25 dark:bg-red-950/40 dark:text-red-400",
   },
   render: (args) => (
     <form action={() => alert("Deleted!")}>

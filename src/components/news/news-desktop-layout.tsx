@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { NewsItem } from "@/lib/news-store";
-import { TYPE_STYLES, ArticleView } from "@/components/news/article-view";
+import { ArticleView } from "@/components/news/article-view";
 
 const CONTENT_GAP = 24; // px below header where content starts
 
@@ -105,8 +105,8 @@ export function NewsDesktopLayout({
     }, [items, syncUrl, getArticleEl]);
 
     return (
-        <div className="hidden lg:grid lg:grid-cols-[240px_1fr] lg:gap-6">
-            <aside
+        <div className={`hidden ${items.length > 1 ? "lg:grid lg:grid-cols-[240px_1fr] lg:gap-6" : "max-w-3xl lg:block"}`}>
+            {items.length > 1 ? <aside
                 ref={asideRef}
                 className="self-start"
                 style={{ position: "sticky", top: 64 + CONTENT_GAP }}
@@ -114,7 +114,6 @@ export function NewsDesktopLayout({
                 <nav className="flex flex-col gap-0.5">
                     {items.map((item) => {
                         const isActive = activeId === item.id;
-                        const dot = TYPE_STYLES[item.type]?.dot ?? TYPE_STYLES.update.dot;
                         const shortDate = item.publishedAt!.toLocaleDateString("en-US", {
                             month: "short",
                             day: "numeric",
@@ -127,22 +126,19 @@ export function NewsDesktopLayout({
                                 onClick={() => { scrollTo(item.id); syncUrl(item.id); }}
                                 className={`group flex w-full items-stretch gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors ${
                                     isActive
-                                        ? "bg-stone-900/8 dark:bg-white/8"
+                                        ? "wr-selected"
                                         : "hover:bg-stone-900/4 dark:hover:bg-white/4"
                                 }`}
                             >
-                                <span className={`w-1.5 shrink-0 rounded-full transition-opacity ${dot} ${
-                                    isActive ? "opacity-100" : "opacity-35 group-hover:opacity-65"
-                                }`} />
                                 <div className="min-w-0 flex-1">
                                     <p className={`truncate text-sm font-semibold leading-snug transition-colors ${
                                         isActive
-                                            ? "text-stone-950 dark:text-stone-50"
-                                            : "text-stone-500 group-hover:text-stone-900 dark:text-stone-400 dark:group-hover:text-stone-200"
+                                            ? "text-white"
+                                            : "text-stone-700 group-hover:text-stone-950 dark:text-stone-300 dark:group-hover:text-stone-100"
                                     }`}>
                                         {item.title}
                                     </p>
-                                    <p className="mt-0.5 text-xs text-stone-400 dark:text-stone-500">{shortDate}</p>
+                                    <p className={`mt-0.5 text-xs ${isActive ? "text-white" : "text-stone-600 dark:text-stone-400"}`}>{shortDate}</p>
                                 </div>
                                 <svg
                                     width="14"
@@ -156,7 +152,7 @@ export function NewsDesktopLayout({
                                     aria-hidden
                                     className={`shrink-0 self-center transition-all duration-150 ${
                                         isActive
-                                            ? "translate-x-0 text-stone-700 opacity-90 dark:text-stone-200"
+                                            ? "translate-x-0 text-white opacity-90"
                                             : "-translate-x-1 text-stone-400 opacity-0 group-hover:translate-x-0 group-hover:opacity-90 dark:text-stone-500"
                                     }`}
                                 >
@@ -166,14 +162,14 @@ export function NewsDesktopLayout({
                         );
                     })}
                 </nav>
-            </aside>
+            </aside> : null}
 
             <div ref={articlesRef} className="min-w-0 space-y-8">
                 {items.map((item) => (
                     <div
                         key={item.id}
                         data-post-id={item.id}
-                        className="rounded-xl border border-stone-900/12 bg-white p-6 sm:p-8 dark:border-white/10 dark:bg-stone-900/60"
+                        className="wr-card p-6 sm:p-8"
                     >
                         <ArticleView item={item} titleAs="h2" />
                     </div>

@@ -59,7 +59,8 @@ test.describe("user management", () => {
     await login();
     await page.goto("/moderation/users?edit=acct-mod");
     await page.getByLabel("Display name").fill("Renamed Mod");
-    await page.getByLabel("Role").selectOption("owner");
+    await page.getByRole("combobox", { name: "Role" }).click();
+    await page.getByRole("option", { name: "Owner" }).click();
     await page.getByLabel("New password").fill("reset-by-owner-1");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(/toast=user-updated/);
@@ -103,7 +104,8 @@ test.describe("user management", () => {
     expect(await ownerCount()).toBe(1);
     await login();
     await page.goto("/moderation/users?edit=acct-admin");
-    await page.getByLabel("Role").selectOption("moderator");
+    await page.getByRole("combobox", { name: "Role" }).click();
+    await page.getByRole("option", { name: "Moderator" }).click();
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(/error=last_owner/);
     await expect(page.getByText("There must always be at least one owner").first()).toBeVisible();
@@ -122,12 +124,14 @@ test.describe("user management", () => {
   test("an owner can hand over: promote someone else first, then step down", async ({ page, login }) => {
     await login();
     await page.goto("/moderation/users?edit=acct-mod");
-    await page.getByLabel("Role").selectOption("owner");
+    await page.getByRole("combobox", { name: "Role" }).click();
+    await page.getByRole("option", { name: "Owner" }).click();
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(/toast=user-updated/);
 
     await page.goto("/moderation/users?edit=acct-admin");
-    await page.getByLabel("Role").selectOption("moderator");
+    await page.getByRole("combobox", { name: "Role" }).click();
+    await page.getByRole("option", { name: "Moderator" }).click();
     await page.getByRole("button", { name: "Save changes" }).click();
     // They are no longer an owner, so the (owner-only) users page sends them to the queue.
     await expect(page).toHaveURL(/\/moderation$/);
@@ -187,9 +191,7 @@ test.describe("news", () => {
     await page.getByLabel("Title").fill("Typed post");
     await page.locator('textarea[name="body"]').fill("body");
     await page.evaluate(() => {
-      const sel = document.querySelector('select[name="type"]') as HTMLSelectElement;
-      sel.add(new Option("bogus", "bogus"));
-      sel.value = "bogus";
+      (document.querySelector('input[name="type"]') as HTMLInputElement).value = "bogus";
     });
     await page.getByRole("button", { name: "Create post" }).click();
     await expect(page).toHaveURL(/toast=news-created/);

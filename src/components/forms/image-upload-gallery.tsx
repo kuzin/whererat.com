@@ -239,9 +239,9 @@ export function ImageUploadGallery({
         <span className="flex items-baseline gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
             {label}
             {hintSuffix ? (
-                <span className="text-xs font-medium text-stone-400 dark:text-stone-500">{hintSuffix}</span>
+                <span className="text-xs font-medium text-stone-600 dark:text-stone-400">{hintSuffix}</span>
             ) : null}
-            <span className="ml-auto text-xs font-medium tabular-nums text-stone-400 dark:text-stone-500">
+            <span className="ml-auto text-xs font-medium tabular-nums text-stone-600 dark:text-stone-400">
                 {slots.length} / {maxImages}
             </span>
         </span>
@@ -257,13 +257,13 @@ export function ImageUploadGallery({
                     onDragLeave={onDragLeave}
                     onDrop={onDrop}
                     onClick={triggerAddPicker}
-                    className={`cursor-pointer rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors ${isFileDragging
+                    className={`cursor-pointer rounded-xl border border-dashed px-6 py-8 text-center transition-colors ${isFileDragging
                         ? "border-amber-500 bg-amber-100/80 dark:border-amber-400 dark:bg-amber-900/35"
-                        : "border-stone-950/18 bg-stone-50/60 hover:border-stone-950/30 hover:bg-stone-50 dark:border-white/14 dark:bg-stone-900/40 dark:hover:border-white/25 dark:hover:bg-stone-900/60"
+                        : "border-stone-950/18 bg-stone-50/60 hover:border-[var(--wr-card-border)] hover:bg-stone-50 dark:bg-stone-900/40 dark:hover:border-white/25 dark:hover:bg-stone-900/60"
                         }`}
                 >
                     <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-stone-100 dark:bg-stone-800">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="text-stone-500 dark:text-stone-400" aria-hidden>
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="text-stone-600 dark:text-stone-400" aria-hidden>
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                             <polyline points="17 8 12 3 7 8" />
                             <line x1="12" y1="3" x2="12" y2="15" />
@@ -275,7 +275,7 @@ export function ImageUploadGallery({
                             browse
                         </span>
                     </p>
-                    <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
+                    <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">
                         JPEG, PNG, WebP or GIF · up to 8 MB
                         {maxImages > 1 ? <> · up to {maxImages} images</> : null}
                     </p>
@@ -326,7 +326,7 @@ export function ImageUploadGallery({
                                 onClick={() => setActiveId(slot.id)}
                                 aria-label={`Edit image ${i + 1}`}
                                 aria-pressed={isActive}
-                                className={`group relative h-16 w-24 overflow-hidden rounded-lg border-2 transition ${isActive
+                                className={`group relative h-16 w-24 overflow-hidden rounded-lg border transition ${isActive
                                     ? "border-amber-500 ring-2 ring-amber-500/30"
                                     : "border-stone-900/12 hover:border-stone-900/25 dark:border-white/12 dark:hover:border-white/25"
                                     }`}
@@ -337,7 +337,7 @@ export function ImageUploadGallery({
                                     className="pointer-events-none h-full w-full object-cover"
                                     style={imagePositionStyle(slot.x, slot.y, slot.zoom)}
                                 />
-                                <span className="pointer-events-none absolute left-1 top-1 rounded bg-stone-900/70 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                                <span className="pointer-events-none absolute left-1 top-1 rounded-lg bg-stone-900/70 px-1.5 py-0.5 text-xs font-bold leading-none text-white">
                                     {i + 1}
                                 </span>
                             </button>
@@ -349,15 +349,15 @@ export function ImageUploadGallery({
                             type="button"
                             onClick={triggerAddPicker}
                             aria-label="Add another image"
-                            className={`flex h-16 w-24 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed transition-colors ${isFileDragging
+                            className={`flex h-16 w-24 flex-col items-center justify-center gap-1 rounded-lg border border-dashed transition-colors ${isFileDragging
                                 ? "border-amber-500 bg-amber-100/80 text-amber-700 dark:border-amber-400 dark:bg-amber-900/35 dark:text-amber-300"
-                                : "border-stone-950/18 text-stone-400 hover:border-stone-950/30 hover:text-stone-600 dark:border-white/14 dark:text-stone-500 dark:hover:border-white/25 dark:hover:text-stone-300"
+                                : "border-stone-950/18 text-stone-400 hover:border-[var(--wr-card-border)] hover:text-stone-600 dark:text-stone-500 dark:hover:border-white/25 dark:hover:text-stone-300"
                                 }`}
                         >
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                                 <path d="M5 12h14M12 5v14" />
                             </svg>
-                            <span className="text-[10px] font-semibold">Add</span>
+                            <span className="text-xs font-semibold">Add</span>
                         </button>
                     ) : null}
                 </div>
@@ -383,7 +383,7 @@ export function ImageUploadGallery({
                 <label className="flex flex-col gap-1 pt-1 text-xs font-bold text-stone-700 dark:text-stone-200">
                     <span className="flex items-baseline justify-between gap-2">
                         <span>Alt text</span>
-                        <span className="font-medium text-stone-400 dark:text-stone-500">Optional</span>
+                        <span className="font-medium text-stone-600 dark:text-stone-400">Optional</span>
                     </span>
                     <input
                         type="text"

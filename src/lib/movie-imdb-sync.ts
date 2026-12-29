@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { decodeEntities } from "@/lib/html-entities";
 import { isOffline } from "@/lib/offline";
 import { updateMovieOverride } from "@/lib/movie-edit-store";
 import { getCatalogMovies } from "@/lib/movie-catalog";
@@ -10,36 +11,6 @@ import type { ImdbImage, ImdbRelatedTitle, ImdbReview, ImdbVideo, Movie } from "
 // ---------------------------------------------------------------------------
 // HTML / text helpers
 // ---------------------------------------------------------------------------
-
-const HTML_ENTITIES: Record<string, string> = {
-  "&quot;": '"',
-  "&apos;": "'",
-  "&#39;": "'",
-  "&amp;": "&",
-  "&lt;": "<",
-  "&gt;": ">",
-  "&nbsp;": " ",
-  "&mdash;": "—",
-  "&ndash;": "–",
-  "&lsquo;": "\u2018",
-  "&rsquo;": "\u2019",
-  "&ldquo;": "\u201c",
-  "&rdquo;": "\u201d",
-};
-
-function decodeCodePoint(code: number, fallback: string): string {
-  // Reject out-of-range values and lone surrogates rather than emitting garbage.
-  if (!Number.isInteger(code) || code < 1 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return fallback;
-  return String.fromCodePoint(code);
-}
-
-function decodeEntities(s: string): string {
-  return s.replace(/&#x([0-9a-f]+);|&#(\d+);|&[a-z]+;/gi, (entity, hex?: string, dec?: string) => {
-    if (hex !== undefined) return decodeCodePoint(Number.parseInt(hex, 16), entity);
-    if (dec !== undefined) return decodeCodePoint(Number.parseInt(dec, 10), entity);
-    return HTML_ENTITIES[entity] ?? entity;
-  });
-}
 
 function stripHtml(html: string): string {
   const stripped = html
@@ -105,7 +76,11 @@ async function fetchOmdbData(
     });
     if (!res.ok) return undefined;
     const json = (await res.json()) as OmdbFullDetails;
-    return json.Response === "True" ? json : undefined;
+    if (json.Response !== "True") return undefined;
+    // OMDb sometimes sends names and plots with HTML entities in them.
+    return Object.fromEntries(
+      Object.entries(json).map(([key, value]) => [key, typeof value === "string" ? decodeEntities(value) : value]),
+    ) as OmdbFullDetails;
   } catch {
     return undefined;
   }

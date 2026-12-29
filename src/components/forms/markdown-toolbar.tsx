@@ -112,7 +112,7 @@ export function applyAction(
 // ── Component ─────────────────────────────────────────────────────────────────
 
 const BTN =
-    "rounded px-2 py-1 font-mono text-xs font-semibold text-stone-600 transition-colors hover:bg-stone-200 hover:text-stone-900 active:bg-stone-300 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-100 dark:active:bg-stone-600";
+    "rounded-lg px-2 py-1 font-mono text-xs font-semibold text-stone-600 transition-colors hover:bg-stone-200 hover:text-stone-900 active:bg-stone-300 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-100 dark:active:bg-stone-600";
 
 export function MarkdownToolbar({ onAction }: { onAction: (action: ToolAction) => void }) {
     return (

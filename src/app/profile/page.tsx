@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -9,6 +8,7 @@ import { verifyModeratorSession } from "@/lib/moderator-session";
 import { getStoredModeratorById } from "@/lib/user-store";
 import { updatePassword, updateProfile } from "./actions";
 import { AvatarUploadField } from "@/components/forms/avatar-upload-field";
+import { PageHeader } from "@/components/layout/page-header";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -20,6 +20,8 @@ export const metadata: Metadata = {
     follow: false,
   },
 };
+
+const PROFILE_FORM_ID = "profile-form";
 
 export default async function ProfilePage({
   searchParams,
@@ -43,30 +45,32 @@ export default async function ProfilePage({
   }
 
   return (
-    <main className="wr-page-shell py-10">
-      <section className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
-        <aside className="self-start rounded-2xl wr-panel-warm p-8">
-          <Image
-            src={account.avatarUrl}
-            alt={`${account.name} profile picture`}
-            width={160}
-            height={160}
-            className="h-28 w-28 rounded-2xl border-2 border-stone-950/90 object-cover shadow-[2px_2px_0_0_var(--wr-shadow-btn-soft)] dark:border-white/22 dark:shadow-[2px_2px_0_0_rgb(0_0_0/0.45)]"
-          />
-          <h1 className="wr-display mt-6 text-4xl font-bold tracking-tight">
-            {account.name}
-          </h1>
-          <p className="mt-2 text-stone-800 dark:text-amber-100/90">
-            @{account.username} · {account.role}
-          </p>
-          <p className="mt-1 text-stone-800 dark:text-amber-100/90">{account.email}</p>
+    <main className="wr-page-shell pt-10 pb-20">
+      <div className="mx-auto max-w-4xl">
+        <PageHeader
+          title={account.name}
+          description={
+            <>
+              @{account.username} · {account.role} · <span className="break-all">{account.email}</span>
+            </>
+          }
+        />
 
-        </aside>
+        <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_15rem]">
+          {/* First on phones, beside the settings on wider screens. */}
+          <aside className="wr-card p-6 md:col-start-2">
+            <AvatarUploadField
+              form={PROFILE_FORM_ID}
+              initialAvatarUrl={account.avatarUrl}
+              displayName={account.name}
+              stacked
+            />
+          </aside>
 
-        <div className="space-y-6">
+          <div className="space-y-6 md:col-start-1 md:row-start-1">
           <section className="wr-card p-6 sm:p-7">
-            <h2 className="wr-display text-3xl font-black tracking-tight">Profile settings</h2>
-            <form action={updateProfile} className="mt-6 grid gap-4">
+            <h2 className="wr-title-section">Profile settings</h2>
+            <form id={PROFILE_FORM_ID} action={updateProfile} className="mt-6 grid gap-4">
               <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
                 Display name
                 <input
@@ -82,10 +86,10 @@ export default async function ProfilePage({
                   value={`@${account.username}`}
                   disabled
                   readOnly
-                  className="wr-input opacity-80"
+                  className="wr-input border-transparent bg-[var(--wr-inset-bg)] text-stone-600 dark:text-stone-300"
                 />
-                <span className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                  Usernames are managed by admins. Contact an admin if you need to change yours.
+                <span className="text-xs font-medium text-stone-600 dark:text-stone-400">
+                  Ask an owner if you need to change it.
                 </span>
               </label>
               <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
@@ -100,22 +104,21 @@ export default async function ProfilePage({
               </label>
               <div className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
                 Role
-                <p className="wr-input flex items-center font-medium capitalize" data-testid="profile-role">
+                <p className="wr-input flex items-center border-transparent bg-[var(--wr-inset-bg)] font-medium capitalize text-stone-600 dark:text-stone-300" data-testid="profile-role">
                   {account.role}
                 </p>
-                <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                  Roles are managed by an owner on the Users page.
+                <p className="text-xs font-medium text-stone-600 dark:text-stone-400">
+                  Only an owner can change it.
                 </p>
               </div>
-              <AvatarUploadField initialAvatarUrl={account.avatarUrl} displayName={account.name} />
-              <button type="submit" className="wr-btn-primary">
+              <button type="submit" className="wr-btn-primary sm:justify-self-start">
                 Save profile changes
               </button>
             </form>
           </section>
 
           <section className="wr-card p-6 sm:p-7">
-            <h2 className="wr-display text-3xl font-black tracking-tight">Update password</h2>
+            <h2 className="wr-title-section">Update password</h2>
             <form action={updatePassword} className="mt-6 grid gap-4">
               <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
                 Current password
@@ -149,13 +152,14 @@ export default async function ProfilePage({
                   className="wr-input"
                 />
               </label>
-              <button type="submit" className="wr-btn-primary">
-                Update passphrase
+              <button type="submit" className="wr-btn-primary sm:justify-self-start">
+                Update password
               </button>
             </form>
           </section>
+          </div>
         </div>
-      </section>
+      </div>
     </main>
   );
 }

@@ -473,7 +473,7 @@ export function formatApproximateRatLine(count: number, rodentTypes?: string[]):
     const opt = RODENT_TYPE_OPTIONS.find((o) => o.id === rodentTypes[0]);
     const singular = opt?.label ?? "rat";
     const plural = opt?.plural ?? "rats";
-    return n === 1 ? `Approx. 1 ${singular}` : `Approx. ${n} ${plural}`;
+    return n === 1 ? `Approx. 1 ${singular.toLowerCase()}` : `Approx. ${n} ${plural}`;
   }
   if (rodentTypes && rodentTypes.length >= 2) {
     return n === 1 ? "Approx. 1 rodent" : `Approx. ${n} rodents`;

@@ -11,7 +11,7 @@ const meta: Meta<typeof SiteMasthead> = {
     docs: {
       description: {
         component:
-          "Sticky top navigation bar. Contains the WhereRat wordmark logo (CSS-masked SVG), the Caitlin dark-mode easter-egg toggle, and NavLinks (Browse, News, Moderate, Submit + optional avatar). Brand SVG fills are controlled by `--wr-brand-mark` / `--wr-brand-wordmark` CSS vars in globals.css.",
+          "Sticky top navigation bar. Contains the rat mark and WhereRat wordmark (CSS-masked SVGs) and NavLinks (Browse, News, Moderate, Submit + optional avatar). Brand SVG fills are controlled by `--wr-brand-mark` / `--wr-brand-wordmark` CSS vars in globals.css.",
       },
     },
   },

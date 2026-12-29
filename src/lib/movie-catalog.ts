@@ -3,6 +3,7 @@ import { normalizeImdbId, RODENT_TYPE_OPTIONS, type Movie } from "@/lib/whererat
 function hasValidImdbId(imdbId: string | null | undefined): boolean {
   return Boolean(normalizeImdbId(String(imdbId ?? "")));
 }
+import { decodeEntities } from "@/lib/html-entities";
 import { getDbPool } from "@/lib/db";
 import { isValidSlug } from "@/lib/identifiers";
 
@@ -36,11 +37,21 @@ function normalizeImageUrl(value: string | undefined, fallback: string) {
   return fallback;
 }
 
+/** Titles synced before entities were decoded on the way in still hold them ("O&apos;Brien"). */
+function decodeCredits(metadata: Movie["metadata"]): Movie["metadata"] {
+  const decoded = { ...metadata };
+  for (const key of ["director", "writers", "cast", "tagline"] as const) {
+    const value = decoded[key];
+    if (typeof value === "string") decoded[key] = decodeEntities(value);
+  }
+  return decoded;
+}
+
 function rowToMovie(row: MovieRow): Movie {
   return {
     id: row.id,
     slug: row.slug,
-    title: row.title,
+    title: decodeEntities(row.title),
     releaseYear: row.release_year,
     runtimeMinutes: row.runtime_minutes,
     genres: row.genres,
@@ -52,8 +63,8 @@ function rowToMovie(row: MovieRow): Movie {
       imdb: normalizeImdbId(row.imdb_id),
       tmdb: row.tmdb_id ?? undefined,
     },
-    summary: row.summary,
-    metadata: row.metadata,
+    summary: decodeEntities(row.summary),
+    metadata: decodeCredits(row.metadata),
   };
 }
 

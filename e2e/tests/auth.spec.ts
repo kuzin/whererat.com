@@ -105,7 +105,7 @@ test.describe("passwords at rest", () => {
     await page.getByLabel("Current password").fill(ADMIN.password);
     await page.getByLabel("New password", { exact: true }).fill("a-brand-new-password-9");
     await page.getByLabel("Confirm new password").fill("a-brand-new-password-9");
-    await page.getByRole("button", { name: "Update passphrase" }).click();
+    await page.getByRole("button", { name: "Update password" }).click();
     await expect(page).toHaveURL(/status=password-updated/);
 
     await page.context().clearCookies();
@@ -125,7 +125,7 @@ test.describe("passwords at rest", () => {
     await page.getByLabel("Current password").fill("not-my-password");
     await page.getByLabel("New password", { exact: true }).fill("a-brand-new-password-9");
     await page.getByLabel("Confirm new password").fill("a-brand-new-password-9");
-    await page.getByRole("button", { name: "Update passphrase" }).click();
+    await page.getByRole("button", { name: "Update password" }).click();
     await expect(page).toHaveURL(/status=password-invalid/);
     const [after] = await query<{ password_hash: string }>(`select password_hash from accounts where username = $1`, [ADMIN.username]);
     expect(after!.password_hash).toBe(before!.password_hash);

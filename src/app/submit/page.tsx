@@ -8,6 +8,10 @@ import {
 import { getCatalogMovieByImdbId } from "@/lib/movie-catalog";
 import { submitSighting } from "./actions";
 import { SubmitForm } from "./submit-form";
+import { RatMark } from "@/components/ui/rat-mark";
+import { PageHeader } from "@/components/layout/page-header";
+import { ErrorNotice } from "@/components/ui/notice";
+import Link from "next/link";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -94,39 +98,35 @@ export default async function SubmitPage({
   const canAutoApprove = canAutoApproveSubmissions(moderatorSession);
 
   return (
-    <main className="wr-page-shell py-10">
-      <section className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
-        <aside className="self-start rounded-2xl wr-panel-warm p-8">
-          <div className="text-4xl leading-none sm:text-5xl">
-            <img src="/openmoji/color/svg/1F400.svg" alt="Rat" width={56} height={56} />
-          </div>
-          <h1 className="wr-display mt-4 text-4xl font-bold tracking-tight">
-            Submit a rodent sighting
-          </h1>
-          <p className="mt-5 leading-relaxed text-stone-800 dark:text-amber-100/90">
-            Pick the movie, mark where it happens, and describe what you saw. Moderators review every
-            submission before it goes live.{" "}
-            <a
-              href="/guidelines"
-              className="font-semibold underline underline-offset-2 hover:text-orange-900 dark:hover:text-amber-100"
-            >
-              Read the guidelines →
-            </a>
-          </p>
-        </aside>
+    <main className="wr-page-shell pt-10 pb-20">
+      <div className="mx-auto max-w-3xl">
+        <PageHeader
+          title="Submit a rodent sighting"
+          description={
+            <>
+              Pick the movie, mark where it happens, and describe what you saw. Moderators review every
+              submission before it goes live.{" "}
+              <Link
+                href="/guidelines"
+                className="font-semibold text-orange-800 underline underline-offset-2 hover:text-orange-950 dark:text-orange-300 dark:hover:text-orange-200"
+              >
+                Read the guidelines
+              </Link>
+            </>
+          }
+        />
 
-        <div className="wr-card-soft p-7 sm:p-8">
+        <div className="wr-card relative p-5 sm:p-8">
+          <RatMark pose="sniff" size={30} facing="left" className="absolute bottom-full right-6 -mb-0.5 sm:right-10" />
           {status === "no-imdb" ? (
-            <div className="mb-6 rounded-xl border border-amber-800/35 bg-amber-50 p-4 text-sm font-medium text-amber-950 dark:border-amber-400/35 dark:bg-amber-950/45 dark:text-amber-100">
-              Choose a movie from the search dropdown so we store a real{" "}
-              <span className="font-bold">IMDb title ID</span> (tt…) and poster.
-              Free‑typed titles alone aren’t enough.
-            </div>
+            <ErrorNotice title="Pick the movie or show from the search" className="mb-6">
+              Typing the title isn’t enough: choosing it from the results tells us exactly which one you mean.
+            </ErrorNotice>
           ) : null}
           {status === "rate-limited" ? (
-            <div className="mb-6 rounded-xl border border-red-800/35 bg-red-50 p-4 text-sm font-medium text-red-900 dark:border-red-400/35 dark:bg-red-950/50 dark:text-red-100">
-              Too many submissions. Please wait before submitting again.
-            </div>
+            <ErrorNotice title="That’s a lot of rats at once" className="mb-6">
+              You can send five sightings an hour. Please wait a while, then try again.
+            </ErrorNotice>
           ) : null}
           <SubmitForm
             submitAction={submitSighting}
@@ -137,7 +137,7 @@ export default async function SubmitPage({
             initialMovie={initialMovie}
           />
         </div>
-      </section>
+      </div>
     </main>
   );
 }

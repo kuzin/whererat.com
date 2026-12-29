@@ -13,7 +13,7 @@ test.describe("approving", () => {
 
     const pending = card(page, "A rat in the lab");
     await expect(pending).toContainText("not yet in the catalog");
-    await expect(pending).not.toContainText("Already in catalog");
+    await expect(pending).not.toContainText("already in the catalog");
     await pending.getByRole("button", { name: "Approve" }).click();
     await expect(page).toHaveURL(/toast=moderation-approved/);
 
@@ -30,7 +30,7 @@ test.describe("approving", () => {
     await seedSubmission({ id: "sub-rat", movieTitle: "Ratatouille", imdbId: MOVIES.ratatouille.imdbId, movieYear: 2007, title: "Remy on the counter" });
     await login();
     const pending = card(page, "Remy on the counter");
-    await expect(pending).toContainText("Already in catalog");
+    await expect(pending).toContainText("already in the catalog");
     await pending.getByRole("button", { name: "Approve" }).click();
     await expect(page).toHaveURL(/toast=moderation-approved/);
 
@@ -104,6 +104,16 @@ test.describe("editing a title", () => {
     await page.goto(`/movies/${MOVIES.ratatouille.slug}`);
     await expect(page.getByText("Misfiled rat").first()).toBeVisible();
     expect(await query(`select 1 from movies where imdb_id = 'tt5442430'`)).toHaveLength(0);
+  });
+
+  test("the live sightings count includes ones approved through the queue", async ({ page, login }) => {
+    await login();
+    await page.goto("/moderation");
+    const live = page.locator("dl > div", { hasText: "Live sightings" }).locator("dd");
+    const before = Number(await live.textContent());
+    await seedSubmission({ id: "sub-counted", movieTitle: "Ratatouille", imdbId: MOVIES.ratatouille.imdbId, title: "Counted rat", status: "approved" });
+    await page.reload();
+    await expect(live).toHaveText(String(before + 1));
   });
 
   test("an approved sighting can be moved to another title from its edit form, landing on the new page", async ({ page, login }) => {
@@ -190,8 +200,8 @@ test.describe("editing a live sighting from its movie page", () => {
     // The edit isn't a review: the editor's count stays 0, the approver's stays 1.
     await page.goto("/moderation");
     const trust = page.getByRole("heading", { name: "User trust signals" }).locator("xpath=..");
-    await expect(trust.locator(".py-3", { hasText: ADMIN.name })).toContainText(/0\s*Reviews/);
-    await expect(trust.locator(".py-3", { hasText: MODERATOR.name })).toContainText(/1\s*Reviews/);
+    await expect(trust.locator(".py-3", { hasText: ADMIN.name })).toContainText(/0\s*reviews?/);
+    await expect(trust.locator(".py-3", { hasText: MODERATOR.name })).toContainText(/1\s*reviews?/);
   });
 
   test("a sighting denied while its edit form was open is not re-published", async ({ page, login }) => {

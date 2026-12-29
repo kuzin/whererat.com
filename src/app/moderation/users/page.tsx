@@ -1,3 +1,4 @@
+import { SelectMenu } from "@/components/ui/select-menu";
 import Image from "next/image";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -12,9 +13,10 @@ import { AvatarUploadField } from "@/components/forms/avatar-upload-field";
 import { ActionMenuRow, type Action } from "@/components/ui/action-menu-row";
 import { PageHeader } from "@/components/layout/page-header";
 import { createUserAction, updateUserAction, deleteUserAction } from "./actions";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata: Metadata = {
-    title: "Manage Users",
+    title: "Manage users",
     robots: { index: false, follow: false },
 };
 
@@ -91,7 +93,7 @@ function errorMessage(code: string): string {
 function RoleBadge({ role }: { role: StoredAccount["role"] }) {
     return (
         <span
-            className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-bold uppercase tracking-[0.12em] ${role === "owner"
+            className={`inline-flex rounded-lg border px-2 py-0.5 text-xs font-bold ${role === "owner"
                     ? "border-amber-600/70 bg-amber-100 text-amber-900 dark:border-amber-500/40 dark:bg-amber-900/40 dark:text-amber-300"
                     : "border-stone-300 bg-stone-100 text-stone-600 dark:border-white/20 dark:bg-stone-800 dark:text-stone-300"
                 }`}
@@ -122,10 +124,7 @@ function UserCreateFields() {
             </label>
             <label className="flex flex-col gap-1.5 sm:col-span-2">
                 <span className="text-sm font-bold text-stone-700 dark:text-stone-200">Role</span>
-                <select name="role" className="wr-select">
-                    <option value="moderator">Moderator</option>
-                    <option value="owner">Owner</option>
-                </select>
+                <SelectMenu name="role" label="Role" defaultValue="moderator" options={ROLE_OPTIONS} />
             </label>
             <div className="sm:col-span-2">
                 <AvatarUploadField initialAvatarUrl="" displayName="" />
@@ -133,6 +132,11 @@ function UserCreateFields() {
         </div>
     );
 }
+
+const ROLE_OPTIONS = [
+    { value: "moderator", label: "Moderator" },
+    { value: "owner", label: "Owner" },
+];
 
 function UserEditFields({ account }: { account: StoredAccount }) {
     return (
@@ -148,10 +152,7 @@ function UserEditFields({ account }: { account: StoredAccount }) {
             </label>
             <label className="flex flex-col gap-1.5">
                 <span className="text-sm font-bold text-stone-700 dark:text-stone-200">Role</span>
-                <select name="role" defaultValue={account.role} className="wr-select">
-                    <option value="moderator">Moderator</option>
-                    <option value="owner">Owner</option>
-                </select>
+                <SelectMenu name="role" label="Role" defaultValue={account.role} options={ROLE_OPTIONS} />
             </label>
             <label className="flex flex-col gap-1.5">
                 <span className="flex items-baseline gap-1.5 text-sm font-bold text-stone-700 dark:text-stone-200">
@@ -196,32 +197,30 @@ export default async function ManageUsersPage({
     const editingAccount = editingId ? accounts.find((a) => a.id === editingId) : undefined;
 
     return (
-        <main className="wr-page-shell py-10">
+        <main className="wr-page-shell pt-10 pb-20">
             <PageHeader
                 back={{ href: "/moderation", label: "Moderation" }}
-                title="Manage Users"
+                title="Manage users"
                 primaryAction={{
                     href: "/moderation/users?create=1",
-                    label: "New User",
+                    label: "New user",
                     icon: PlusIcon,
                 }}
             />
 
             {/* Users list */}
             <section>
-                <h2 className="mb-4 text-lg font-black text-stone-950 dark:text-stone-100">
+                <h2 className="mb-4 wr-title-card text-stone-950 dark:text-stone-100">
                     All users{" "}
-                    <span className="text-base font-semibold text-stone-400 dark:text-stone-500">
+                    <span className="text-base font-semibold text-stone-600 dark:text-stone-400">
                         ({accounts.length})
                     </span>
                 </h2>
 
                 {accounts.length === 0 ? (
-                    <p className="rounded-2xl border border-dashed border-stone-300 p-10 text-center text-stone-500 dark:border-stone-700 dark:text-stone-400">
-                        No users yet. Use the &ldquo;New user&rdquo; button above to create one.
-                    </p>
+                    <EmptyState title="No users yet.">Use the &ldquo;New user&rdquo; button above to create one.</EmptyState>
                 ) : (
-                    <div className="divide-y divide-stone-900/10 rounded-2xl border border-stone-900/12 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-stone-900/70">
+                    <div className="divide-y divide-stone-900/10 wr-card dark:divide-white/10">
                         {accounts.map((account) => (
                             <div
                                 key={account.id}
@@ -236,7 +235,7 @@ export default async function ManageUsersPage({
                                 />
                                 <div className="min-w-0 flex-1">
                                     <p className="font-bold text-stone-950 dark:text-stone-100">{account.name}</p>
-                                    <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+                                    <p className="mt-0.5 text-xs text-stone-600 dark:text-stone-400">
                                         @{account.username}
                                     </p>
                                     <div className="mt-1.5">

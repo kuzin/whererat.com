@@ -1,5 +1,7 @@
 import type { ImdbRelatedTitle } from "@/lib/whererat";
-import { tabCardColors, tabHeaderBorderClass, tabMediaCardClass } from "@/lib/movie-tab-classes";
+import { tabMediaCardClass } from "@/lib/movie-tab-classes";
+import { EmptyState } from "@/components/ui/empty-state";
+import { RatMark } from "@/components/ui/rat-mark";
 
 function formatRating(rating: number) {
   return rating.toFixed(1);
@@ -7,13 +9,11 @@ function formatRating(rating: number) {
 
 function RelatedCard({
   title,
-  palette,
 }: {
   title: ImdbRelatedTitle;
-  palette: boolean;
 }) {
   const imdbUrl = `https://www.imdb.com/title/${title.id}/`;
-  const cardBase = `${tabMediaCardClass(palette)} transition-shadow hover:shadow-md`;
+  const cardBase = `${tabMediaCardClass()}`;
 
   return (
     <a
@@ -35,26 +35,26 @@ function RelatedCard({
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
-            <img src="/openmoji/color/svg/1F3AC.svg" alt="" width={36} height={36} className="opacity-30" aria-hidden />
+            <RatMark pose="creep" size={36} className="opacity-60" />
           </div>
         )}
       </div>
 
       {/* Info */}
       <div className="flex flex-1 flex-col gap-1.5 p-3.5">
-        <p className="line-clamp-2 text-sm font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:underline">
+        <p title={title.title} className="truncate text-sm font-bold leading-snug text-stone-900 dark:text-stone-100 group-hover:underline">
           {title.title}
         </p>
         <div className="mt-auto flex items-center justify-between gap-1 pt-0.5">
           {title.year ? (
-            <span className="text-xs text-stone-500 dark:text-stone-400">
+            <span className="text-xs text-stone-600 dark:text-stone-400">
               {title.year}
             </span>
           ) : (
             <span />
           )}
           {title.rating != null ? (
-            <span className="flex items-center gap-0.5 text-xs font-bold text-amber-600 dark:text-amber-400">
+            <span className="flex items-center gap-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">
               <span aria-hidden>★</span>
               {formatRating(title.rating)}
             </span>
@@ -77,37 +77,20 @@ function imdbPosterThumb(url: string): string {
 
 type Props = {
   titles: ImdbRelatedTitle[];
-  palette: boolean;
 };
 
-export function MovieRatlatedTab({ titles, palette }: Props) {
-  const headerBorder = tabHeaderBorderClass(palette);
-
+export function MovieRatlatedTab({ titles }: Props) {
   return (
     <div>
-      <header className={`mb-6 border-b pb-4 ${headerBorder}`}>
-        <div className="flex min-h-12 items-center">
-          <h2 className="wr-display text-2xl font-bold tracking-tight text-stone-950 dark:text-stone-50 sm:text-3xl">
-            Related
-          </h2>
-        </div>
-      </header>
+      <h2 className="sr-only">Related</h2>
 
       {titles.length === 0 ? (
-        <div className={`rounded-2xl border-2 border-dashed px-6 py-14 text-center ${tabCardColors(palette)}`}>
-          <img src="/openmoji/color/svg/1F39E.svg" alt="" width={40} height={40} className="mx-auto" aria-hidden />
-          <p className="wr-display mt-4 text-lg font-bold text-stone-800 dark:text-stone-100">
-            No related titles yet
-          </p>
-          <p className="mx-auto mt-2 max-w-sm text-sm text-stone-600 dark:text-stone-400">
-            Resync to fetch recommendations from IMDb.
-          </p>
-        </div>
+        <EmptyState title="No related titles yet">Resync to fetch recommendations from IMDb.</EmptyState>
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4">
           {titles.map((title) => (
             <li key={title.id}>
-              <RelatedCard title={title} palette={palette} />
+              <RelatedCard title={title} />
             </li>
           ))}
         </ul>

@@ -169,7 +169,7 @@ export function ImagePositioner({
                     style={imagePositionStyle(x, y, zoom)}
                 />
                 <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-3 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-                    <div className="flex items-center gap-1.5 rounded-lg bg-stone-900/65 px-3 py-1.5 text-[11px] font-semibold text-white/90 backdrop-blur-sm">
+                    <div className="flex items-center gap-1.5 rounded-lg bg-stone-900/65 px-3 py-1.5 text-xs font-semibold text-white/90 backdrop-blur-sm">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                             <path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20" />
                         </svg>
@@ -208,7 +208,7 @@ export function ImagePositioner({
                                 <line x1="8" y1="11" x2="14" y2="11" />
                             </svg>
                         </button>
-                        <span className="min-w-[3rem] text-center text-xs font-semibold tabular-nums text-stone-500 dark:text-stone-400">
+                        <span className="min-w-[3rem] text-center text-xs font-semibold tabular-nums text-stone-600 dark:text-stone-400">
                             {zoom.toFixed(2)}×
                         </span>
                         <button

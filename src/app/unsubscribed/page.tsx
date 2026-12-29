@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { StatusPage } from "@/components/layout/status-page";
 
 export const metadata: Metadata = {
-    title: "Unsubscribed — WhereRat",
+    title: "Unsubscribed",
     robots: "noindex",
 };
 
@@ -15,24 +16,18 @@ export default async function UnsubscribedPage({ searchParams }: Props) {
     const isOk = status === "ok";
 
     return (
-        <main className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
-            <div className="max-w-md">
-                <p className="mb-4 text-5xl">{isOk ? "👋" : "🤔"}</p>
-                <h1 className="wr-display mb-3 text-2xl font-bold text-stone-900 dark:text-amber-50">
-                    {isOk ? "You're unsubscribed" : "Link not recognised"}
-                </h1>
-                <p className="mb-8 text-stone-600 dark:text-stone-400">
-                    {isOk
-                        ? "You've been removed from WhereRat update emails. You won't receive any more newsletters."
-                        : "This unsubscribe link is no longer valid — you may have already been unsubscribed."}
-                </p>
-                <Link
-                    href="/"
-                    className="text-sm font-semibold text-amber-700 underline-offset-4 hover:underline dark:text-amber-400"
-                >
+        <StatusPage
+            pose="stand"
+            title={isOk ? "You're unsubscribed" : "Link not recognised"}
+            actions={
+                <Link href="/" className="wr-btn-ghost">
                     Back to WhereRat
                 </Link>
-            </div>
-        </main>
+            }
+        >
+            {isOk
+                ? "You've been removed from WhereRat update emails. You won't receive any more newsletters."
+                : "This unsubscribe link is no longer valid. You may already be unsubscribed."}
+        </StatusPage>
     );
 }

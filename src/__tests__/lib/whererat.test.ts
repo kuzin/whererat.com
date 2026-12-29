@@ -300,7 +300,7 @@ describe("formatApproximateRatLine", () => {
 
   it("uses rodent type when specified", () => {
     expect(formatApproximateRatLine(2, ["mouse"])).toBe("Approx. 2 mice");
-    expect(formatApproximateRatLine(1, ["mouse"])).toBe("Approx. 1 Mouse");
+    expect(formatApproximateRatLine(1, ["mouse"])).toBe("Approx. 1 mouse");
   });
 
   it("uses generic rodent label for multiple types", () => {

@@ -29,7 +29,7 @@ export function MovieIdentityFields({
           className="wr-input font-mono"
         />
       </label>
-      <p className="text-xs font-medium text-stone-500 dark:text-stone-400 sm:col-span-2">
+      <p className="text-xs font-medium text-stone-600 dark:text-stone-400 sm:col-span-2">
         Change the IMDb ID to move this sighting to a different title.
       </p>
     </div>

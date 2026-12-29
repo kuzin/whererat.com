@@ -1,7 +1,11 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useId, useMemo, useState } from "react";
+import { SelectMenu } from "@/components/ui/select-menu";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { MoviePoster } from "@/components/movie/movie-poster";
+import { SearchIcon } from "@/components/ui/icons";
+import { ErrorNotice, FieldError } from "@/components/ui/notice";
+import { RatMark } from "@/components/ui/rat-mark";
 
 type MovieResult = {
   title: string;
@@ -36,88 +40,53 @@ type EpisodeLookupResponse = {
   error?: string;
 };
 
-function PosterFallback({ title, className }: { title: string; className?: string }) {
-  return (
-    <div
-      role="img"
-      aria-label={title}
-      className={`flex h-full w-full items-center justify-center bg-stone-200/75 dark:bg-stone-800/75${className ? ` ${className}` : ""}`}
-    >
-      <div className="relative h-full w-full rounded-md bg-stone-300/80 dark:bg-stone-700/80">
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden
-          className="absolute left-1/2 top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-1/2 text-stone-500/70 dark:text-stone-300/65"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <rect x="4" y="6" width="16" height="12" rx="2" />
-          <circle cx="9" cy="10" r="1.4" />
-          <path d="m6.8 16 4.4-4.2 3.2 3.2 2.8-2.7 1.8 1.7" />
-          <path d="M6 18 18 6" />
-        </svg>
-      </div>
-    </div>
-  );
-}
-
-function MoviePoster({
-  src,
-  alt,
-  width,
-  height,
-  className,
-  title,
-}: {
-  src: string;
-  alt: string;
-  width: number;
-  height: number;
-  className: string;
-  title: string;
-}) {
-  const [failed, setFailed] = useState(!src || src === "N/A");
-
-  if (failed) {
-    return <PosterFallback title={`${title} poster unavailable`} className={className} />;
-  }
-
-  return (
-    <Image
-      src={src}
-      alt={alt}
-      width={width}
-      height={height}
-      className={className}
-      onError={() => setFailed(true)}
-    />
-  );
-}
-
-function formatImdbStars(value: string | undefined) {
-  const n = Number.parseFloat(String(value ?? "").trim());
-  if (!Number.isFinite(n) || n <= 0) return "IMDb rating unavailable";
-  return `★ ${n.toFixed(1)} IMDb`;
-}
-
+/** "2006 · 151 min · R", leaving out whatever we don't know. */
 function formatMovieMetaLine(movie: MovieResult): string {
-  if (movie.kind === "series") {
-    const parts = [
-      movie.yearRange || movie.year,
-      movie.totalSeasons
-        ? `${movie.totalSeasons} ${movie.totalSeasons === 1 ? "season" : "seasons"}`
-        : undefined,
-      movie.totalEpisodes
-        ? `${movie.totalEpisodes} ${movie.totalEpisodes === 1 ? "episode" : "episodes"}`
-        : undefined,
-      movie.rating || "Rating TBD",
-    ].filter(Boolean);
-    return parts.join(" · ");
-  }
-  return `${movie.year} · ${movie.runtime ?? "Runtime TBD"} · ${movie.rating ?? "Rating TBD"}`;
+  const plural = (n: number | undefined, noun: string) =>
+    n ? `${n} ${n === 1 ? noun : `${noun}s`}` : undefined;
+  const parts =
+    movie.kind === "series"
+      ? [
+          "TV",
+          movie.yearRange || movie.year,
+          plural(movie.totalSeasons, "season"),
+          plural(movie.totalEpisodes, "episode"),
+          movie.rating,
+        ]
+      : [movie.year, movie.runtime, movie.rating];
+  return parts.filter((part) => part && part !== "N/A").join(" · ");
+}
+
+/** Poster, title and facts: the same row in the result list and once picked. */
+function MovieSummary({ movie, action }: { movie: MovieResult; action?: ReactNode }) {
+  const stars = Number.parseFloat(movie.imdbRating ?? "");
+  return (
+    <>
+      <MoviePoster
+        src={movie.posterUrl}
+        alt=""
+        width={160}
+        height={240}
+        className={`aspect-[2/3] shrink-0 object-cover ${action ? "w-20 rounded-lg shadow-card" : "w-12 rounded-md"}`}
+      />
+      <span className="min-w-0 flex-1">
+        <span className={`block font-bold leading-snug text-stone-950 dark:text-stone-50 ${action ? "text-lg" : "text-base"}`}>
+          {movie.title}
+        </span>
+        <span className="mt-0.5 block text-sm font-medium text-stone-600 dark:text-stone-300">
+          {formatMovieMetaLine(movie)}
+          {stars > 0 ? (
+            <span className="whitespace-nowrap text-orange-800 dark:text-orange-300">
+              {" "}
+              <span aria-hidden>★</span>
+              <span className="sr-only">, IMDb rating</span> {stars.toFixed(1)}
+            </span>
+          ) : null}
+        </span>
+        {action}
+      </span>
+    </>
+  );
 }
 
 export function MovieSearchField({
@@ -125,11 +94,14 @@ export function MovieSearchField({
   initialMovie,
   onKindChange,
   onMovieSelect,
+  onFieldEdited,
 }: {
   fieldErrors?: Record<string, string>;
   initialMovie?: MovieResult;
   onKindChange?: (kind: "movie" | "series" | undefined) => void;
   onMovieSelect?: (movie: MovieResult | undefined) => void;
+  /** Lets the form drop a field's error as soon as the field is dealt with. */
+  onFieldEdited?: (field: string) => void;
 }) {
   const [query, setQuery] = useState(
     initialMovie ? `${initialMovie.title} (${initialMovie.year})` : "",
@@ -138,33 +110,47 @@ export function MovieSearchField({
   const [selectedMovie, setSelectedMovie] = useState<MovieResult | undefined>(initialMovie);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [isConfigured, setIsConfigured] = useState(true);
-  const [error, setError] = useState<string | undefined>();
+  /** The query the current results answer, so "no matches" never shows early. */
+  const [searchedQuery, setSearchedQuery] = useState("");
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
+  /** Bumped by "Try again" to repeat the same search. */
+  const [attempt, setAttempt] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [seasonNumber, setSeasonNumber] = useState("");
   const [episodeNumber, setEpisodeNumber] = useState("");
   const [episodeTitle, setEpisodeTitle] = useState("");
   const [episodes, setEpisodes] = useState<EpisodeResult[]>([]);
-  const [seasonLookupError, setSeasonLookupError] = useState<string | undefined>();
   const [isEpisodeLoading, setIsEpisodeLoading] = useState(false);
-  const helperId = useId();
+  const errorId = useId();
 
   const handleSelectMovie = (movie: MovieResult | undefined) => {
     setSelectedMovie(movie);
     onMovieSelect?.(movie);
   };
 
+  const resetEpisode = () => {
+    setSeasonNumber("");
+    setEpisodeNumber("");
+    setEpisodeTitle("");
+    setEpisodes([]);
+  };
+
+  const clearSearch = () => {
+    handleSelectMovie(undefined);
+    setQuery("");
+    resetEpisode();
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>('[data-field="movieSelection"]')?.focus(),
+    );
+  };
+
   const canSearch = query.trim().length >= 2;
   const visibleResults = canSearch && !selectedMovie ? results : [];
-  const visibleError = canSearch && !selectedMovie ? error : undefined;
-  const helperText = useMemo(() => {
-    if (!canSearch) return "";
-    if (!isConfigured) {
-      return "OMDb is not configured, so this is searching the local seed catalog.";
-    }
-    return "Search is powered by OMDb and resolves the IMDb ID automatically.";
-  }, [canSearch, isConfigured]);
+  const showSearchFailed = canSearch && !selectedMovie && !isLoading && searchFailed;
+  const noMatches =
+    canSearch && !selectedMovie && !isLoading && !searchFailed && searchedQuery === query && results.length === 0;
 
   const isSeries = selectedMovie?.kind === "series";
 
@@ -187,7 +173,8 @@ export function MovieSearchField({
     const controller = new AbortController();
     const timeout = window.setTimeout(async () => {
       setIsLoading(true);
-      setError(undefined);
+      setSearchFailed(false);
+      setLoadMoreFailed(false);
       setCurrentPage(1);
       setHasMore(false);
 
@@ -198,14 +185,16 @@ export function MovieSearchField({
         );
         const payload = (await response.json()) as SearchResponse;
 
-        setIsConfigured(payload.configured);
+        setSearchedQuery(query);
         setResults(payload.results);
-        setError(payload.error);
+        // "Nothing found" has its own message; only a real failure is an error.
+        const nothingFound = /not found|too many/i.test(payload.error ?? "");
+        setSearchFailed(Boolean(payload.error) && payload.results.length === 0 && !nothingFound);
         setHasMore(payload.hasMore ?? false);
         setCurrentPage(payload.page ?? 1);
       } catch {
         if (!controller.signal.aborted) {
-          setError("Movie search is unavailable right now.");
+          setSearchFailed(true);
           setResults([]);
         }
       } finally {
@@ -219,11 +208,12 @@ export function MovieSearchField({
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [canSearch, query, selectedMovie]);
+  }, [canSearch, query, selectedMovie, attempt]);
 
   async function loadMore() {
     const nextPage = currentPage + 1;
     setIsLoadingMore(true);
+    setLoadMoreFailed(false);
     try {
       const response = await fetch(
         `/api/movies/search?q=${encodeURIComponent(query)}&page=${nextPage}`,
@@ -233,7 +223,7 @@ export function MovieSearchField({
       setHasMore(payload.hasMore ?? false);
       setCurrentPage(payload.page ?? nextPage);
     } catch {
-      // silently fail — user can retry
+      setLoadMoreFailed(true);
     } finally {
       setIsLoadingMore(false);
     }
@@ -246,7 +236,6 @@ export function MovieSearchField({
     const controller = new AbortController();
     const run = async () => {
       setIsEpisodeLoading(true);
-      setSeasonLookupError(undefined);
       try {
         const response = await fetch(
           `/api/movies/episodes?imdbId=${encodeURIComponent(selectedMovie.imdbId)}&season=${encodeURIComponent(seasonNumber)}`,
@@ -256,7 +245,6 @@ export function MovieSearchField({
         if (!controller.signal.aborted) {
           if (!response.ok || !payload.ok) {
             setEpisodes([]);
-            setSeasonLookupError(payload.error ?? "Could not load episode list.");
             return;
           }
           const nextEpisodes = payload.episodes ?? [];
@@ -275,7 +263,6 @@ export function MovieSearchField({
       } catch {
         if (!controller.signal.aborted) {
           setEpisodes([]);
-          setSeasonLookupError("Could not load episode list.");
         }
       } finally {
         if (!controller.signal.aborted) setIsEpisodeLoading(false);
@@ -290,40 +277,41 @@ export function MovieSearchField({
       {selectedMovie ? null : (
         <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
           <span>
-            Movie
+            Movie or show
             <span aria-hidden className="ml-1 text-red-600 dark:text-red-400">
               *
             </span>
           </span>
-          <input
-            data-field="movieSelection"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              handleSelectMovie(undefined);
-              setError(undefined);
-            }}
-            placeholder="Type 2+ characters — The Departed, Ratatouille…"
-            aria-invalid={Boolean(fieldErrors.movieSelection)}
-            aria-describedby={helperId}
-            className={`wr-input ${fieldErrors.movieSelection
-                ? "border-red-700/70 focus-visible:border-red-700 dark:border-red-400/65 dark:focus-visible:border-red-400"
-                : ""
-              }`}
-          />
-          {fieldErrors.movieSelection ? (
-            <span className="text-xs font-semibold text-red-700 dark:text-red-300">
-              {fieldErrors.movieSelection}
-            </span>
-          ) : null}
-          {helperText ? (
-            <p
-              id={helperId}
-              className="text-xs font-medium text-stone-500 dark:text-stone-400"
-            >
-              {helperText}
-            </p>
-          ) : null}
+          <span className="relative block">
+            <SearchIcon
+              size={18}
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-500 dark:text-stone-400"
+            />
+            <input
+              data-field="movieSelection"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                handleSelectMovie(undefined);
+                setSearchFailed(false);
+              }}
+              autoComplete="off"
+              placeholder="Search by title"
+              aria-invalid={Boolean(fieldErrors.movieSelection)}
+              aria-describedby={fieldErrors.movieSelection ? errorId : undefined}
+              className={`wr-input w-full pl-11 pr-11 ${fieldErrors.movieSelection
+                  ? "border-red-700/70 focus-visible:border-red-700 dark:border-red-400/65 dark:focus-visible:border-red-400"
+                  : ""
+                }`}
+            />
+            {isLoading ? (
+              <span
+                aria-hidden
+                className="absolute right-4 top-1/2 -mt-2 h-4 w-4 animate-spin rounded-full border-2 border-stone-400/40 border-t-orange-600"
+              />
+            ) : null}
+          </span>
+          <FieldError id={errorId}>{fieldErrors.movieSelection}</FieldError>
         </label>
       )}
 
@@ -340,56 +328,64 @@ export function MovieSearchField({
       <input name="episodeNumber" type="hidden" value={isSeries ? episodeNumber : ""} />
       <input name="episodeTitle" type="hidden" value={isSeries ? episodeTitle : ""} />
 
-      {isLoading ? (
-        <div className="rounded-xl border border-amber-700/35 bg-[#fef3c7] p-4 text-sm font-semibold text-amber-950">
-          Searching movie titles...
+      <p role="status" className="sr-only">
+        {noMatches
+          ? "Nothing found"
+          : isLoading
+            ? "Searching"
+            : visibleResults.length > 0
+              ? `${visibleResults.length} ${visibleResults.length === 1 ? "result" : "results"}`
+              : ""}
+      </p>
+
+      {noMatches ? (
+        <div className="flex items-start gap-4 rounded-xl bg-[var(--wr-inset-bg)] p-4 sm:p-5">
+          <RatMark pose="look" size={36} className="mt-0.5 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="break-words text-base font-bold leading-snug text-stone-950 dark:text-stone-50">
+              No matches for “{query.trim()}”
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
+              Check the spelling, or search for just one word of the title.
+            </p>
+            <button type="button" onClick={clearSearch} className="wr-btn-ghost mt-3 px-3 py-1.5 text-sm">
+              Clear search
+            </button>
+          </div>
         </div>
       ) : null}
 
-      {visibleError ? (
-        <div className="rounded-xl border border-red-800/35 bg-red-50 p-4 text-sm font-semibold text-red-950">
-          ⚠️ {visibleError}
-        </div>
+      {showSearchFailed ? (
+        <ErrorNotice
+          title="Search isn’t working right now"
+          action={
+            <button
+              type="button"
+              onClick={() => setAttempt((n) => n + 1)}
+              className="wr-btn-ghost px-3 py-1.5 text-sm"
+            >
+              Try again
+            </button>
+          }
+        >
+          It’s a problem on our side. Anything you’ve filled in below is still here.
+        </ErrorNotice>
       ) : null}
 
       {selectedMovie ? (
-        <div className="grid overflow-hidden rounded-xl border-2 border-amber-600/35 bg-amber-50/60 shadow-sm sm:grid-cols-[110px_1fr] dark:border-amber-500/30 dark:bg-amber-950/25">
-          <MoviePoster
-            src={selectedMovie.posterUrl}
-            alt={`${selectedMovie.title} poster`}
-            width={220}
-            height={330}
-            className="h-full w-full object-cover"
-            title={selectedMovie.title}
-          />
-          <div className="flex flex-col justify-center p-4 sm:p-5">
-            <p className="mt-2 text-xl font-bold text-stone-950 dark:text-stone-50">
-              {selectedMovie.title}
-            </p>
-            <p className="mt-1 text-sm font-semibold text-stone-600 dark:text-stone-300">
-              {formatMovieMetaLine(selectedMovie)}
-            </p>
-            <p className="mt-2 text-xs font-bold uppercase tracking-[0.15em] text-amber-800 dark:text-amber-300">
-              {formatImdbStars(selectedMovie.imdbRating)}
-            </p>
-            <div className="mt-3">
+        <div className="flex items-center gap-4 sm:gap-5">
+          <MovieSummary
+            movie={selectedMovie}
+            action={
               <button
                 type="button"
-                onClick={() => {
-                  handleSelectMovie(undefined);
-                  setQuery("");
-                  setSeasonNumber("");
-                  setEpisodeNumber("");
-                  setEpisodeTitle("");
-                  setEpisodes([]);
-                  setSeasonLookupError(undefined);
-                }}
-                className="wr-btn-ghost h-9 px-3 text-xs font-bold"
+                onClick={clearSearch}
+                className="wr-btn-ghost mt-3 px-3 py-1.5 text-sm"
               >
-                Clear selection
+                Change {isSeries ? "show" : "movie"}
               </button>
-            </div>
-          </div>
+            }
+          />
         </div>
       ) : null}
 
@@ -403,26 +399,21 @@ export function MovieSearchField({
               </span>
             </span>
             {seasonOptions.length > 0 ? (
-              <select
-                data-field="seasonNumber"
-                required
-                value={seasonNumber}
-                onChange={(event) => {
-                  setSeasonNumber(event.currentTarget.value);
+              <SelectMenu
+                field="seasonNumber"
+                label="Season"
+                placeholder="Select season"
+                value={String(seasonNumber)}
+                onChange={(next) => {
+                  onFieldEdited?.("seasonNumber");
+                  setSeasonNumber(next);
                   setEpisodeNumber("");
                   setEpisodeTitle("");
                   setEpisodes([]);
-                  setSeasonLookupError(undefined);
                 }}
-                className={`wr-select ${seasonFieldError ? "border-red-700/70 focus-visible:border-red-700 dark:border-red-400/65 dark:focus-visible:border-red-400" : ""}`}
-              >
-                <option value="">Select season</option>
-                {seasonOptions.map((season) => (
-                  <option key={season} value={season}>
-                    Season {season}
-                  </option>
-                ))}
-              </select>
+                options={seasonOptions.map((season) => ({ value: String(season), label: `Season ${season}` }))}
+                className={`${seasonFieldError ? "border-red-700/70 focus-visible:border-red-700 dark:border-red-400/65 dark:focus-visible:border-red-400" : ""}`}
+              />
             ) : (
               <input
                 data-field="seasonNumber"
@@ -436,16 +427,11 @@ export function MovieSearchField({
                   setEpisodeNumber("");
                   setEpisodeTitle("");
                   setEpisodes([]);
-                  setSeasonLookupError(undefined);
                 }}
                 className={`wr-input ${seasonFieldError ? "border-red-700/70 focus-visible:border-red-700 dark:border-red-400/65 dark:focus-visible:border-red-400" : ""}`}
               />
             )}
-            {seasonFieldError ? (
-              <span className="text-xs font-semibold text-red-700 dark:text-red-300">
-                {seasonFieldError}
-              </span>
-            ) : null}
+            <FieldError>{seasonFieldError}</FieldError>
           </label>
           <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
             <span>
@@ -455,26 +441,24 @@ export function MovieSearchField({
               </span>
             </span>
             {episodes.length > 0 ? (
-              <select
-                data-field="episodeNumber"
-                required
+              <SelectMenu
+                field="episodeNumber"
+                label="Episode"
+                placeholder="Select episode"
                 disabled={!seasonNumber}
-                value={episodeNumber}
-                onChange={(event) => {
-                  const next = event.currentTarget.value;
+                value={String(episodeNumber)}
+                onChange={(next) => {
+                  onFieldEdited?.("episodeNumber");
                   setEpisodeNumber(next);
                   const match = episodes.find((e) => String(e.number) === next);
                   if (match) setEpisodeTitle(match.title);
                 }}
-                className={`wr-select ${!seasonNumber ? "cursor-not-allowed opacity-60" : ""} ${episodeFieldError ? "border-red-700/70 focus-visible:border-red-700 dark:border-red-400/65 dark:focus-visible:border-red-400" : ""}`}
-              >
-                <option value="">Select episode</option>
-                {episodes.map((ep) => (
-                  <option key={ep.number} value={String(ep.number)}>
-                    {`E${ep.number}${ep.title ? ` · ${ep.title}` : ""}`}
-                  </option>
-                ))}
-              </select>
+                options={episodes.map((ep) => ({
+                  value: String(ep.number),
+                  label: `E${ep.number}${ep.title ? ` · ${ep.title}` : ""}`,
+                }))}
+                className={`${episodeFieldError ? "border-red-700/70 focus-visible:border-red-700 dark:border-red-400/65 dark:focus-visible:border-red-400" : ""}`}
+              />
             ) : (
               <input
                 data-field="episodeNumber"
@@ -488,24 +472,15 @@ export function MovieSearchField({
                 className={`wr-input ${!seasonNumber ? "cursor-not-allowed opacity-60" : ""} ${episodeFieldError ? "border-red-700/70 focus-visible:border-red-700 dark:border-red-400/65 dark:focus-visible:border-red-400" : ""}`}
               />
             )}
-            {episodeFieldError ? (
-              <span className="text-xs font-semibold text-red-700 dark:text-red-300">
-                {episodeFieldError}
-              </span>
-            ) : null}
+            <FieldError>{episodeFieldError}</FieldError>
             {isEpisodeLoading ? (
-              <span className="text-xs font-medium text-stone-500 dark:text-stone-400">
+              <span className="text-xs font-medium text-stone-600 dark:text-stone-400">
                 Loading episodes…
               </span>
             ) : null}
-            {seasonLookupError ? (
-              <span className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                {seasonLookupError}
-              </span>
-            ) : null}
             {episodes.length === 0 && !isEpisodeLoading && seasonNumber ? (
-              <span className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                Episode list unavailable — enter episode number manually.
+              <span className="text-xs font-medium text-stone-600 dark:text-stone-400">
+                We couldn’t load the episode list, so type the episode number.
               </span>
             ) : null}
           </label>
@@ -513,60 +488,41 @@ export function MovieSearchField({
       ) : null}
 
       {visibleResults.length > 0 ? (
-        <div className="grid gap-3">
-          {visibleResults.map((movie) => (
-            <article
-              key={movie.imdbId}
-              className="grid grid-cols-[80px_1fr] overflow-hidden rounded-xl border-2 border-stone-950/22 bg-[var(--wr-card-bg)] transition-colors hover:bg-amber-50/40 dark:border-white/20 dark:hover:bg-stone-800/85 sm:grid-cols-[90px_1fr_auto]"
-            >
-              <MoviePoster
-                src={movie.posterUrl}
-                alt={`${movie.title} poster`}
-                width={180}
-                height={270}
-                className="row-span-2 h-full min-h-[130px] w-full object-cover sm:row-span-1 sm:min-h-[135px]"
-                title={movie.title}
-              />
-              <div className="flex min-w-0 flex-col justify-center px-4 py-4 sm:px-6">
-                <p className="block text-base font-black text-stone-950 dark:text-stone-100 sm:text-lg">
-                  {movie.title}
-                </p>
-                <p className="mt-1 block text-sm font-semibold text-stone-600 dark:text-stone-300">
-                  {formatMovieMetaLine(movie)}
-                </p>
-                <p className="mt-1.5 block text-xs font-black uppercase tracking-[0.18em] text-amber-800 dark:text-amber-300">
-                  {formatImdbStars(movie.imdbRating)}
-                </p>
-              </div>
-              <div className="flex items-center px-4 pb-4 sm:justify-end sm:px-5 sm:pb-0">
+        <div className="overflow-hidden rounded-xl border border-[var(--wr-input-border)]">
+          <ul className="divide-y divide-[var(--wr-divider)]">
+            {visibleResults.map((movie) => (
+              <li key={movie.imdbId}>
                 <button
                   type="button"
                   onClick={() => {
                     handleSelectMovie(movie);
                     setQuery(`${movie.title} (${movie.year})`);
-                    setError(undefined);
-                    setSeasonNumber("");
-                    setEpisodeNumber("");
-                    setEpisodeTitle("");
-                    setEpisodes([]);
-                    setSeasonLookupError(undefined);
+                    setSearchFailed(false);
+                    resetEpisode();
+                    onFieldEdited?.("movieSelection");
                   }}
-                  className="wr-btn-primary h-10 w-full px-4 text-xs font-bold sm:w-auto"
-                  aria-label={`Select ${movie.kind === "series" ? "show" : "movie"} ${movie.title}`}
+                  aria-label={`Select ${movie.kind === "series" ? "show" : "movie"} ${movie.title} (${movie.year})`}
+                  className="group flex w-full cursor-pointer items-center gap-3 p-4 text-left outline-none transition-colors hover:bg-[color-mix(in_srgb,var(--wr-brand-mark)_10%,transparent)] focus-visible:bg-[color-mix(in_srgb,var(--wr-brand-mark)_16%,transparent)] sm:gap-4"
                 >
-                  {movie.kind === "series" ? "Select show" : "Select movie"}
+                  <MovieSummary movie={movie} />
+                  <span
+                    aria-hidden
+                    className="wr-btn-ghost shrink-0 px-4 py-2 group-hover:border-transparent group-hover:bg-[var(--wr-accent-btn)] group-hover:text-white"
+                  >
+                    Select
+                  </span>
                 </button>
-              </div>
-            </article>
-          ))}
+              </li>
+            ))}
+          </ul>
           {hasMore ? (
             <button
               type="button"
               onClick={loadMore}
               disabled={isLoadingMore}
-              className="wr-btn-ghost w-full py-2.5 text-sm font-semibold disabled:opacity-50"
+              className="w-full cursor-pointer border-t border-[var(--wr-divider)] p-3 text-sm font-semibold text-stone-700 outline-none transition-colors hover:bg-stone-100 focus-visible:bg-stone-100 disabled:opacity-50 dark:text-stone-200 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
             >
-              {isLoadingMore ? "Loading…" : "Show more results"}
+              {isLoadingMore ? "Loading…" : loadMoreFailed ? "Couldn’t load more. Try again" : "Show more results"}
             </button>
           ) : null}
         </div>

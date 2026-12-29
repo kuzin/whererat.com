@@ -117,7 +117,7 @@ export function ImageUploadBlock({
                 <span className="text-sm font-bold text-stone-700 dark:text-stone-200">
                     {label}
                     {hintSuffix ? (
-                        <span className="ml-1 font-medium text-stone-400 dark:text-stone-500">{hintSuffix}</span>
+                        <span className="ml-1 font-medium text-stone-600 dark:text-stone-400">{hintSuffix}</span>
                     ) : null}
                 </span>
             ) : null}
@@ -140,13 +140,13 @@ export function ImageUploadBlock({
                     onDragLeave={onDragLeave}
                     onDrop={onDrop}
                     onClick={() => inputRef.current?.click()}
-                    className={`cursor-pointer rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors ${isFileDragging
+                    className={`cursor-pointer rounded-xl border border-dashed px-6 py-8 text-center transition-colors ${isFileDragging
                         ? "border-amber-500 bg-amber-100/80 dark:border-amber-400 dark:bg-amber-900/35"
-                        : "border-stone-950/18 bg-stone-50/60 hover:border-stone-950/30 hover:bg-stone-50 dark:border-white/14 dark:bg-stone-900/40 dark:hover:border-white/25 dark:hover:bg-stone-900/60"
+                        : "border-stone-950/20 bg-[var(--wr-inset-bg)] hover:border-stone-950/35 dark:border-white/20 dark:hover:border-white/35"
                         }`}
                 >
                     <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-stone-100 dark:bg-stone-800">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="text-stone-500 dark:text-stone-400" aria-hidden>
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="text-stone-600 dark:text-stone-400" aria-hidden>
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                             <polyline points="17 8 12 3 7 8" />
                             <line x1="12" y1="3" x2="12" y2="15" />
@@ -158,7 +158,7 @@ export function ImageUploadBlock({
                             browse
                         </span>
                     </p>
-                    <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
+                    <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">
                         JPEG, PNG, WebP or GIF · up to 8 MB
                     </p>
                 </div>
@@ -168,7 +168,7 @@ export function ImageUploadBlock({
                 <label className="flex flex-col gap-1 pt-1 text-xs font-bold text-stone-700 dark:text-stone-200">
                     <span className="flex items-baseline justify-between gap-2">
                         <span>Alt text</span>
-                        <span className="font-medium text-stone-400 dark:text-stone-500">Optional</span>
+                        <span className="font-medium text-stone-600 dark:text-stone-400">Optional</span>
                     </span>
                     <input
                         name={altFieldName}

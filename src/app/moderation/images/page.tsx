@@ -27,6 +27,8 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { SightingMarkdown } from "@/components/ui/sighting-markdown";
 import { SightingImagesModal } from "./sighting-images-modal";
+import { EmptyState } from "@/components/ui/empty-state";
+import { MoviePoster } from "@/components/movie/movie-poster";
 
 export const metadata: Metadata = {
   title: "Sighting Images",
@@ -111,16 +113,13 @@ export default async function SightingImagesPage({
   const editingImages = editing ? getSightingImageRefs(editing.sighting) : [];
 
   return (
-    <main className="wr-page-shell py-10">
-      <PageHeader back={{ href: "/moderation", label: "Moderation" }} title="Sighting images" />
-      <p className="mb-6 max-w-2xl text-sm text-stone-600 dark:text-stone-400">
-        Every approved, live sighting in the catalog — pending, rejected and deleted ones never appear here. Open one to add, replace, reframe or remove its images.
-      </p>
+    <main className="wr-page-shell pt-10 pb-20">
+      <PageHeader back={{ href: "/moderation", label: "Moderation" }} title="Sighting images" description="Add, replace, reframe or remove the images on any live sighting." />
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <nav
           aria-label="Filter sightings by images"
-          className="inline-flex flex-wrap self-start rounded-xl border border-stone-900/18 bg-white p-1 dark:border-white/12 dark:bg-stone-900/70"
+          className="flex rounded-xl sm:self-start gap-1 border border-[var(--wr-input-border)] bg-[var(--wr-card-bg)] p-1"
         >
           {SIGHTING_IMAGE_FILTERS.map((option) => {
             const active = option.id === list.filter;
@@ -129,13 +128,15 @@ export default async function SightingImagesPage({
                 key={option.id}
                 href={sightingImagesPath({ filter: option.id, q: list.q })}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-950/40 focus-visible:ring-offset-2 dark:focus-visible:ring-amber-400/55 dark:focus-visible:ring-offset-stone-900 ${
+                className={`inline-flex flex-1 items-center justify-center whitespace-pre rounded-lg px-2 py-1.5 text-sm sm:px-3 font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-950/40 focus-visible:ring-offset-2 dark:focus-visible:ring-amber-400/55 dark:focus-visible:ring-offset-stone-900 ${
                   active
-                    ? "bg-stone-950 text-amber-100 dark:bg-amber-100 dark:text-stone-950"
+                    ? "wr-selected"
                     : "text-stone-700 hover:text-stone-900 dark:text-stone-200 dark:hover:text-white"
                 }`}
               >
-                {option.label} ({view.counts[option.id]})
+                {option.label.replace(" images", "")}
+                {option.label.includes(" images") ? <span className="max-sm:hidden"> images</span> : null}
+                {` (${view.counts[option.id]})`}
               </Link>
             );
           })}
@@ -162,11 +163,9 @@ export default async function SightingImagesPage({
       </div>
 
       {view.total === 0 ? (
-        <p className="rounded-2xl border border-dashed border-stone-300 p-10 text-center text-stone-500 dark:border-stone-700 dark:text-stone-400">
-          {emptyMessage}
-        </p>
+        <EmptyState title={emptyMessage} />
       ) : (
-        <ul className="divide-y divide-stone-900/10 rounded-2xl border border-stone-900/12 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-stone-900/70">
+        <ul className="divide-y divide-stone-900/10 wr-card dark:divide-white/10">
           {view.pageItems.map(({ sighting, movie }) => {
             const images = getSightingImageRefs(sighting);
             const hidden = images.length - MAX_ROW_THUMBS;
@@ -176,17 +175,18 @@ export default async function SightingImagesPage({
                 className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <img
+                  <MoviePoster
                     src={movie.posterUrl}
                     alt=""
-                    loading="lazy"
-                    className="h-16 w-11 shrink-0 rounded-md border border-stone-900/12 object-cover dark:border-white/12"
+                    width={88}
+                    height={128}
+                    className="aspect-[2/3] w-11 shrink-0 rounded-lg border border-stone-900/12 object-cover dark:border-white/12"
                   />
                   <div className="min-w-0">
                     <p className="truncate font-bold text-stone-950 dark:text-stone-100">
                       {sighting.title || "Untitled sighting"}
                     </p>
-                    <p className="mt-0.5 truncate text-xs text-stone-500 dark:text-stone-400">
+                    <p className="mt-0.5 truncate text-xs text-stone-600 dark:text-stone-400">
                       <Link href={getMoviePath(movie)} className="font-semibold hover:underline">
                         {movie.title} ({movie.releaseYear})
                       </Link>
@@ -195,7 +195,7 @@ export default async function SightingImagesPage({
                     </p>
                     <p className="mt-2">
                       {images.length > 0 ? (
-                        <span className="inline-flex rounded-lg border border-green-400/60 bg-green-50 px-2.5 py-1 text-xs font-semibold leading-none text-green-800 dark:border-green-600/30 dark:bg-green-950/20 dark:text-green-400">
+                        <span className="inline-flex rounded-lg border border-[var(--wr-card-border)] bg-[var(--wr-inset-bg)] px-2.5 py-1 text-xs font-semibold leading-none text-stone-700 dark:text-stone-300">
                           {images.length} {images.length === 1 ? "image" : "images"}
                         </span>
                       ) : (
@@ -213,7 +213,7 @@ export default async function SightingImagesPage({
                       {images.slice(0, MAX_ROW_THUMBS).map((slot) => (
                         <span
                           key={slot.url}
-                          className="block h-11 w-16 overflow-hidden rounded-md border border-stone-900/12 bg-stone-100 dark:border-white/12 dark:bg-stone-800"
+                          className="block h-11 w-16 overflow-hidden rounded-lg border border-stone-900/12 bg-stone-100 dark:border-white/12 dark:bg-stone-800"
                         >
                           <img
                             src={slot.url}
@@ -225,7 +225,7 @@ export default async function SightingImagesPage({
                         </span>
                       ))}
                       {hidden > 0 ? (
-                        <span className="flex h-11 w-9 items-center justify-center rounded-md border border-stone-900/12 text-xs font-bold text-stone-500 dark:border-white/12 dark:text-stone-400">
+                        <span className="flex h-11 w-9 items-center justify-center rounded-lg border border-stone-900/12 text-xs font-bold text-stone-500 dark:border-white/12 dark:text-stone-400">
                           +{hidden}
                         </span>
                       ) : null}
@@ -234,7 +234,7 @@ export default async function SightingImagesPage({
                   <Link
                     href={sightingImagesPath({ ...shown, edit: sighting.id })}
                     scroll={false}
-                    className={`${images.length > 0 ? "wr-btn-ghost" : "wr-btn-primary"} ml-auto sm:ml-0`}
+                    className={"wr-btn-ghost ml-auto sm:ml-0"}
                   >
                     {images.length > 0 ? "Edit images" : "Add images"}
                     <span className="sr-only">

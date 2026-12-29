@@ -1,5 +1,5 @@
 /**
- * Site masthead (sticky top bar: brand, dev theme toggle, nav).
+ * Site masthead (sticky top bar: brand, nav).
  *
  * Quick tweaks:
  * - **Layout / spacing:** edit the `className`s on `<header>`, inner `<nav>`, and the brand `<Link>` below.
@@ -11,7 +11,6 @@
 import Link from "next/link";
 import type { ModeratorSession } from "@/lib/auth";
 import { NavLinks } from "@/components/layout/nav-links";
-import { VisualModeSwitcher } from "@/components/layout/visual-mode-switcher";
 
 type SiteMastheadProps = {
   session?: ModeratorSession;
@@ -19,21 +18,19 @@ type SiteMastheadProps = {
 
 export function SiteMasthead({ session }: SiteMastheadProps) {
   return (
-    <header className="sticky top-0 z-20 border-b-2 bg-[var(--wr-header-bg)] backdrop-blur-md [border-bottom-color:var(--wr-header-border)] shadow-sm">
+    <header className="sticky top-0 z-20 border-b bg-[var(--wr-header-bg)] backdrop-blur-md [border-bottom-color:var(--wr-header-border)] shadow-sm">
       <nav className="relative mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <Link
-            href="/"
-            className="flex min-w-0 items-center gap-2 rounded-lg outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-stone-950 dark:focus-visible:ring-amber-400 dark:ring-offset-[var(--background)] sm:gap-3"
-          >
-            <span className="sr-only">WhereRat — home</span>
-            <span
-              aria-hidden
-              className="wr-brand-wordmark h-5 w-auto max-w-[min(100%,11rem)] shrink-0 sm:h-7 sm:max-w-[14rem] md:h-8 md:max-w-[16rem]"
-            />
-          </Link>
-          <VisualModeSwitcher className="shrink-0" />
-        </div>
+        <Link
+          href="/"
+          className="flex min-w-0 items-center gap-2 rounded-lg outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-stone-950 dark:focus-visible:ring-amber-400 dark:ring-offset-[var(--background)] sm:gap-3"
+        >
+          <span className="sr-only">WhereRat — home</span>
+          <span aria-hidden className="wr-brand-mark h-6 shrink-0 sm:h-8 md:h-9" />
+          <span
+            aria-hidden
+            className="wr-brand-wordmark h-5 w-auto max-w-[min(100%,11rem)] shrink-0 sm:h-7 sm:max-w-[14rem] md:h-8 md:max-w-[16rem]"
+          />
+        </Link>
         <NavLinks session={session} />
       </nav>
     </header>

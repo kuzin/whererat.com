@@ -80,7 +80,7 @@ export function AccentColorField({
           <button
             type="button"
             onClick={handleClear}
-            title="Clear override — use auto-derived color"
+            title="Use the automatic color"
             aria-label="Clear color override"
             className="shrink-0 text-stone-400 hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-200 transition-colors"
           >
@@ -93,7 +93,7 @@ export function AccentColorField({
         {/* The actual form field — always submits a clean hex or empty string */}
         <input type="hidden" name="overrideAccent" value={submitValue} />
       </div>
-      <span className="text-xs font-normal text-stone-400 dark:text-stone-500">
+      <span className="text-xs font-normal text-stone-600 dark:text-stone-400">
         Click the swatch to pick, or type a hex. Leave blank to use the auto-derived color.
       </span>
     </div>

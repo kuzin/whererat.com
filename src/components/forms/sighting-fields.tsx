@@ -11,6 +11,9 @@ import type { ToolAction } from "@/components/forms/markdown-toolbar";
 import { SightingMarkdown } from "@/components/ui/sighting-markdown";
 import { RodentTypeIcon } from "@/components/ui/rodent-type-icon";
 import { CONTENT_WARNING_OPTIONS, RODENT_TYPE_OPTIONS, MAX_OTHER_RODENT_LABEL_LENGTH, OTHER_RODENT_ID, formatContentWarningLabel, formatPercentAsTimestamp } from "@/lib/whererat";
+import { RatMark } from "@/components/ui/rat-mark";
+import { PencilIcon } from "@/components/ui/icons";
+import { FieldError } from "@/components/ui/notice";
 
 // ─── Swarm signal ────────────────────────────────────────────────────────────
 
@@ -23,24 +26,32 @@ function swarmLabel(count: number, noun = "Rat"): { label: string; sublabel: str
   return { label: `${noun} apocalypse`, sublabel: "We bow to our new overlords.", fill: 6 };
 }
 
-const MAX_SLOTS = 6;
-
+/** How big that number looks on screen, in the same rats as the public sighting cards. */
 export function SwarmSignal({ count, openmojiCode = "1F400", rodentId, noun = "Rat" }: { count: number; openmojiCode?: string; rodentId?: string; noun?: string }) {
   const { label, sublabel, fill } = swarmLabel(count, noun);
+  const isRat = !rodentId || rodentId === "rat";
+
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-stone-900/8 bg-stone-50/80 px-3 py-2 dark:border-white/8 dark:bg-stone-900/40">
-      <div className="flex gap-0.5 items-center leading-none" aria-hidden>
-        {Array.from({ length: MAX_SLOTS }).map((_, i) => (
-          <span key={i} className={`transition-all duration-200 ${i < fill ? "opacity-100" : "opacity-15 grayscale"}`}>
-            <RodentTypeIcon openmojiCode={openmojiCode} label="" rodentId={rodentId} size={22} />
-          </span>
-        ))}
-      </div>
-      <div className="min-w-0">
-        <p className="text-xs font-bold text-stone-700 dark:text-stone-200">{label}</p>
-        <p className="text-xs text-stone-500 dark:text-stone-400">{sublabel}</p>
-      </div>
-    </div>
+    <>
+      <p className="min-w-40 flex-1 text-sm font-medium leading-snug text-stone-600 dark:text-stone-300">
+        <span className="block text-base font-bold text-stone-900 dark:text-stone-50">{label}</span>
+        {sublabel}
+      </p>
+      {isRat ? (
+        <div className="flex shrink-0 items-end gap-1.5" aria-hidden>
+          {Array.from({ length: 6 }).map((_, i) => (
+            <span
+              key={i}
+              className={`transition-opacity duration-200 ${i < fill ? "opacity-100" : "opacity-20 [--wr-brand-mark:currentColor]"}`}
+            >
+              <RatMark pose={i % 2 ? "stand" : "sit"} size={24} facing={i % 4 > 1 ? "left" : "right"} />
+            </span>
+          ))}
+        </div>
+      ) : (
+        <RodentTypeIcon openmojiCode={openmojiCode} label="" rodentId={rodentId} size={40} />
+      )}
+    </>
   );
 }
 
@@ -64,31 +75,36 @@ export function SightingTimestampField({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm font-bold text-stone-700 dark:text-stone-200">
-        {label}
-        {required ? <span aria-hidden className="ml-1 text-red-600 dark:text-red-400">*</span> : null}
-      </p>
-      <div className="mt-1 flex items-center gap-6">
-        <div className="relative flex-1">
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <p className="text-sm font-bold text-stone-700 dark:text-stone-200">
+          {label}
+          {required ? <span aria-hidden className="ml-1 text-red-600 dark:text-red-400">*</span> : null}
+        </p>
+        <p className="text-base font-bold tabular-nums text-stone-950 dark:text-stone-50">
+          {percent}%
+          {calculatedTimestamp ? (
+            <span className="ml-2 text-sm font-medium text-stone-600 dark:text-stone-400">
+              {calculatedTimestamp}
+            </span>
+          ) : null}
+        </p>
+      </div>
+      <div className="py-1">
+        <div className="relative">
           <div className="h-5 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700">
             <div
-              className="h-full rounded-full bg-amber-500 transition-all duration-100 opacity-80"
-              style={{
-                width: `${percent}%`,
-                backgroundImage: "url('/brand/cheese-texture-shutterstock.jpg')",
-                backgroundSize: "120px",
-                backgroundPosition: "0 0"
-              }}
+              className="h-full rounded-full bg-[var(--wr-cheese)] transition-all duration-100"
+              style={{ width: `${percent}%` }}
             />
           </div>
           {/* thumb */}
           <div
-            className="pointer-events-none absolute top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-[3px] rounded-full border-2 border-amber-600 bg-white shadow-md transition-all duration-100 dark:border-amber-400 dark:bg-stone-100"
+            className="pointer-events-none absolute top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-[3px] rounded-full border-2 border-orange-600 bg-white shadow-md transition-all duration-100 dark:border-orange-500 dark:bg-stone-100"
             style={{ left: `${percent}%` }}
           >
-            <span className="block h-3 w-px rounded-full bg-amber-500 dark:bg-amber-400" />
-            <span className="block h-3 w-px rounded-full bg-amber-500 dark:bg-amber-400" />
-            <span className="block h-3 w-px rounded-full bg-amber-500 dark:bg-amber-400" />
+            <span className="block h-3 w-px rounded-full bg-orange-600 dark:bg-orange-500" />
+            <span className="block h-3 w-px rounded-full bg-orange-600 dark:bg-orange-500" />
+            <span className="block h-3 w-px rounded-full bg-orange-600 dark:bg-orange-500" />
           </div>
           <input
             name="timestamp"
@@ -102,25 +118,17 @@ export function SightingTimestampField({
             className="absolute inset-0 h-full w-full cursor-grab opacity-0 active:cursor-grabbing"
           />
         </div>
-        <div className="w-[5rem] shrink-0 text-right">
-          <div className="whitespace-nowrap text-2xl font-black tabular-nums text-stone-950 dark:text-stone-50">
-            {percent}%
-          </div>
-          {calculatedTimestamp && (
-            <div className="mt-0.5 text-xs font-semibold tabular-nums text-stone-500 dark:text-stone-400">
-              {calculatedTimestamp}
-            </div>
-          )}
-        </div>
       </div>
-      {errorMessage ? (
-        <span className="text-xs font-semibold text-red-700 dark:text-red-300">{errorMessage}</span>
-      ) : null}
+      <FieldError>{errorMessage}</FieldError>
     </div>
   );
 }
 
 // ─── Rat count stepper ───────────────────────────────────────────────────────
+
+/** The database's own limit, so nobody types a number that is silently cut down later. */
+const MAX_RAT_COUNT = 9999;
+const clampRatCount = (value: number) => Math.min(MAX_RAT_COUNT, Math.max(1, value));
 
 export function SightingRatCountField({
   defaultValue = 1,
@@ -137,7 +145,9 @@ export function SightingRatCountField({
   noun?: string;
   required?: boolean;
 }) {
-  const [count, setCount] = useState(Math.max(1, defaultValue));
+  // Kept as typed, so the box can be cleared on the way to a new number.
+  const [draft, setDraft] = useState(() => String(clampRatCount(defaultValue)));
+  const count = clampRatCount(Number.parseInt(draft, 10) || 1);
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -145,11 +155,11 @@ export function SightingRatCountField({
         {label ?? "Rats on screen"}
         {required ? <span aria-hidden className="ml-1 text-red-600 dark:text-red-400">*</span> : null}
       </p>
-      <div className="flex min-w-0 items-center gap-3">
-        <div className="flex items-center rounded-xl border-2 border-stone-900/12 bg-white dark:border-white/12 dark:bg-stone-900">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-xl bg-[var(--wr-inset-bg)] p-4">
+        <div className="flex shrink-0 items-center rounded-xl border border-[var(--wr-input-border)] bg-[var(--wr-input-bg)] focus-within:border-[var(--wr-input-border-focus)] focus-within:shadow-[0_0_0_3px_var(--wr-shadow-input-focus)]">
           <button
             type="button"
-            onClick={() => setCount((c) => Math.max(1, c - 1))}
+            onClick={() => setDraft(String(clampRatCount(count - 1)))}
             aria-label="Decrease rat count"
             className="flex h-10 w-10 items-center justify-center rounded-l-[10px] text-xl font-bold text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
           >
@@ -159,14 +169,21 @@ export function SightingRatCountField({
             name="approximateRatCount"
             type="number"
             min={1}
-            max={999}
-            value={count}
-            onChange={(e) => setCount(Math.max(1, Number.parseInt(e.currentTarget.value, 10) || 1))}
-            className="w-12 border-x-2 border-stone-900/12 bg-transparent py-2 text-center text-base font-bold tabular-nums text-stone-900 outline-none dark:border-white/12 dark:text-stone-50 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            max={MAX_RAT_COUNT}
+            inputMode="numeric"
+            aria-label={label ?? "Rats on screen"}
+            value={draft}
+            onChange={(e) => {
+              const typed = Number.parseInt(e.currentTarget.value, 10);
+              setDraft(Number.isFinite(typed) ? String(clampRatCount(typed)) : "");
+            }}
+            onBlur={() => setDraft(String(count))}
+            style={{ width: `calc(${draft.length || 1}ch + 2rem)` }}
+            className="min-w-12 border-x border-[var(--wr-input-border)] bg-transparent py-2 text-center text-base font-bold tabular-nums text-stone-900 outline-none transition-[width] dark:text-stone-50 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
           <button
             type="button"
-            onClick={() => setCount((c) => Math.min(999, c + 1))}
+            onClick={() => setDraft(String(clampRatCount(count + 1)))}
             aria-label="Increase rat count"
             className="flex h-10 w-10 items-center justify-center rounded-r-[10px] text-xl font-bold text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
           >
@@ -269,6 +286,7 @@ export function SightingDescriptionField({
             onChange={(e) => setDraft(e.currentTarget.value)}
             placeholder="Describe exactly where the rat appears and what it is doing."
             aria-invalid={Boolean(errorMessage)}
+            aria-describedby={errorMessage ? `${labelId}-error` : undefined}
             aria-labelledby={labelId}
             className="h-auto w-full resize-y bg-transparent px-4 py-3 font-mono text-sm leading-relaxed text-[var(--wr-input-text)] outline-none placeholder:text-stone-400 dark:placeholder:text-stone-600"
             style={{ minHeight: `${minRows * 1.6}rem` }}
@@ -288,17 +306,15 @@ export function SightingDescriptionField({
             {draft.trim() ? (
               <SightingMarkdown markdown={draft} />
             ) : (
-              <p className="text-sm italic text-stone-500 dark:text-stone-500">
-                Start typing in the Write tab — formatted output appears here.
+              <p className="text-sm italic text-stone-600 dark:text-stone-400">
+                Nothing to preview yet. Write something first.
               </p>
             )}
           </div>
         )}
       </div>
 
-      {errorMessage ? (
-        <span className="text-xs font-semibold text-red-700 dark:text-red-300">{errorMessage}</span>
-      ) : null}
+      <FieldError id={`${labelId}-error`}>{errorMessage}</FieldError>
     </div>
   );
 }
@@ -359,7 +375,7 @@ export function SightingContentWarningsField({
   const pillOff =
     "border-stone-300/80 bg-white text-stone-600 hover:border-stone-400 hover:text-stone-800 dark:border-white/12 dark:bg-stone-800/60 dark:text-stone-400 dark:hover:border-white/25 dark:hover:text-stone-200";
   const pillOn =
-    "border-amber-500/70 bg-amber-50 text-amber-900 dark:border-amber-400/50 dark:bg-amber-900/30 dark:text-amber-200";
+    "wr-selected";
 
   const toggleRow = (
     <label
@@ -368,7 +384,7 @@ export function SightingContentWarningsField({
     >
       <div className="min-w-0">
         <span className="block">Contains content warnings</span>
-        <span className="mt-0.5 block text-xs font-medium text-stone-500 dark:text-stone-400">
+        <span className="mt-0.5 block text-xs font-medium text-stone-600 dark:text-stone-400">
           e.g. rat dies, harmed, or other disturbing content
         </span>
       </div>
@@ -386,7 +402,7 @@ export function SightingContentWarningsField({
             }
           }}
         />
-        <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-amber-500 dark:bg-stone-600 dark:peer-checked:bg-amber-500" />
+        <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-[var(--wr-selected-bg)] dark:bg-stone-600 dark:peer-checked:bg-[var(--wr-selected-bg)]" />
         <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
       </span>
     </label>
@@ -394,7 +410,7 @@ export function SightingContentWarningsField({
 
   const picker = enabled ? (
     <div className="border-t border-stone-900/8 px-4 pb-4 pt-3 dark:border-white/8">
-      <p className="mb-3 text-[0.7rem] font-bold uppercase tracking-[0.12em] text-stone-400 dark:text-stone-500">
+      <p className="mb-3 text-xs font-bold text-stone-600 dark:text-stone-400">
         Select all that apply
       </p>
       <div className="flex flex-wrap gap-2">
@@ -430,7 +446,7 @@ export function SightingContentWarningsField({
             onChange={handleToggleOther}
             className="sr-only"
           />
-          <span aria-hidden><img src="/openmoji/color/svg/270F.svg" alt="" width={20} height={20} style={{ display: "inline", verticalAlign: "middle" }} /></span>
+          <PencilIcon size={16} />
           Other
         </label>
       </div>
@@ -467,7 +483,7 @@ export function SightingContentWarningsField({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-stone-900/12 bg-stone-50 dark:border-white/10 dark:bg-stone-900/50">
+    <div className="overflow-hidden rounded-xl wr-inset">
       {toggleRow}
       {picker}
       {hiddenInput}
@@ -511,20 +527,17 @@ export function SightingRodentTypesField({
   const pillOff =
     "border-stone-300/80 bg-white text-stone-600 hover:border-stone-400 hover:text-stone-800 dark:border-white/12 dark:bg-stone-800/60 dark:text-stone-400 dark:hover:border-white/25 dark:hover:text-stone-200";
   const pillOn =
-    "border-amber-500/70 bg-amber-50 text-amber-900 dark:border-amber-400/50 dark:bg-amber-900/30 dark:text-amber-200";
+    "wr-selected";
 
   const otherOn = selected === OTHER_RODENT_ID;
 
   return (
     <div className="flex flex-col gap-2">
-      <div>
-        <p className="text-sm font-bold text-stone-700 dark:text-stone-200">
-          Rodent type
-          {required ? <span aria-hidden className="ml-1 text-red-600 dark:text-red-400">*</span> : null}
-        </p>
-        <p className="text-xs font-medium text-stone-400 dark:text-stone-500">Select one</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
+      <p className="text-sm font-bold text-stone-700 dark:text-stone-200">
+        Rodent type
+        {required ? <span aria-hidden className="ml-1 text-red-600 dark:text-red-400">*</span> : null}
+      </p>
+      <div role="radiogroup" aria-label="Rodent type" className="flex flex-wrap gap-2">
         {RODENT_TYPE_OPTIONS.map((option) => {
           const isOn = selected === option.id;
           return (
@@ -556,15 +569,7 @@ export function SightingRodentTypesField({
             onChange={() => select(OTHER_RODENT_ID)}
             className="sr-only"
           />
-          <span aria-hidden>
-            <img
-              src="/openmoji/color/svg/270F.svg"
-              alt=""
-              width={16}
-              height={16}
-              style={{ display: "inline", verticalAlign: "middle" }}
-            />
-          </span>
+          <PencilIcon size={16} />
           Other
         </label>
       </div>
@@ -581,7 +586,7 @@ export function SightingRodentTypesField({
             required
             className="wr-input w-full text-sm"
           />
-          <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+          <p className="text-xs font-medium text-stone-600 dark:text-stone-400">
             Will display as &ldquo;Rodent&rdquo; on the public site. Helps moderators verify the species.
           </p>
         </div>

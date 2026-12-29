@@ -1,3 +1,5 @@
+import { rm } from "node:fs/promises";
+import path from "node:path";
 import { test, expect, loginThroughForm } from "../fixtures";
 import { ADMIN, MODERATOR } from "../config";
 import { query } from "../support/db";
@@ -32,7 +34,7 @@ test.describe("profile: roles can't be self-assigned", () => {
     await loginThroughForm(page, MODERATOR.username, MODERATOR.password);
     await page.waitForURL(/toast=logged-in/);
     await page.goto("/profile");
-    await expect(page.locator('select[name="role"]')).toHaveCount(0);
+    await expect(page.locator('[name="role"]')).toHaveCount(0);
     await expect(page.getByTestId("profile-role")).toHaveText(/moderator/i);
   });
 
@@ -48,4 +50,22 @@ test.describe("profile: roles can't be self-assigned", () => {
     await page.goto("/moderation/users");
     await expect(page).toHaveURL(/\/moderation\/users$/);
   });
+});
+
+test("a picture chosen in the sidebar is saved with its own button", async ({ page, login }) => {
+  const PNG = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await login();
+  await page.goto("/profile");
+  await expect(page.getByRole("button", { name: "Save picture" })).toHaveCount(0);
+  await page.getByLabel("Profile picture file").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PNG });
+  await page.getByRole("button", { name: "Save picture" }).click();
+  await expect(page).toHaveURL(/status=profile-updated/);
+  await expect(page.getByText("Profile saved")).toBeVisible();
+
+  const [row] = await query<{ avatar_url: string }>(`select avatar_url from accounts where username = $1`, [ADMIN.username]);
+  expect(row!.avatar_url).toMatch(/^\/uploads\/avatars\//);
+  await rm(path.join(process.cwd(), "public", row!.avatar_url), { force: true });
 });

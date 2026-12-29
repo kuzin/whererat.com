@@ -93,7 +93,7 @@ export const DangerAction: Story = {
 
 export const InACard: Story = {
   render: () => (
-    <div className="flex items-center justify-between gap-4 rounded-2xl border-2 border-stone-200 bg-white p-4 dark:border-white/10 dark:bg-stone-900">
+    <div className="flex items-center justify-between gap-4 rounded-2xl border border-stone-200 bg-white p-4 dark:border-white/10 dark:bg-stone-900">
       <div>
         <p className="font-semibold text-stone-900 dark:text-stone-100">Ratatouille (2007)</p>
         <p className="text-sm text-stone-500 dark:text-stone-400">3 sightings approved</p>

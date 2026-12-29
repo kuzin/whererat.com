@@ -94,7 +94,7 @@ const sightingMarkdownComponents: Components = {
       );
     }
     return (
-      <code className="rounded-md bg-stone-200/90 px-1.5 py-0.5 font-mono text-[0.9em] text-stone-900 dark:bg-stone-800 dark:text-stone-100">
+      <code className="rounded-lg bg-stone-200/90 px-1.5 py-0.5 font-mono text-[0.9em] text-stone-900 dark:bg-stone-800 dark:text-stone-100">
         {children}
       </code>
     );

@@ -16,7 +16,7 @@ export function InlineApproveForm({
       <label className="flex flex-col gap-1.5">
         <span className="flex items-baseline gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
           Curator note
-          <span className="text-xs font-medium text-stone-400 dark:text-stone-500">Optional</span>
+          <span className="text-xs font-medium text-stone-600 dark:text-stone-400">Optional</span>
         </span>
         <textarea
           name="curatorNote"
@@ -34,7 +34,7 @@ export function InlineApproveForm({
           type="submit"
           name="decision"
           value="approved"
-          className="wr-btn flex-1 bg-green-700 text-white hover:bg-green-800 dark:bg-green-600 dark:hover:bg-green-500"
+          className="wr-btn flex-1 bg-green-700 text-white hover:bg-green-800 dark:bg-green-700 dark:hover:bg-green-600"
         >
           Approve
         </button>
@@ -42,7 +42,7 @@ export function InlineApproveForm({
           type="submit"
           name="decision"
           value="rejected"
-          className="wr-btn flex-1 bg-red-700 text-white hover:bg-red-800 dark:bg-red-600 dark:hover:bg-red-500"
+          className="wr-btn flex-1 bg-red-100 text-red-900 hover:bg-red-200 dark:bg-red-950/60 dark:text-red-100 dark:hover:bg-red-950"
         >
           Deny
         </button>

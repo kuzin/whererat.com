@@ -8,7 +8,7 @@ const ICON_BTN_GHOST =
     "wr-btn-ghost inline-flex h-11 w-11 items-center justify-center px-0 py-0";
 
 const ICON_BTN_DANGER =
-    "inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border-2 border-red-700/30 bg-red-50/80 text-red-700 outline-none transition shadow-[2px_2px_0_0_rgb(185_28_28/0.28)] hover:border-red-700/45 hover:bg-red-100 hover:shadow-[2px_2px_0_0_rgb(185_28_28/0.35)] active:brightness-95 active:shadow-none dark:border-red-400/25 dark:bg-red-950/40 dark:text-red-400 dark:shadow-[2px_2px_0_0_rgb(0_0_0/0.32)] dark:hover:bg-red-950/60";
+    "inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-red-700/30 bg-red-50/80 text-red-700 outline-none transition shadow-control hover:border-red-700/45 hover:bg-red-100 hover:shadow-none active:brightness-95 active:shadow-none dark:border-red-400/25 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-950/60";
 
 const MENU_ITEM =
     "flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800 [&_svg]:h-4 [&_svg]:w-4";
@@ -202,7 +202,7 @@ function OverflowMenu({ actions }: { actions: Action[] }) {
             {open && (
                 <div
                     role="menu"
-                    className="absolute right-0 top-full z-40 mt-1.5 min-w-[180px] overflow-hidden rounded-xl border border-stone-900/12 bg-white py-1 shadow-[0_10px_30px_rgb(0_0_0/0.18)] dark:border-white/10 dark:bg-stone-900 dark:shadow-[0_10px_30px_rgb(0_0_0/0.55)]"
+                    className="absolute right-0 top-full z-40 mt-1.5 min-w-[180px] overflow-hidden rounded-xl border border-stone-900/12 bg-white py-1 shadow-overlay dark:border-white/10 dark:bg-stone-900"
                 >
                     {actions.map((a) => (
                         <ActionMenuItem key={a.key} action={a} onClose={() => setOpen(false)} />
