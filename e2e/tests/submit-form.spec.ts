@@ -29,9 +29,9 @@ test.describe("submitting a sighting", () => {
   test("required fields are checked in the browser and nothing is sent", async ({ page }) => {
     await page.goto(PREFILL);
     await submitForm(page);
-    await expect(page.getByText("Sighting title is required.").first()).toBeVisible();
-    await expect(page.getByText("Description is required.").first()).toBeVisible();
-    await expect(page.getByText("Your name is required.").first()).toBeVisible();
+    await expect(page.getByText("Give this moment a name.").first()).toBeVisible();
+    await expect(page.getByText("Describe what you saw.").first()).toBeVisible();
+    await expect(page.getByText("Add your name so we can credit you.").first()).toBeVisible();
     await expect(page).not.toHaveURL(/status=/);
     expect(await query(`select 1 from submissions`)).toHaveLength(0);
   });
@@ -40,7 +40,7 @@ test.describe("submitting a sighting", () => {
     await page.goto(PREFILL);
     await fillSubmitForm(page, { email: "not-an-email" });
     await submitForm(page);
-    await expect(page.getByText("Enter a valid email address or leave it blank.").first()).toBeVisible();
+    await expect(page.getByText("That email address doesn’t look right. Fix it or leave it blank.").first()).toBeVisible();
     expect(await query(`select 1 from submissions`)).toHaveLength(0);
   });
 
@@ -48,7 +48,7 @@ test.describe("submitting a sighting", () => {
     await page.goto("/submit");
     await fillSubmitForm(page);
     await submitForm(page);
-    await expect(page.getByText(/Select a movie from search|Pick a result from the search/).first()).toBeVisible();
+    await expect(page.getByText(/pick it from the list/).first()).toBeVisible();
     expect(await query(`select 1 from submissions`)).toHaveLength(0);
   });
 

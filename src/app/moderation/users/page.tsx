@@ -16,7 +16,7 @@ import { createUserAction, updateUserAction, deleteUserAction } from "./actions"
 import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata: Metadata = {
-    title: "Manage Users",
+    title: "Manage users",
     robots: { index: false, follow: false },
 };
 
@@ -93,7 +93,7 @@ function errorMessage(code: string): string {
 function RoleBadge({ role }: { role: StoredAccount["role"] }) {
     return (
         <span
-            className={`inline-flex rounded-lg border px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${role === "owner"
+            className={`inline-flex rounded-lg border px-2 py-0.5 text-xs font-bold ${role === "owner"
                     ? "border-amber-600/70 bg-amber-100 text-amber-900 dark:border-amber-500/40 dark:bg-amber-900/40 dark:text-amber-300"
                     : "border-stone-300 bg-stone-100 text-stone-600 dark:border-white/20 dark:bg-stone-800 dark:text-stone-300"
                 }`}
@@ -200,10 +200,10 @@ export default async function ManageUsersPage({
         <main className="wr-page-shell pt-10 pb-20">
             <PageHeader
                 back={{ href: "/moderation", label: "Moderation" }}
-                title="Manage Users"
+                title="Manage users"
                 primaryAction={{
                     href: "/moderation/users?create=1",
-                    label: "New User",
+                    label: "New user",
                     icon: PlusIcon,
                 }}
             />

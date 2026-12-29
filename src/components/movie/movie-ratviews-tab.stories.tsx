@@ -15,7 +15,6 @@ const meta: Meta<typeof MovieRatviewsTab> = {
       },
     },
   },
-  args: { palette: false },
 };
 export default meta;
 

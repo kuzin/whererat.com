@@ -8,9 +8,7 @@ export function ResyncAllButton() {
     <button
       type="submit"
       disabled={pending}
-      title="Resync all movie titles"
-      aria-label="Resync all movie titles"
-      className="wr-btn-ghost inline-flex h-11 w-11 items-center justify-center px-0 py-0 disabled:cursor-not-allowed disabled:opacity-50"
+      className="wr-btn-ghost gap-2 px-4 disabled:cursor-not-allowed disabled:opacity-50"
     >
       <svg
         width="17"
@@ -28,6 +26,7 @@ export function ResyncAllButton() {
         <polyline points="1 20 1 14 7 14" />
         <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
       </svg>
+      Resync titles
     </button>
   );
 }

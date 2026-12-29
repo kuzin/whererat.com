@@ -15,11 +15,9 @@ const MAX_SLOTS = 6;
 
 export function SightingRatPresenceVisual({
   estimatedCount,
-  palette: _palette,
   className = "",
 }: {
   estimatedCount: number;
-  palette: boolean;
   className?: string;
 }) {
   const scale = getRatPresenceScale(estimatedCount);
@@ -52,7 +50,7 @@ export function SightingRatPresenceVisual({
           collisionPadding={16}
           className="z-[100] w-[calc(100vw-2rem)] max-w-[16rem] rounded-lg border border-[var(--wr-card-border)] bg-[var(--wr-card-bg)] px-3 py-2 text-left text-xs text-stone-900 shadow-control sm:w-auto dark:text-stone-100"
         >
-          <p className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400">
+          <p className="text-xs font-bold text-stone-600 dark:text-stone-400">
             On-screen intensity
           </p>
           <p className="mt-1 text-sm font-semibold tracking-tight text-stone-950 dark:text-stone-50">

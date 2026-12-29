@@ -141,9 +141,14 @@ function searchSeedCatalog(
       const label = normalizeSearchTerm(
         `${movie.title} ${movie.releaseYear} ${movie.externalIds.imdb}`,
       );
+      const words = label.split(/[^\p{L}\p{N}]+/u);
       return queryTokens.some(
         (t) =>
-          label.includes(t) ||
+          // One or two letters turn up inside anything ("Ed" in "Departed"), so they must start
+          // a word, or be the whole word when there are other words to go on.
+          (t.length > 2
+            ? label.includes(t)
+            : words.some((w) => (queryTokens.length > 1 ? w === t : w.startsWith(t)))) ||
           // Overshot by a letter or two: "departedt" still finds "Departed".
           titleTokens.some((word) => word.length >= 4 && t.length - word.length <= 2 && t.startsWith(word)),
       );

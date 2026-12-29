@@ -9,7 +9,7 @@ const meta: Meta<typeof SightingImageCarousel> = {
     docs: {
       description: {
         component:
-          "Aspect-video image carousel with prev/next buttons, dot indicators, and keyboard/touch navigation. When `spoilerHidden=true` blurs all slides and shows a warning overlay.",
+          "Aspect-video image carousel with prev/next buttons, dot indicators, and keyboard/touch navigation.",
       },
     },
   },
@@ -35,13 +35,6 @@ export const TwoSlides: Story = {
 
 export const FourSlides: Story = {
   args: { slides },
-};
-
-export const SpoilerHidden: Story = {
-  args: {
-    slides,
-    spoilerHidden: true,
-  },
 };
 
 export const WithClassName: Story = {

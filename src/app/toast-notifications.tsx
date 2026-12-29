@@ -1,223 +1,64 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { CheckCircleIcon, CloseIcon, InfoIcon, WarningIcon } from "@/components/ui/icons";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 type ToastTone = "success" | "error" | "info";
 
-const toastMessages: Record<string, { title: string; body: string; tone: ToastTone }> = {
-  queued: {
-    title: "Submission queued",
-    body: "Thanks. The sighting is waiting for moderator review.",
-    tone: "success",
-  },
-  approved: {
-    title: "Submission approved",
-    body: "The admin auto-approved this sighting and recorded the review.",
-    tone: "success",
-  },
-  missing: {
-    title: "Missing details",
-    body: "Please fill in the required fields before submitting.",
-    tone: "error",
-  },
-  "no-imdb": {
-    title: "No IMDb match",
-    body: "We couldn't find a matching movie. Try searching by title or IMDb ID.",
-    tone: "error",
-  },
-  "profile-updated": {
-    title: "Profile saved",
-    body: "Your profile details were updated.",
-    tone: "success",
-  },
-  "password-updated": {
-    title: "Password updated",
-    body: "Your password was changed successfully.",
-    tone: "success",
-  },
-  "password-invalid": {
-    title: "Password not changed",
-    body: "Check your current password and confirmation.",
-    tone: "error",
-  },
-  "logged-in": {
-    title: "Logged in",
-    body: "Welcome back to the rat control room.",
-    tone: "success",
-  },
-  "logged-out": {
-    title: "Logged out",
-    body: "Your moderator session has ended.",
-    tone: "info",
-  },
-  invalid: {
-    title: "Login failed",
-    body: "That username or password did not work.",
-    tone: "error",
-  },
-  "too-many-attempts": {
-    title: "Too many login attempts",
-    body: "Please wait a few minutes before trying again.",
-    tone: "error",
-  },
-  "moderation-saved": {
-    title: "Edits saved",
-    body: "The submission was updated and kept in the pending queue.",
-    tone: "success",
-  },
-  "moderation-requeued": {
-    title: "Returned to queue",
-    body: "The submission has been moved back to the pending review queue.",
-    tone: "info",
-  },
-  "invalid-movie": {
-    title: "Title not saved",
-    body: "Enter a movie or show title and a valid IMDb ID (tt1234567).",
-    tone: "error",
-  },
-  "moderation-stale": {
-    title: "Already handled",
-    body: "That sighting was already decided (another tab or moderator). Nothing was changed; the queue is up to date.",
-    tone: "info",
-  },
-  "invalid-sighting": {
-    title: "Not approved",
-    body: "A sighting title, time in the film and description are required to approve.",
-    tone: "error",
-  },
-  "movie-saved": {
-    title: "Movie saved",
-    body: "Movie info was updated successfully.",
-    tone: "success",
-  },
-  "sighting-saved": {
-    title: "Sighting saved",
-    body: "The sighting has been updated.",
-    tone: "success",
-  },
-  "sighting-not-live": {
-    title: "Sighting not saved",
-    body: "It was denied or sent back to the queue while you were editing, so nothing was changed.",
-    tone: "error",
-  },
-  "sighting-images-saved": {
-    title: "Images saved",
-    body: "The sighting's images were updated.",
-    tone: "success",
-  },
-  "sighting-images-missing": {
-    title: "Sighting not found",
-    body: "It may have been deleted or sent back to the queue. Nothing was saved.",
-    tone: "error",
-  },
-  "resync-success": {
-    title: "Resynced from IMDb",
-    body: "Movie metadata was refreshed with the latest data from OMDb.",
-    tone: "success",
-  },
-  "resync-complete": {
-    title: "Sync complete",
-    body: "Refreshed from IMDb.",   // overridden dynamically below
-    tone: "success",
-  },
-  "resync-all-complete": {
-    title: "Bulk sync complete",
-    body: "Refreshed all movies from IMDb.", // overridden dynamically below
-    tone: "success",
-  },
-  "resync-failed": {
-    title: "Resync failed",
-    body: "Could not reach OMDb. Check your API key or try again later.",
-    tone: "error",
-  },
-  "resync-no-key": {
-    title: "OMDb not configured",
-    body: "Set OMDB_API_KEY to enable live metadata syncing.",
-    tone: "info",
-  },
-  "moderation-approved": {
-    title: "Sighting approved",
-    body: "The submission has been approved and is now publicly visible.",
-    tone: "success",
-  },
-  "moderation-rejected": {
-    title: "Submission denied",
-    body: "The submission has been rejected and moved to the history log.",
-    tone: "info",
-  },
-  "user-created": {
-    title: "User created",
-    body: "The new account is ready. Share the credentials out-of-band.",
-    tone: "success",
-  },
-  "user-updated": {
-    title: "User updated",
-    body: "Account details have been saved.",
-    tone: "success",
-  },
-  "user-deleted": {
-    title: "User deleted",
-    body: "The account has been permanently removed.",
-    tone: "info",
-  },
-  "news-created": {
-    title: "Post created",
-    body: "The news post has been saved.",
-    tone: "success",
-  },
-  "news-updated": {
-    title: "Post updated",
-    body: "Changes to the news post were saved.",
-    tone: "success",
-  },
-  "news-published": {
-    title: "Post published",
-    body: "The news post is now publicly visible.",
-    tone: "success",
-  },
-  "news-unpublished": {
-    title: "Post unpublished",
-    body: "The news post has been moved back to draft.",
-    tone: "info",
-  },
-  "news-deleted": {
-    title: "Post deleted",
-    body: "The news post has been permanently removed.",
-    tone: "info",
-  },
-  "newsletter-sent": {
-    title: "Newsletter sent",
-    body: "Your digest is on its way to subscribers.",
-    tone: "success",
-  },
-  "newsletter-empty": {
-    title: "No posts selected",
-    body: "Pick at least one published post before sending.",
-    tone: "info",
-  },
-  "newsletter-no-subscribers": {
-    title: "No subscribers yet",
-    body: "Nobody has opted in to newsletters yet.",
-    tone: "info",
-  },
-  "newsletter-test-sent": {
-    title: "Test sent",
-    body: "Check your inbox for the test newsletter.",
-    tone: "success",
-  },
-  error: {
-    title: "Something went wrong",
-    body: "An unexpected error occurred. Please try again.",
-    tone: "error",
-  },
+/**
+ * Keep the title to what happened, and add a body only when it says something the title doesn't.
+ * Form problems (login, submit) are shown in the form instead, where they stay on screen.
+ */
+const toastMessages: Record<string, { title: string; body?: string; tone: ToastTone }> = {
+  queued: { title: "Sighting sent", body: "Thanks! A moderator will take a look.", tone: "success" },
+  approved: { title: "Sighting published", body: "It’s live on the site now.", tone: "success" },
+  missing: { title: "Missing details", body: "Fill in the required fields, then submit again.", tone: "error" },
+  "profile-updated": { title: "Profile saved", tone: "success" },
+  "password-updated": { title: "Password changed", tone: "success" },
+  "password-invalid": { title: "Password not changed", body: "Check your current password and that both new ones match.", tone: "error" },
+  "logged-in": { title: "Logged in", tone: "success" },
+  "logged-out": { title: "Logged out", tone: "info" },
+  "moderation-saved": { title: "Edits saved", body: "The sighting is still waiting for review.", tone: "success" },
+  "moderation-requeued": { title: "Back in the queue", tone: "info" },
+  "invalid-movie": { title: "Title not saved", body: "It needs a title and an IMDb ID like tt1234567.", tone: "error" },
+  "moderation-stale": { title: "Already handled", body: "Another tab or moderator got there first. Nothing was changed.", tone: "info" },
+  "invalid-sighting": { title: "Not approved", body: "It needs a title, a time in the film and a description.", tone: "error" },
+  "movie-saved": { title: "Movie saved", tone: "success" },
+  "sighting-saved": { title: "Sighting saved", tone: "success" },
+  "sighting-not-live": { title: "Sighting not saved", body: "It was denied or sent back to the queue while you were editing.", tone: "error" },
+  "sighting-images-saved": { title: "Images saved", tone: "success" },
+  "sighting-images-missing": { title: "Images not saved", body: "The sighting may have been deleted or sent back to the queue.", tone: "error" },
+  "resync-success": { title: "Refreshed from IMDb", tone: "success" },
+  "resync-complete": { title: "Refreshed from IMDb", tone: "success" }, // body and tone filled in below
+  "resync-all-complete": { title: "All titles refreshed", tone: "success" }, // body filled in below
+  "resync-failed": { title: "Couldn’t refresh", body: "OMDb didn’t answer. Try again later, or check the API key.", tone: "error" },
+  "resync-no-key": { title: "OMDb isn’t set up", body: "Set OMDB_API_KEY to refresh titles.", tone: "info" },
+  "moderation-approved": { title: "Sighting approved", body: "It’s live on the site now.", tone: "success" },
+  "moderation-rejected": { title: "Sighting denied", body: "You can find it under Denied.", tone: "info" },
+  "user-created": { title: "User created", body: "Send them their username and password yourself.", tone: "success" },
+  "user-updated": { title: "User saved", tone: "success" },
+  "user-deleted": { title: "User deleted", tone: "info" },
+  "news-created": { title: "Post created", tone: "success" },
+  "news-updated": { title: "Post saved", tone: "success" },
+  "news-published": { title: "Post published", tone: "success" },
+  "news-unpublished": { title: "Post unpublished", body: "It’s a draft again.", tone: "info" },
+  "news-deleted": { title: "Post deleted", tone: "info" },
+  "newsletter-sent": { title: "Newsletter sent", body: "It’s on its way to subscribers.", tone: "success" },
+  "newsletter-empty": { title: "No posts selected", body: "Pick at least one published post.", tone: "info" },
+  "newsletter-no-subscribers": { title: "No subscribers yet", body: "Nobody has signed up for the newsletter.", tone: "info" },
+  "newsletter-test-sent": { title: "Test sent", body: "Check your inbox.", tone: "success" },
+  error: { title: "Something went wrong", body: "Please try again.", tone: "error" },
 };
 
-const toneBorder: Record<ToastTone, string> = {
-  success: "border-green-700 dark:border-green-500",
-  error: "border-red-700 dark:border-red-500",
-  info: "border-amber-600 dark:border-amber-400",
+const toneIcon: Record<ToastTone, { Icon: typeof InfoIcon; className: string }> = {
+  success: { Icon: CheckCircleIcon, className: "text-green-700 dark:text-green-400" },
+  error: { Icon: WarningIcon, className: "text-red-700 dark:text-red-400" },
+  info: { Icon: InfoIcon, className: "text-stone-500 dark:text-stone-400" },
 };
+
+/** Problems stay up longer, since there is something to read and do. */
+const SHOW_MS: Record<ToastTone, number> = { success: 4500, info: 5500, error: 9000 };
 
 export function ToastNotifications() {
   const router = useRouter();
@@ -234,9 +75,9 @@ export function ToastNotifications() {
       const synced = Number(searchParams.get("synced") ?? 0);
       const errors = Number(searchParams.get("errors") ?? 0);
       const lines: string[] = [];
-      lines.push(`${synced} ${synced === 1 ? "movie" : "movies"} synced from IMDb`);
+      lines.push(`${synced} ${synced === 1 ? "movie" : "movies"} refreshed`);
       if (errors > 0) {
-        lines.push(`${errors} ${errors === 1 ? "movie" : "movies"} failed — check server logs`);
+        lines.push(`${errors} ${errors === 1 ? "movie" : "movies"} failed. The server logs say why.`);
       }
       return { ...base, body: lines.join("\n") };
     }
@@ -245,16 +86,16 @@ export function ToastNotifications() {
       const lines: string[] = [];
 
       // Metadata
-      if (searchParams.get("meta") === "1") lines.push("Metadata updated from OMDb");
+      if (searchParams.get("meta") === "1") lines.push("Details updated");
 
       // TMDB banner
       const tmdbBannerStatus = searchParams.get("tmdbbanner");
       let tmdbWarning = false;
       if (tmdbBannerStatus === "ok") {
-        lines.push("Banner synced from TMDB");
+        lines.push("Banner updated");
       } else if (tmdbBannerStatus === "failed" || tmdbBannerStatus === "not-configured") {
         tmdbWarning = true;
-        lines.push("No TMDB banner found — using poster");
+        lines.push("No banner found, so it uses the poster");
       }
 
       return {
@@ -298,7 +139,7 @@ export function ToastNotifications() {
 
     setIsVisible(true);
 
-    const timeout = window.setTimeout(dismiss, 5500);
+    const timeout = window.setTimeout(dismiss, SHOW_MS[toast.tone]);
 
     return () => window.clearTimeout(timeout);
   }, [toast, dismiss]);
@@ -307,31 +148,31 @@ export function ToastNotifications() {
     return null;
   }
 
+  const { Icon, className: iconClass } = toneIcon[toast.tone];
+  const lines = (toast.body ?? "").split("\n").filter(Boolean);
+
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[max(env(safe-area-inset-top),5rem)] z-[9999] flex justify-end px-4 sm:px-6">
       <div
         role="status"
         aria-live="polite"
-        className={`pointer-events-auto w-full max-w-sm rounded-2xl border-2 bg-white p-5 dark:bg-stone-900/95 ${toneBorder[toast.tone]} shadow-overlay`}
+        className="wr-toast pointer-events-auto flex w-full gap-3 rounded-xl border border-[var(--wr-input-border)] bg-[var(--wr-card-bg)] py-3 pl-4 pr-2 shadow-overlay sm:w-auto sm:min-w-64 sm:max-w-sm"
       >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="wr-display text-lg font-bold text-stone-900 dark:text-stone-50">{toast.title}</p>
-            {toast.body.split("\n").filter(Boolean).map((line, i) => (
-              <p key={i} className="mt-1 text-sm leading-relaxed text-stone-600 dark:text-stone-300">{line}</p>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={dismiss}
-            className="mt-0.5 shrink-0 text-stone-400 transition-colors hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-200"
-            aria-label="Dismiss notification"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="size-4">
-              <path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z" />
-            </svg>
-          </button>
+        <Icon size={20} className={`mt-1.5 shrink-0 ${iconClass}`} />
+        <div className="min-w-0 flex-1 py-1.5 text-sm leading-5">
+          <p className="font-bold text-stone-950 dark:text-stone-50">{toast.title}</p>
+          {lines.map((line) => (
+            <p key={line} className="mt-0.5 text-stone-600 dark:text-stone-300">{line}</p>
+          ))}
         </div>
+        <button
+          type="button"
+          onClick={dismiss}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-[var(--wr-inset-bg)] hover:text-stone-950 dark:text-stone-400 dark:hover:text-white"
+          aria-label="Dismiss notification"
+        >
+          <CloseIcon size={16} />
+        </button>
       </div>
     </div>
   );

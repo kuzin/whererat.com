@@ -127,6 +127,7 @@ function Verdict({ title, items, good }: { title: string; items: string[]; good?
 export default function GuidelinesPage() {
   return (
     <InfoPageShell
+      rat="sniff"
       title="Guidelines"
       description="What counts, what to send, and what happens after you hit submit."
       lead={

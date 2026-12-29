@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { NewsItem } from "@/lib/news-store";
-import { TYPE_STYLES, ArticleView } from "@/components/news/article-view";
+import { ArticleView } from "@/components/news/article-view";
 
 const CONTENT_GAP = 24; // px below header where content starts
 
@@ -105,8 +105,8 @@ export function NewsDesktopLayout({
     }, [items, syncUrl, getArticleEl]);
 
     return (
-        <div className="hidden lg:grid lg:grid-cols-[240px_1fr] lg:gap-6">
-            <aside
+        <div className={`hidden ${items.length > 1 ? "lg:grid lg:grid-cols-[240px_1fr] lg:gap-6" : "max-w-3xl lg:block"}`}>
+            {items.length > 1 ? <aside
                 ref={asideRef}
                 className="self-start"
                 style={{ position: "sticky", top: 64 + CONTENT_GAP }}
@@ -114,7 +114,6 @@ export function NewsDesktopLayout({
                 <nav className="flex flex-col gap-0.5">
                     {items.map((item) => {
                         const isActive = activeId === item.id;
-                        const dot = TYPE_STYLES[item.type]?.dot ?? TYPE_STYLES.update.dot;
                         const shortDate = item.publishedAt!.toLocaleDateString("en-US", {
                             month: "short",
                             day: "numeric",
@@ -131,9 +130,6 @@ export function NewsDesktopLayout({
                                         : "hover:bg-stone-900/4 dark:hover:bg-white/4"
                                 }`}
                             >
-                                <span className={`w-1.5 shrink-0 rounded-full transition-opacity ${
-                                    isActive ? "bg-white" : `${dot} opacity-50 group-hover:opacity-80`
-                                }`} />
                                 <div className="min-w-0 flex-1">
                                     <p className={`truncate text-sm font-semibold leading-snug transition-colors ${
                                         isActive
@@ -166,7 +162,7 @@ export function NewsDesktopLayout({
                         );
                     })}
                 </nav>
-            </aside>
+            </aside> : null}
 
             <div ref={articlesRef} className="min-w-0 space-y-8">
                 {items.map((item) => (

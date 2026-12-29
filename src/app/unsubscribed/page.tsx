@@ -27,7 +27,7 @@ export default async function UnsubscribedPage({ searchParams }: Props) {
         >
             {isOk
                 ? "You've been removed from WhereRat update emails. You won't receive any more newsletters."
-                : "This unsubscribe link is no longer valid — you may have already been unsubscribed."}
+                : "This unsubscribe link is no longer valid. You may already be unsubscribed."}
         </StatusPage>
     );
 }

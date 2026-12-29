@@ -23,17 +23,11 @@ type Props = {
   slides: SightingImageSlot[];
   /** Subtle stripe style for prev/next resting on carousel */
   className?: string;
-  /**
-   * When the sighting is spoiler-flagged and the visitor has not enabled “show spoilers”,
-   * stills are blurred and an overlay explains why.
-   */
-  spoilerHidden?: boolean;
 };
 
 export function SightingImageCarousel({
   slides,
   className = "",
-  spoilerHidden = false,
 }: Props) {
   const baseId = useId();
   const [index, setIndex] = useState(0);
@@ -125,47 +119,25 @@ export function SightingImageCarousel({
         >
           <Image
             src={current.url}
-            alt={
-              spoilerHidden
-                ? "Spoiler image hidden"
-                : current.alt?.trim() || "Sighting reference still"
-            }
+            alt={current.alt?.trim() || "Sighting reference still"}
             width={900}
             height={500}
-            className={`h-full w-full object-cover ${spoilerHidden ? "scale-[1.03] blur-2xl brightness-[0.65]" : ""}`}
-            style={
-              spoilerHidden
-                ? undefined
-                : {
-                    objectPosition: `${current.positionX ?? 50}% ${current.positionY ?? 50}%`,
-                    ...(current.zoom && current.zoom !== 1
-                      ? {
-                          transform: `scale(${current.zoom})`,
-                          transformOrigin: `${current.positionX ?? 50}% ${current.positionY ?? 50}%`,
-                        }
-                      : {}),
+            className="h-full w-full object-cover"
+            style={{
+              objectPosition: `${current.positionX ?? 50}% ${current.positionY ?? 50}%`,
+              ...(current.zoom && current.zoom !== 1
+                ? {
+                    transform: `scale(${current.zoom})`,
+                    transformOrigin: `${current.positionX ?? 50}% ${current.positionY ?? 50}%`,
                   }
-            }
+                : {}),
+            }}
             sizes="(min-width: 1024px) 900px, 100vw"
             priority={index === 0}
           />
         </div>
 
-        {spoilerHidden ? (
-          <div
-            className="pointer-events-none absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 bg-gradient-to-t from-black/75 via-black/45 to-black/25 px-6 text-center"
-            aria-hidden={true}
-          >
-            <p className="wr-display max-w-[20rem] text-lg font-bold tracking-tight text-white drop-shadow-[0_2px_8px_rgb(0_0_0/0.85)] sm:text-xl">
-              Spoiler warning
-            </p>
-            <p className="max-w-[22rem] text-sm font-semibold text-white/90 drop-shadow-[0_1px_4px_rgb(0_0_0/0.75)]">
-              Turn on “Show spoilers” above to view these images.
-            </p>
-          </div>
-        ) : null}
-
-        {n > 1 && !spoilerHidden ? (
+        {n > 1 ? (
           <>
             <button
               type="button"
@@ -206,10 +178,6 @@ export function SightingImageCarousel({
               ))}
             </div>
           </>
-        ) : n > 1 && spoilerHidden ? (
-          <p className="sr-only">
-            Image carousel controls hidden until spoilers are shown.
-          </p>
         ) : null}
       </div>
     </div>

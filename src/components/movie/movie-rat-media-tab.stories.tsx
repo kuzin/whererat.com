@@ -15,7 +15,6 @@ const meta: Meta<typeof MovieRatMediaTab> = {
       },
     },
   },
-  args: { palette: false },
 };
 export default meta;
 

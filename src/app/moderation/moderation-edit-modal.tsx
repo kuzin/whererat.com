@@ -48,7 +48,7 @@ export function ModerationEditModal({
             type="submit"
             name="decision"
             value="edited"
-            className="wr-btn"
+            className="wr-btn-ghost"
           >
             Save edits
           </button>
@@ -57,9 +57,9 @@ export function ModerationEditModal({
             type="submit"
             name="decision"
             value="edited and approved"
-            className="wr-btn bg-green-700 text-white hover:bg-green-800 dark:bg-green-600 dark:hover:bg-green-500"
+            className="wr-btn bg-green-700 text-white hover:bg-green-800 dark:bg-green-700 dark:hover:bg-green-600"
           >
-            Save &amp; Approve
+            Save &amp; approve
           </button>
         </>
       }

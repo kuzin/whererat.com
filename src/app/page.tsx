@@ -208,6 +208,7 @@ export default async function Home({
                       const seriesYearRange = readSeriesYearRange(syncSnapshot);
                       const totalSeasons = readSeriesTotalSeasons(syncSnapshot);
                       const totalEpisodes = readSeriesTotalEpisodes(syncSnapshot);
+                      const yearLabel = (isSeriesTitle && seriesYearRange) || movie.releaseYear;
                       const seriesMetaLine = [
                         totalSeasons
                           ? `${totalSeasons} ${totalSeasons === 1 ? "season" : "seasons"}`
@@ -248,13 +249,15 @@ export default async function Home({
                             />
                           </div>
                           <div className="flex min-w-0 flex-col p-3.5 sm:px-5 sm:py-4">
-                            <h3 className="wr-title-card line-clamp-2 text-stone-950 sm:text-2xl dark:text-stone-50">
-                              {movie.title}{" "}
-                              <span className="whitespace-nowrap font-sans text-sm font-medium tracking-normal text-stone-600 sm:text-base dark:text-stone-400">
-                                {(isSeriesTitle && seriesYearRange) || movie.releaseYear}
+                            {/* One line on wide screens, so every card is exactly as tall as its poster. */}
+                            <h3 className="wr-title-card flex items-baseline gap-2 text-stone-950 sm:text-2xl dark:text-stone-50">
+                              <span className="line-clamp-2 sm:block sm:truncate" title={movie.title}>{movie.title}</span>{" "}
+                              <span className="shrink-0 font-sans text-base font-medium tracking-normal text-stone-600 max-sm:hidden dark:text-stone-400">
+                                {yearLabel}
                               </span>
                             </h3>
                             <p className="mt-0.5 truncate text-xs font-medium text-stone-600 sm:text-sm dark:text-stone-400">
+                              <span className="sm:hidden">{yearLabel} · </span>
                               {isSeriesTitle ? seriesMetaLine : movieMetaLine}
                             </p>
                             <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-stone-800 dark:text-stone-200">
@@ -289,7 +292,7 @@ export default async function Home({
                     ) : null
                   }
                 >
-                  Widen those filters—or submit a cheeky sighting so moderators can take a peek.
+                  Try fewer filters, or submit the sighting yourself.
                 </EmptyState>
               ) : null}
             </CatalogResultsWrapper>

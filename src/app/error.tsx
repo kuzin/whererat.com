@@ -19,7 +19,7 @@ export default function GlobalError({
             Try again
           </button>
           <Link href="/#catalog" className="wr-btn-ghost">
-            ← Back to catalog
+            Back to catalog
           </Link>
         </>
       }

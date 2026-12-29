@@ -16,7 +16,6 @@ const meta: Meta<typeof MovieSightingsCards> = {
     },
   },
   args: {
-    palette: false,
     spoilerCountMovie: 0,
     isSeries: false,
     canEditSightings: false,

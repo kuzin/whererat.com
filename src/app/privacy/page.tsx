@@ -78,6 +78,7 @@ const sections: InfoPageSection[] = [
 export default function PrivacyPage() {
   return (
     <InfoPageShell
+      rat="look"
       title="Privacy"
       description="What we know about you, which isn’t much, and what we do with it."
       sections={sections}

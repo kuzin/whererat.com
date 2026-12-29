@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ImdbImage, ImdbVideo } from "@/lib/whererat";
-import { tabHeaderBorderClass, tabMediaCardClass } from "@/lib/movie-tab-classes";
+import { tabMediaCardClass } from "@/lib/movie-tab-classes";
 import { EmptyState } from "@/components/ui/empty-state";
 
 function formatDuration(seconds: number): string {
@@ -183,7 +183,7 @@ function VideoModal({ video, onClose }: { video: ImdbVideo; onClose: () => void 
         {/* Title + Watch button */}
         <div className="flex w-full flex-col items-center gap-3 text-center">
           {video.contentType ? (
-            <span className="rounded-lg bg-white/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white/60">
+            <span className="rounded-lg bg-white/10 px-2 py-0.5 text-xs font-bold text-white/60">
               {video.contentType}
             </span>
           ) : null}
@@ -208,9 +208,9 @@ function VideoModal({ video, onClose }: { video: ImdbVideo; onClose: () => void 
 
 // ── Video card ────────────────────────────────────────────────────────────────
 
-function VideoCard({ video, palette }: { video: ImdbVideo; palette: boolean }) {
+function VideoCard({ video }: { video: ImdbVideo }) {
   const [open, setOpen] = useState(false);
-  const cardBase = `${tabMediaCardClass(palette)} transition-shadow group cursor-pointer`;
+  const cardBase = `${tabMediaCardClass()} transition-shadow group cursor-pointer`;
 
   return (
     <>
@@ -244,10 +244,7 @@ function VideoCard({ video, palette }: { video: ImdbVideo; palette: boolean }) {
         <div className="flex flex-col gap-1 p-3">
           {video.contentType ? (
             <span
-              className={`w-fit rounded-lg px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider ${palette
-                ? "bg-[color-mix(in_srgb,var(--movie-accent)_18%,rgb(220_210_198))] text-stone-700 dark:bg-[color-mix(in_srgb,var(--movie-accent)_20%,rgb(50_40_30))] dark:text-stone-200"
-                : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
-                }`}
+              className={`w-fit rounded-lg px-1.5 py-0.5 text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200`}
             >
               {video.contentType}
             </span>
@@ -266,15 +263,13 @@ function VideoCard({ video, palette }: { video: ImdbVideo; palette: boolean }) {
 function ImageCard({
   image,
   index,
-  palette,
   onOpen,
 }: {
   image: ImdbImage;
   index: number;
-  palette: boolean;
   onOpen: (index: number) => void;
 }) {
-  const cardBase = `${tabMediaCardClass(palette)} transition-shadow group cursor-zoom-in`;
+  const cardBase = `${tabMediaCardClass()} transition-shadow group cursor-zoom-in`;
 
   return (
     <button
@@ -347,10 +342,10 @@ function YoutubeModal({ videoKey, onClose }: { videoKey: string; onClose: () => 
 
 // ── YouTube trailer thumbnail ─────────────────────────────────────────────────
 
-function YoutubeTrailerEmbed({ videoKey, palette }: { videoKey: string; palette: boolean }) {
+function YoutubeTrailerEmbed({ videoKey }: { videoKey: string }) {
   const [open, setOpen] = useState(false);
   const thumbUrl = `https://img.youtube.com/vi/${videoKey}/maxresdefault.jpg`;
-  const cardBase = tabMediaCardClass(palette);
+  const cardBase = tabMediaCardClass();
 
   return (
     <>
@@ -389,15 +384,13 @@ type Props = {
   videos: ImdbVideo[];
   images: ImdbImage[];
   youtubeTrailerKey?: string;
-  palette: boolean;
 };
 
-export function MovieRatMediaTab({ videos, images, youtubeTrailerKey, palette }: Props) {
+export function MovieRatMediaTab({ videos, images, youtubeTrailerKey }: Props) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const headerBorder = tabHeaderBorderClass(palette);
-  const sectionTitle = "wr-display mb-4 text-xl font-bold tracking-tight text-stone-950 dark:text-stone-50";
-  const divider = `my-8 border-t ${headerBorder}`;
+  const sectionTitle = "wr-title-card mb-4 text-stone-950 dark:text-stone-50";
+  const divider = "my-8 border-t border-[var(--wr-divider)]";
   const hasContent = youtubeTrailerKey || videos.length > 0 || images.length > 0;
 
   return (
@@ -406,13 +399,7 @@ export function MovieRatMediaTab({ videos, images, youtubeTrailerKey, palette }:
         <ImageModal images={images} startIndex={lightboxIndex} onClose={() => setLightboxIndex(null)} />
       ) : null}
 
-      <header className={`mb-6 border-b pb-4 ${headerBorder}`}>
-        <div className="flex min-h-12 items-center">
-          <h2 className="wr-title-section text-stone-950 dark:text-stone-50">
-            Media
-          </h2>
-        </div>
-      </header>
+      <h2 className="sr-only">Media</h2>
 
       {!hasContent ? (
         <EmptyState title="No media yet">Resync to pull photos and videos from IMDb.</EmptyState>
@@ -420,9 +407,9 @@ export function MovieRatMediaTab({ videos, images, youtubeTrailerKey, palette }:
         <div>
           {/* YouTube trailer — shown inline when available */}
           {youtubeTrailerKey ? (
-            <section className={videos.length > 0 || images.length > 0 ? "mb-8" : ""}>
-              <p className={sectionTitle}>Trailer</p>
-              <YoutubeTrailerEmbed videoKey={youtubeTrailerKey} palette={palette} />
+            <section>
+              <h3 className={sectionTitle}>Trailer</h3>
+              <YoutubeTrailerEmbed videoKey={youtubeTrailerKey} />
             </section>
           ) : null}
 
@@ -432,10 +419,10 @@ export function MovieRatMediaTab({ videos, images, youtubeTrailerKey, palette }:
 
           {videos.length > 0 ? (
             <section>
-              <p className={sectionTitle}>Videos ({videos.length})</p>
+              <h3 className={sectionTitle}>Videos ({videos.length})</h3>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {videos.map((video) => (
-                  <VideoCard key={video.id} video={video} palette={palette} />
+                  <VideoCard key={video.id} video={video} />
                 ))}
               </div>
             </section>
@@ -447,7 +434,7 @@ export function MovieRatMediaTab({ videos, images, youtubeTrailerKey, palette }:
 
           {images.length > 0 ? (
             <section>
-              <p className={sectionTitle}>Photos ({images.length})</p>
+              <h3 className={sectionTitle}>Photos ({images.length})</h3>
               {/* CSS columns masonry — no JS layout needed */}
               <div className="columns-2 gap-4 sm:columns-3">
                 {images.map((image, i) => (
@@ -455,7 +442,7 @@ export function MovieRatMediaTab({ videos, images, youtubeTrailerKey, palette }:
                     key={image.id}
                     image={image}
                     index={i}
-                    palette={palette}
+
                     onOpen={setLightboxIndex}
                   />
                 ))}

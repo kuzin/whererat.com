@@ -9,7 +9,6 @@ import {
   formatApproximateRatLine,
   formatContentWarningLabel,
   formatSightingMomentDisplay,
-  formatRuntimeMinutes,
   formatPercentAsTimestamp,
   getImdbTitleUrl,
   getMoviePath,
@@ -33,7 +32,6 @@ import { getAllMergedSightings, readModerationStore } from "@/lib/moderation-sto
 import {
   findCatalogMovieForSubmission,
   getCatalogMovieByImdbId,
-  getCatalogStatsWithCommunity,
 } from "@/lib/movie-catalog";
 import { ResyncAllButton } from "@/components/moderation/resync-all-button";
 import { readUserStore } from "@/lib/user-store";
@@ -160,12 +158,12 @@ export default async function ModerationPage({
     pendingMovieEntries.filter(([, movie]) => movie !== undefined),
   );
 
-  const stats = await getCatalogStatsWithCommunity();
+  // Everything the public can see: original sightings plus approved submissions.
+  const liveSightings = await getAllMergedSightings();
   // Only the owner-controls badge uses this, so skip the catalog-wide read for moderators.
   const sightingsWithoutImages =
     session.role === "owner"
-      ? (await getAllMergedSightings()).filter(({ sighting }) => sightingImageCount(sighting) === 0)
-          .length
+      ? liveSightings.filter(({ sighting }) => sightingImageCount(sighting) === 0).length
       : 0;
   const sightingImagesLabel =
     sightingsWithoutImages > 0
@@ -190,15 +188,13 @@ export default async function ModerationPage({
       {session.role === "owner" ? (
         <div className="wr-card mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
           <h2 className="wr-title-card text-stone-950 dark:text-stone-50">Owner controls</h2>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center [&_.wr-btn-ghost]:max-sm:w-full [&_.wr-btn-ghost]:max-sm:px-2">
             <form action={resyncAllMovies}>
               <ResyncAllButton />
             </form>
             <Link
               href="/moderation/users"
-              title="Manage Users"
-              aria-label="Manage Users"
-              className="wr-btn-ghost inline-flex h-11 w-11 items-center justify-center px-0 py-0"
+              className="wr-btn-ghost gap-2 px-4"
             >
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
@@ -206,12 +202,11 @@ export default async function ModerationPage({
                 <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
               </svg>
+              Users
             </Link>
             <Link
               href="/moderation/news"
-              title="Manage News"
-              aria-label="Manage News"
-              className="wr-btn-ghost inline-flex h-11 w-11 items-center justify-center px-0 py-0"
+              className="wr-btn-ghost gap-2 px-4"
             >
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
@@ -219,37 +214,37 @@ export default async function ModerationPage({
                 <path d="M15 18h-5" />
                 <path d="M10 6h8v4h-8V6Z" />
               </svg>
+              News
+            </Link>
+            <Link
+              href="/email-preview/newsletter"
+              className="wr-btn-ghost gap-2 whitespace-nowrap px-4 max-sm:px-2"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden>
+                <rect width="20" height="16" x="2" y="4" rx="2" />
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+              </svg>
+              Email previews
             </Link>
             <Link
               href={sightingsWithoutImages > 0 ? "/moderation/images?filter=without" : "/moderation/images"}
-              title={sightingImagesLabel}
               aria-label={sightingImagesLabel}
-              className="wr-btn-ghost relative inline-flex h-11 w-11 items-center justify-center px-0 py-0"
+              className="wr-btn-ghost gap-2 px-4 max-sm:col-span-2"
             >
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <rect width="18" height="18" x="3" y="3" rx="2" />
                 <circle cx="9" cy="9" r="2" />
                 <path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21" />
               </svg>
+              Sighting images
               {sightingsWithoutImages > 0 ? (
                 <span
                   aria-hidden
-                  className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full wr-selected px-1 text-center text-xs font-bold leading-5"
+                  className="min-w-5 rounded-full wr-selected px-1.5 text-center text-xs font-bold leading-5"
                 >
                   {sightingsWithoutImages > 99 ? "99+" : sightingsWithoutImages}
                 </span>
               ) : null}
-            </Link>
-            <Link
-              href="/email-preview/newsletter"
-              title="Email previews"
-              aria-label="Email previews"
-              className="wr-btn-ghost inline-flex h-11 w-11 items-center justify-center px-0 py-0"
-            >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <rect width="20" height="16" x="2" y="4" rx="2" />
-                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-              </svg>
             </Link>
           </div>
         </div>
@@ -276,9 +271,9 @@ export default async function ModerationPage({
                     aria-hidden
                     className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400"
                   />
-                  Verified public
+                  Live sightings
                 </dt>
-                <dd className="text-2xl font-bold text-stone-950 dark:text-stone-50">{stats.sightings}</dd>
+                <dd className="text-2xl font-bold text-stone-950 dark:text-stone-50">{liveSightings.length}</dd>
               </div>
               <div className="flex items-center justify-between py-3">
                 <dt className="flex items-center gap-2 font-bold text-stone-600 dark:text-stone-300">
@@ -286,9 +281,9 @@ export default async function ModerationPage({
                     aria-hidden
                     className="inline-block h-2.5 w-2.5 rounded-full bg-rose-500 dark:bg-rose-400"
                   />
-                  Spoiler flags
+                  Marked as spoilers
                 </dt>
-                <dd className="text-2xl font-bold text-stone-950 dark:text-stone-50">{stats.spoilerSightings}</dd>
+                <dd className="text-2xl font-bold text-stone-950 dark:text-stone-50">{liveSightings.filter(({ sighting }) => sighting.spoiler).length}</dd>
               </div>
             </dl>
           </div>
@@ -318,8 +313,8 @@ export default async function ModerationPage({
                     <span className="font-bold text-stone-950 dark:text-stone-100">
                       {user.reviewCount}
                     </span>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400">
-                      Reviews
+                    <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                      {user.reviewCount === 1 ? "review" : "reviews"}
                     </span>
                   </p>
                 </div>
@@ -383,7 +378,7 @@ export default async function ModerationPage({
                             ) : null}
                           </h3>
                           {episodeContext ? (
-                            <p className="mt-0.5 truncate text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400">
+                            <p className="mt-0.5 truncate text-xs font-semibold text-stone-600 dark:text-stone-400">
                               {episodeContext}
                             </p>
                           ) : null}
@@ -421,14 +416,18 @@ export default async function ModerationPage({
                       {catalogMovie ? (
                         <div className="mt-3 flex items-start gap-1.5 rounded-lg border border-amber-600/60 bg-amber-100 px-3 py-2.5 text-xs font-semibold text-amber-950 dark:border-amber-400/30 dark:bg-amber-950/30 dark:text-amber-200">
                           <WarningIcon size={16} className="mt-px shrink-0" />
-                          <span>Already in catalog — verify this isn&apos;t a duplicate sighting before approving.</span>
+                          <span>This title is already in the catalog. Check that the sighting isn&apos;t a duplicate.</span>
                         </div>
                       ) : null}
 
-                      <div className="mt-4 border-t border-stone-950/8 dark:border-white/8" />
+                      {/* ── What was submitted: the part being judged, so it comes first ── */}
+                      <div className="my-4 border-y border-[var(--wr-divider)] py-4">
+                        <h4 className="text-lg font-bold leading-snug text-stone-950 dark:text-stone-50">{sightingTitle}</h4>
+                        <SightingMarkdown markdown={submission.description} className="mt-1" />
+                      </div>
 
                       {/* ── Sighting block ── */}
-                      <dl className="mt-3 grid grid-cols-1 gap-y-0.5 text-sm sm:grid-cols-[10rem_1fr] sm:gap-x-3 sm:gap-y-2 [&_dt]:mt-4 [&_dt]:text-xs [&_dt]:font-semibold [&_dt]:uppercase [&_dt]:tracking-wider [&_dt]:opacity-60 sm:[&_dt]:mt-0 sm:[&_dt]:text-sm sm:[&_dt]:font-bold sm:[&_dt]:normal-case sm:[&_dt]:tracking-normal sm:[&_dt]:opacity-100">
+                      <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
                         {episodeContext ? (
                           <>
                             <dt className="font-bold text-stone-600 dark:text-stone-400">Episode</dt>
@@ -453,12 +452,6 @@ export default async function ModerationPage({
                         <dd className="text-stone-700 dark:text-stone-200">
                           {formatApproximateRatLine(submission.approximateRatCount, submission.rodentTypes)}
                         </dd>
-                        {catalogMovie?.runtimeMinutes ? (
-                          <>
-                            <dt className="font-bold text-stone-600 dark:text-stone-400">Duration</dt>
-                            <dd className="text-stone-700 dark:text-stone-200">{formatRuntimeMinutes(catalogMovie.runtimeMinutes)}</dd>
-                          </>
-                        ) : null}
                         {submission.imdbId ? (
                           <>
                             <dt className="font-bold text-stone-600 dark:text-stone-400">IMDb</dt>
@@ -551,12 +544,6 @@ export default async function ModerationPage({
                           </p>
                         </div>
                       ) : null}
-                      <div className="mt-3 border-t border-stone-950/8 pt-3 dark:border-white/8">
-                        <p className="mb-1.5 text-sm font-bold text-stone-600 dark:text-stone-400">Title</p>
-                        <p className="mb-3 text-sm text-stone-700 dark:text-stone-200">{sightingTitle}</p>
-                        <p className="mb-1.5 text-sm font-bold text-stone-600 dark:text-stone-400">Description</p>
-                        <SightingMarkdown markdown={submission.description} />
-                      </div>
                     </div>
 
                     {attachmentSlides.length > 0 ? (

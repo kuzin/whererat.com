@@ -48,7 +48,7 @@ export function SiteFooter({ session }: { session?: ModeratorSession }) {
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 pb-8">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-stone-600 dark:text-stone-400">
             <p>
-              © 2026{" "}
+              © {new Date().getFullYear()}{" "}
               <a
                 href="https://kuzn.me"
                 target="_blank"
@@ -57,7 +57,15 @@ export function SiteFooter({ session }: { session?: ModeratorSession }) {
               >
                 kuz
               </a>
-              {" "}· For Kaitlyn. ❤️
+              {" "}· For Kaitlyn.{" "}
+              <span className="group/heart relative inline-block">
+                ❤️
+                <RatMark
+                  pose="stand"
+                  size={22}
+                  className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 translate-y-2 opacity-0 transition-[opacity,translate] duration-200 group-hover/heart:translate-y-0 group-hover/heart:opacity-100"
+                />
+              </span>
             </p>
             {session ? (
               <form action={logoutModerator}>

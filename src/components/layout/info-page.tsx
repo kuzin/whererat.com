@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { RatMark, type RatPose } from "@/components/ui/rat-mark";
 import { PageHeader } from "@/components/layout/page-header";
 
 export type InfoPageSection = { id: string; title: string; body: ReactNode };
@@ -12,12 +13,15 @@ export function InfoPageShell({
   description,
   lead,
   sections,
+  rat,
 }: {
   title: string;
   description: string;
   /** Shown above the sections, for the one thing most people came for. */
   lead?: ReactNode;
   sections: InfoPageSection[];
+  /** The rat waiting at the end for anyone who reads that far. */
+  rat: RatPose;
 }) {
   return (
     <main className="wr-page-shell pt-10 pb-24">
@@ -55,6 +59,9 @@ export function InfoPageShell({
                 </div>
               </section>
             ))}
+          </div>
+          <div className="mt-10 flex justify-end border-b border-[var(--wr-divider)] pr-4">
+            <RatMark pose={rat} size={34} facing="left" className="-mb-0.5" />
           </div>
         </div>
       </div>

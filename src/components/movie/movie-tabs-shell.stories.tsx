@@ -42,7 +42,6 @@ const sidebar = (
 export const Default: Story = {
   args: {
     tabs,
-    palette: false,
     sidebarContent: sidebar,
     children: [
       <div key="sightings" className="space-y-3 py-4">

@@ -330,7 +330,7 @@ export function ComposeNewsletterModal({
                         <p className="mt-0.5 text-xs text-stone-600 dark:text-stone-400">
                           {item.type} · {formattedDate(item.publishedAt)}
                           {item.alreadySent && (
-                            <span className="ml-2 inline-flex rounded-lg border border-amber-700/35 bg-amber-100 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-amber-950 dark:border-amber-400/25 dark:bg-amber-950/35 dark:text-amber-200">
+                            <span className="ml-2 inline-flex rounded-lg border border-amber-700/35 bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-950 dark:border-amber-400/25 dark:bg-amber-950/35 dark:text-amber-200">
                               Sent
                             </span>
                           )}

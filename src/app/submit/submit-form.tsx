@@ -12,7 +12,7 @@ import {
 } from "@/components/forms/sighting-fields";
 import { MovieSearchField } from "@/components/forms/movie-search-field";
 import { ImageUploadGallery } from "@/components/forms/image-upload-gallery";
-import { WarningIcon } from "@/components/ui/icons";
+import { ErrorNotice, FieldError } from "@/components/ui/notice";
 
 // Main SubmitForm component (restored full implementation)
 type PreselectedMovie = {
@@ -28,6 +28,18 @@ type PreselectedMovie = {
   totalSeasons?: number;
   totalEpisodes?: number;
 };
+
+/** Fields that can be wrong, in the order they appear on the page. */
+const FIELD_ORDER = [
+  "movieSelection",
+  "seasonNumber",
+  "episodeNumber",
+  "sightingTitle",
+  "timestamp",
+  "description",
+  "submitterName",
+  "submitterEmail",
+];
 
 type SubmitFormProps = {
   canAutoApprove: boolean;
@@ -59,17 +71,15 @@ export function SubmitForm({
 
   const errorFor = (name: string) => fieldErrors[name];
 
-  // Errors in priority order for the summary
-  const orderedErrors = [
-    "movieSelection",
-    "sightingTitle",
-    "timestamp",
-    "description",
-    "seasonNumber",
-    "episodeNumber",
-    "submitterName",
-    "submitterEmail",
-  ].filter((f) => fieldErrors[f]).map((f) => ({
+  const clearError = (name: string) =>
+    setFieldErrors((current) => {
+      if (!current[name]) return current;
+      const next = { ...current };
+      delete next[name];
+      return next;
+    });
+
+  const orderedErrors = FIELD_ORDER.filter((f) => fieldErrors[f]).map((f) => ({
     field: f,
     message: fieldErrors[f]!,
   }));
@@ -95,46 +105,37 @@ export function SubmitForm({
     };
 
     if (!movieTitle) {
-      setErr("movieSelection", "Select a movie from search.");
+      setErr("movieSelection", "Search for the movie or show, then pick it from the list.");
     } else if (!imdbFromForm) {
-      setErr("movieSelection", "Pick a result from the search so we have a real IMDb ID.");
+      setErr("movieSelection", "Pick the movie or show from the search results.");
     }
-    if (!sightingTitle) setErr("sightingTitle", "Sighting title is required.");
+    if (!sightingTitle) setErr("sightingTitle", "Give this moment a name.");
     if (!timestamp) {
-      setErr("timestamp", "Approximate point in movie is required.");
+      setErr("timestamp", "Set roughly when it happens.");
     } else {
       const percent = Number.parseInt(timestamp.replace("%", ""), 10);
       if (!Number.isFinite(percent) || percent < 0 || percent > 100) {
         setErr("timestamp", "Use a percentage from 0 to 100.");
       }
     }
-    if (!description) setErr("description", "Description is required.");
-    if (!submitterName) setErr("submitterName", "Your name is required.");
+    if (!description) setErr("description", "Describe what you saw.");
+    if (!submitterName) setErr("submitterName", "Add your name so we can credit you.");
     if (imdbKind === "series") {
       const season = Number.parseInt(seasonNumber, 10);
       const episode = Number.parseInt(episodeNumber, 10);
       if (!Number.isFinite(season) || season < 1)
-        setErr("seasonNumber", "Season number is required for shows.");
+        setErr("seasonNumber", "Choose the season.");
       if (!Number.isFinite(episode) || episode < 1)
-        setErr("episodeNumber", "Episode number is required for shows.");
+        setErr("episodeNumber", "Choose the episode.");
     }
     if (submitterEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(submitterEmail)) {
-      setErr("submitterEmail", "Enter a valid email address or leave it blank.");
+      setErr("submitterEmail", "That email address doesn’t look right. Fix it or leave it blank.");
     }
 
     if (Object.keys(nextFieldErrors).length > 0) {
       event.preventDefault();
       setFieldErrors(nextFieldErrors);
-      const first = [
-        "movieSelection",
-        "sightingTitle",
-        "timestamp",
-        "description",
-        "seasonNumber",
-        "episodeNumber",
-        "submitterName",
-        "submitterEmail",
-      ].find((f) => nextFieldErrors[f]);
+      const first = FIELD_ORDER.find((f) => nextFieldErrors[f]);
       if (first) requestAnimationFrame(() => focusField(first!));
       return;
     }
@@ -142,8 +143,14 @@ export function SubmitForm({
     setFieldErrors({});
   };
 
+  // An error goes away as soon as its field is edited; submitting checks again.
+  const onInput = (event: FormEvent<HTMLFormElement>) => {
+    const field = event.target as HTMLInputElement;
+    clearError(field.dataset.field ?? field.name);
+  };
+
   return (
-    <form action={submitAction} noValidate onSubmit={onSubmit} className="grid gap-8">
+    <form action={submitAction} noValidate onSubmit={onSubmit} onInput={onInput} className="grid gap-8">
       {/* Hidden fields for logged-in moderators so the submission logic gets their identity */}
       {(canAutoApprove || moderatorName) && loggedInName && (
         <>
@@ -154,31 +161,33 @@ export function SubmitForm({
 
       {/* Error summary — click each item to jump to the field */}
       {orderedErrors.length > 0 ? (
-        <div className="rounded-xl border border-red-800/35 bg-red-50 p-4 text-sm text-red-900 dark:border-red-400/35 dark:bg-red-950/50 dark:text-red-100">
-          <p className="font-bold flex items-center gap-1.5"><WarningIcon size={16} /> Please fix the following:</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
+        <ErrorNotice
+          title={orderedErrors.length === 1 ? "One thing to fix" : `${orderedErrors.length} things to fix`}
+        >
+          <ul className="space-y-1">
             {orderedErrors.map(({ field, message }) => (
               <li key={field}>
                 <button
                   type="button"
                   onClick={() => focusField(field)}
-                  className="text-left underline underline-offset-2 hover:no-underline"
+                  className="cursor-pointer rounded text-left underline underline-offset-2 outline-none hover:no-underline focus-visible:ring-2 focus-visible:ring-red-700 dark:focus-visible:ring-red-300"
                 >
                   {message}
                 </button>
               </li>
             ))}
           </ul>
-        </div>
+        </ErrorNotice>
       ) : null}
 
       {/* -- 01 · Find the film ----------------------------------------------- */}
       <div className="grid gap-6">
-        <SectionHeader title="Find the film" />
+        <SectionHeader title={selectedMovie ? "The film" : "Find the film"} />
         <MovieSearchField
           fieldErrors={fieldErrors}
           onKindChange={setSelectedImdbKind}
           onMovieSelect={setSelectedMovie}
+          onFieldEdited={clearError}
           initialMovie={
             initialMovie
               ? { ...initialMovie, genre: undefined, plot: undefined, source: "Seed" }
@@ -202,13 +211,10 @@ export function SubmitForm({
             required
             placeholder="e.g., Rat darts across the kitchen counter mid-chase"
             aria-invalid={Boolean(errorFor("sightingTitle"))}
+            aria-describedby={errorFor("sightingTitle") ? "error-sightingTitle" : undefined}
             className={`wr-input ${errorFor("sightingTitle") ? inputErrorClass : ""}`}
           />
-          {errorFor("sightingTitle") ? (
-            <span className="text-xs font-semibold text-red-700 dark:text-red-300">
-              {errorFor("sightingTitle")}
-            </span>
-          ) : null}
+          <FieldError id="error-sightingTitle">{errorFor("sightingTitle")}</FieldError>
         </label>
 
         {/* Rodent type */}
@@ -273,13 +279,10 @@ export function SubmitForm({
                 disabled={lockedSubmitterFields}
                 readOnly={lockedSubmitterFields}
                 aria-invalid={Boolean(errorFor("submitterName"))}
+                aria-describedby={errorFor("submitterName") ? "error-submitterName" : undefined}
                 className={`wr-input ${lockedSubmitterFields ? "opacity-80" : ""} ${errorFor("submitterName") ? inputErrorClass : ""}`}
               />
-              {errorFor("submitterName") ? (
-                <span className="text-xs font-semibold text-red-700 dark:text-red-300">
-                  {errorFor("submitterName")}
-                </span>
-              ) : null}
+              <FieldError id="error-submitterName">{errorFor("submitterName")}</FieldError>
             </label>
             <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
               <span className="flex items-baseline">
@@ -300,8 +303,10 @@ export function SubmitForm({
                 disabled={lockedSubmitterFields}
                 readOnly={lockedSubmitterFields}
                 aria-invalid={Boolean(errorFor("submitterEmail"))}
+                aria-describedby={errorFor("submitterEmail") ? "error-submitterEmail" : undefined}
                 className={`wr-input ${lockedSubmitterFields ? "opacity-80" : ""} ${errorFor("submitterEmail") ? inputErrorClass : ""}`}
               />
+              <FieldError id="error-submitterEmail">{errorFor("submitterEmail")}</FieldError>
               <label
                 htmlFor="marketingOptIn"
                 className="mt-2 flex items-center gap-3 text-xs font-medium text-stone-700 dark:text-stone-300 select-none cursor-pointer"
@@ -319,11 +324,6 @@ export function SubmitForm({
                 </span>
                 <span>Turn on to subscribe to our news feed and updates</span>
               </label>
-              {errorFor("submitterEmail") ? (
-                <span className="text-xs font-semibold text-red-700 dark:text-red-300">
-                  {errorFor("submitterEmail")}
-                </span>
-              ) : null}
             </label>
           </div>
         </div>

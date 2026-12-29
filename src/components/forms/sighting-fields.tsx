@@ -13,6 +13,7 @@ import { RodentTypeIcon } from "@/components/ui/rodent-type-icon";
 import { CONTENT_WARNING_OPTIONS, RODENT_TYPE_OPTIONS, MAX_OTHER_RODENT_LABEL_LENGTH, OTHER_RODENT_ID, formatContentWarningLabel, formatPercentAsTimestamp } from "@/lib/whererat";
 import { RatMark } from "@/components/ui/rat-mark";
 import { PencilIcon } from "@/components/ui/icons";
+import { FieldError } from "@/components/ui/notice";
 
 // ─── Swarm signal ────────────────────────────────────────────────────────────
 
@@ -31,25 +32,26 @@ export function SwarmSignal({ count, openmojiCode = "1F400", rodentId, noun = "R
   const isRat = !rodentId || rodentId === "rat";
 
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <>
+      <p className="min-w-40 flex-1 text-sm font-medium leading-snug text-stone-600 dark:text-stone-300">
+        <span className="block text-base font-bold text-stone-900 dark:text-stone-50">{label}</span>
+        {sublabel}
+      </p>
       {isRat ? (
-        <div className="flex shrink-0 items-end gap-1" aria-hidden>
+        <div className="flex shrink-0 items-end gap-1.5" aria-hidden>
           {Array.from({ length: 6 }).map((_, i) => (
             <span
               key={i}
               className={`transition-opacity duration-200 ${i < fill ? "opacity-100" : "opacity-20 [--wr-brand-mark:currentColor]"}`}
             >
-              <RatMark pose={i % 2 ? "stand" : "sit"} size={16} facing={i % 4 > 1 ? "left" : "right"} />
+              <RatMark pose={i % 2 ? "stand" : "sit"} size={24} facing={i % 4 > 1 ? "left" : "right"} />
             </span>
           ))}
         </div>
       ) : (
-        <RodentTypeIcon openmojiCode={openmojiCode} label="" rodentId={rodentId} size={28} />
+        <RodentTypeIcon openmojiCode={openmojiCode} label="" rodentId={rodentId} size={40} />
       )}
-      <p className="min-w-0 text-sm font-medium leading-snug text-stone-600 dark:text-stone-300">
-        <span className="font-bold text-stone-900 dark:text-stone-50">{label}.</span> {sublabel}
-      </p>
-    </div>
+    </>
   );
 }
 
@@ -117,14 +119,16 @@ export function SightingTimestampField({
           />
         </div>
       </div>
-      {errorMessage ? (
-        <span className="text-xs font-semibold text-red-700 dark:text-red-300">{errorMessage}</span>
-      ) : null}
+      <FieldError>{errorMessage}</FieldError>
     </div>
   );
 }
 
 // ─── Rat count stepper ───────────────────────────────────────────────────────
+
+/** The database's own limit, so nobody types a number that is silently cut down later. */
+const MAX_RAT_COUNT = 9999;
+const clampRatCount = (value: number) => Math.min(MAX_RAT_COUNT, Math.max(1, value));
 
 export function SightingRatCountField({
   defaultValue = 1,
@@ -141,7 +145,9 @@ export function SightingRatCountField({
   noun?: string;
   required?: boolean;
 }) {
-  const [count, setCount] = useState(Math.max(1, defaultValue));
+  // Kept as typed, so the box can be cleared on the way to a new number.
+  const [draft, setDraft] = useState(() => String(clampRatCount(defaultValue)));
+  const count = clampRatCount(Number.parseInt(draft, 10) || 1);
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -149,11 +155,11 @@ export function SightingRatCountField({
         {label ?? "Rats on screen"}
         {required ? <span aria-hidden className="ml-1 text-red-600 dark:text-red-400">*</span> : null}
       </p>
-      <div className="flex min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-        <div className="flex shrink-0 items-center self-start rounded-xl border border-stone-900/12 bg-white dark:border-white/12 dark:bg-stone-900">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-xl bg-[var(--wr-inset-bg)] p-4">
+        <div className="flex shrink-0 items-center rounded-xl border border-[var(--wr-input-border)] bg-[var(--wr-input-bg)] focus-within:border-[var(--wr-input-border-focus)] focus-within:shadow-[0_0_0_3px_var(--wr-shadow-input-focus)]">
           <button
             type="button"
-            onClick={() => setCount((c) => Math.max(1, c - 1))}
+            onClick={() => setDraft(String(clampRatCount(count - 1)))}
             aria-label="Decrease rat count"
             className="flex h-10 w-10 items-center justify-center rounded-l-[10px] text-xl font-bold text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
           >
@@ -163,14 +169,21 @@ export function SightingRatCountField({
             name="approximateRatCount"
             type="number"
             min={1}
-            max={999}
-            value={count}
-            onChange={(e) => setCount(Math.max(1, Number.parseInt(e.currentTarget.value, 10) || 1))}
-            className="w-12 border-x-2 border-stone-900/12 bg-transparent py-2 text-center text-base font-bold tabular-nums text-stone-900 outline-none dark:border-white/12 dark:text-stone-50 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            max={MAX_RAT_COUNT}
+            inputMode="numeric"
+            aria-label={label ?? "Rats on screen"}
+            value={draft}
+            onChange={(e) => {
+              const typed = Number.parseInt(e.currentTarget.value, 10);
+              setDraft(Number.isFinite(typed) ? String(clampRatCount(typed)) : "");
+            }}
+            onBlur={() => setDraft(String(count))}
+            style={{ width: `calc(${draft.length || 1}ch + 2rem)` }}
+            className="min-w-12 border-x border-[var(--wr-input-border)] bg-transparent py-2 text-center text-base font-bold tabular-nums text-stone-900 outline-none transition-[width] dark:text-stone-50 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
           <button
             type="button"
-            onClick={() => setCount((c) => Math.min(999, c + 1))}
+            onClick={() => setDraft(String(clampRatCount(count + 1)))}
             aria-label="Increase rat count"
             className="flex h-10 w-10 items-center justify-center rounded-r-[10px] text-xl font-bold text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
           >
@@ -273,6 +286,7 @@ export function SightingDescriptionField({
             onChange={(e) => setDraft(e.currentTarget.value)}
             placeholder="Describe exactly where the rat appears and what it is doing."
             aria-invalid={Boolean(errorMessage)}
+            aria-describedby={errorMessage ? `${labelId}-error` : undefined}
             aria-labelledby={labelId}
             className="h-auto w-full resize-y bg-transparent px-4 py-3 font-mono text-sm leading-relaxed text-[var(--wr-input-text)] outline-none placeholder:text-stone-400 dark:placeholder:text-stone-600"
             style={{ minHeight: `${minRows * 1.6}rem` }}
@@ -293,16 +307,14 @@ export function SightingDescriptionField({
               <SightingMarkdown markdown={draft} />
             ) : (
               <p className="text-sm italic text-stone-600 dark:text-stone-400">
-                Start typing in the Write tab — formatted output appears here.
+                Nothing to preview yet. Write something first.
               </p>
             )}
           </div>
         )}
       </div>
 
-      {errorMessage ? (
-        <span className="text-xs font-semibold text-red-700 dark:text-red-300">{errorMessage}</span>
-      ) : null}
+      <FieldError id={`${labelId}-error`}>{errorMessage}</FieldError>
     </div>
   );
 }
@@ -398,7 +410,7 @@ export function SightingContentWarningsField({
 
   const picker = enabled ? (
     <div className="border-t border-stone-900/8 px-4 pb-4 pt-3 dark:border-white/8">
-      <p className="mb-3 text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400">
+      <p className="mb-3 text-xs font-bold text-stone-600 dark:text-stone-400">
         Select all that apply
       </p>
       <div className="flex flex-wrap gap-2">

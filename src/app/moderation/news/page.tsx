@@ -22,7 +22,7 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata: Metadata = {
-    title: "Manage News",
+    title: "Manage news",
     robots: { index: false, follow: false },
 };
 
@@ -256,7 +256,7 @@ export default async function ManageNewsPage({
         <main className="wr-page-shell pt-10 pb-20">
             <PageHeader
                 back={{ href: "/moderation", label: "Moderation" }}
-                title="Manage News"
+                title="Manage news"
                 actions={[
                     {
                         kind: "link",
@@ -275,7 +275,7 @@ export default async function ManageNewsPage({
                 ]}
                 primaryAction={{
                     href: "/moderation/news?create=1",
-                    label: "New Post",
+                    label: "New post",
                     icon: PlusIcon,
                 }}
             />

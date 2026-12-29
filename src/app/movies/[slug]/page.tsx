@@ -1,8 +1,10 @@
-import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getMoviePageVisuals } from "@/lib/movie-page-visuals";
+import { RatMark } from "@/components/ui/rat-mark";
+import { bannerShade } from "@/lib/banner-shade";
 import { getMergedSightingsForMovie } from "@/lib/moderation-store";
 import { MODERATOR_SESSION_COOKIE, parseModeratorSession } from "@/lib/auth";
 import { applyMovieOverride, getDeletedMovieIds, getMovieOverride } from "@/lib/movie-edit-store";
@@ -11,7 +13,7 @@ import { MovieTabsShell } from "@/components/movie/movie-tabs-shell";
 import { MovieRatviewsTab } from "@/components/movie/movie-ratviews-tab";
 import { MovieRatlatedTab } from "@/components/movie/movie-ratlated-tab";
 import { MovieRatMediaTab } from "@/components/movie/movie-rat-media-tab";
-import { tabCardClass, tabHeaderBorderClass } from "@/lib/movie-tab-classes";
+import { tabCardClass } from "@/lib/movie-tab-classes";
 import { MovieSightingsPagingBar, MovieSightingsSortControl } from "@/components/movie/movie-sightings-toolbar";
 import { ConfirmSubmitButton } from "@/components/forms/confirm-submit-button";
 import { AccentColorField } from "@/components/forms/accent-color-field";
@@ -68,39 +70,6 @@ export async function generateMetadata({
     openGraph: { type: "website", siteName: "WhereRat", locale: "en_US", url: path, title, description },
     twitter: { card: "summary_large_image", title, description },
   };
-}
-
-function parseHexColor(hex: string): [number, number, number] | null {
-  const normalized = hex.trim().replace(/^#/, "");
-  if (!/^[0-9a-fA-F]{6}$/.test(normalized)) return null;
-  const r = Number.parseInt(normalized.slice(0, 2), 16);
-  const g = Number.parseInt(normalized.slice(2, 4), 16);
-  const b = Number.parseInt(normalized.slice(4, 6), 16);
-  return [r, g, b];
-}
-
-function sRgbToLinear(channel: number): number {
-  const c = channel / 255;
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-}
-
-function relativeLuminance([r, g, b]: [number, number, number]): number {
-  return 0.2126 * sRgbToLinear(r) + 0.7152 * sRgbToLinear(g) + 0.0722 * sRgbToLinear(b);
-}
-
-function pickReadableInk(accentHex: string): string {
-  const accent = parseHexColor(accentHex);
-  if (!accent) return "#fff";
-  // Mid-tone and darker accents stay with white ink — that includes the default
-  // orange and most movie palettes. The threshold of 0.45 keeps borderline colors
-  // (e.g. red, teal) on white; only genuinely light hues (mint, pale yellow, sky)
-  // trip into the dark-ink branch.
-  const luminance = relativeLuminance(accent);
-  if (luminance < 0.45) return "#fff";
-  // Light accent → a darkened version of the same hue (not pure black), so the
-  // text keeps the brand association.
-  const [r, g, b] = accent.map((c) => Math.round(c * 0.25)) as [number, number, number];
-  return `rgb(${r} ${g} ${b})`;
 }
 
 function trimMeta(value: string | undefined): string {
@@ -234,7 +203,7 @@ function buildMovieHeader(opts: {
 
   const primaryAction = {
     href: `/submit?for=${encodeURIComponent(movie.externalIds.imdb)}&title=${encodeURIComponent(movie.title)}&year=${encodeURIComponent(String(movie.releaseYear))}&poster=${encodeURIComponent(movie.posterUrl)}`,
-    label: "Submit a Sighting",
+    label: "Submit a sighting",
     icon: PlusIcon,
   };
 
@@ -283,7 +252,7 @@ function ImdbCreditsInline({ line }: { line: string }) {
             href={getImdbNameSearchUrl(segment)}
             target="_blank"
             rel="noreferrer"
-            className="font-medium text-stone-900 underline decoration-[color-mix(in_srgb,var(--movie-accent,#ea580c)_40%,rgb(120_113_108/0.8))] decoration-1 underline-offset-[3px] transition hover:text-stone-950 hover:decoration-[color-mix(in_srgb,var(--movie-accent,#ea580c)_78%,#000)] dark:text-stone-100 dark:decoration-[color-mix(in_srgb,var(--movie-accent,#ea580c)_52%,rgb(245_240_232/0.65))] dark:hover:text-stone-50 dark:hover:decoration-[color-mix(in_srgb,var(--movie-accent,#ea580c)_72%,rgb(245_240_232))]"
+            className="underline decoration-stone-400 underline-offset-[3px] hover:decoration-current dark:decoration-stone-500"
           >
             {segment}
           </a>
@@ -408,34 +377,10 @@ export async function MoviePage({
     ? movieSightings.find((item) => item.id === editSightingId)
     : undefined;
   const visuals = await getMoviePageVisuals(movie);
-  const palette = visuals.palette;
+  const shade = bannerShade(visuals.palette?.accent);
   const heroMetaLine = movieHeroMetaLine(movie, isSeriesTitle);
-  const manualPaletteDark = movie.metadata.pagePaletteDark;
-  const darkPalette = manualPaletteDark ?? visuals.paletteDark;
 
-  const rootStyle: CSSProperties | undefined = palette
-    ? ({
-      "--movie-wash": palette.wash,
-      "--movie-column-wash": palette.columnWash,
-      "--movie-accent": palette.accent,
-      "--movie-accent-ink": pickReadableInk(palette.accent),
-      "--movie-hero-bloom": palette.heroBloom,
-      "--movie-wash-dark": darkPalette?.wash ?? palette.wash,
-      "--movie-column-wash-dark": darkPalette?.columnWash ?? palette.columnWash,
-      "--movie-accent-dark": darkPalette?.accent ?? palette.accent,
-      "--movie-accent-ink-dark": pickReadableInk(darkPalette?.accent ?? palette.accent),
-      "--movie-hero-bloom-dark":
-        darkPalette?.heroBloom ?? palette.heroBloom,
-    } as CSSProperties)
-    : undefined;
-
-  // Sidebar label classes — mix accent colour in on palette pages for better readability
-  const sidebarSectionTitleClass = palette
-    ? "text-xs font-bold uppercase tracking-wider text-[color-mix(in_srgb,var(--movie-accent)_55%,rgb(120_113_108))] dark:text-[color-mix(in_srgb,var(--movie-accent)_45%,rgb(168_162_158))]"
-    : "text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400";
-  const sidebarDtClass = palette
-    ? "text-xs font-medium text-[color-mix(in_srgb,var(--movie-accent)_40%,rgb(120_113_108))] dark:text-[color-mix(in_srgb,var(--movie-accent)_35%,rgb(161_155_150))]"
-    : "text-xs font-medium text-stone-600 dark:text-stone-400";
+  const sidebarDtClass = "text-stone-600 dark:text-stone-400";
 
   const director = trimMeta(movie.metadata.director);
   const originalLanguage = trimMeta(movie.metadata.originalLanguage);
@@ -454,6 +399,11 @@ export async function MoviePage({
   const imdbVideos = movie.metadata.imdbVideos ?? [];
   const imdbImages = movie.metadata.imdbImages ?? [];
   const youtubeTrailerKey = typeof movie.metadata.youtubeTrailerKey === "string" ? movie.metadata.youtubeTrailerKey : undefined;
+  // A poster can't fill a wide header, so those titles get a plain one in the poster's color.
+  const bannerIsPoster =
+    !visuals.bannerIsWidescreen ||
+    visuals.bannerUrl === movie.posterUrl ||
+    visuals.bannerUrl.startsWith("https://m.media-amazon.com/");
   const imdbRating = trimMeta(movie.metadata.imdbRating);
   const imdbVotes = trimMeta(movie.metadata.imdbVotes);
   const metascore = trimMeta(movie.metadata.metascore);
@@ -473,19 +423,8 @@ export async function MoviePage({
 
   return (
     <>
-      {/* Poster colors tint this page's content only; the masthead, footer and buttons stay in brand colors. */}
-      {palette && (
-        <style dangerouslySetInnerHTML={{
-          __html: [
-            `.wr-movie-tint { --wr-surface-cream: color-mix(in srgb, ${palette.accent} 22%, #fff8ed); --wr-surface-cream-soft: color-mix(in srgb, ${palette.accent} 16%, #fffdf8); --wr-surface-cream-muted: color-mix(in srgb, ${palette.accent} 18%, #faf7f2); --wr-btn-ghost-bg: color-mix(in srgb, ${palette.accent} 8%, rgb(255 255 255 / 0.94)); --wr-btn-ghost-border: color-mix(in srgb, ${palette.accent} 25%, transparent); --wr-btn-ghost-hover: color-mix(in srgb, ${palette.accent} 13%, rgb(245 245 244)); --wr-btn-ghost-active: color-mix(in srgb, ${palette.accent} 17%, rgb(231 229 228)); --wr-input-bg: color-mix(in srgb, ${palette.accent} 6%, rgb(255 253 249)); --wr-input-border: color-mix(in srgb, ${palette.accent} 30%, transparent); --wr-input-border-focus: ${palette.accent}; --wr-shadow-input-focus: color-mix(in srgb, ${palette.accent} 40%, transparent); }`,
-            `.dark .wr-movie-tint { --wr-btn-ghost-bg: color-mix(in srgb, ${palette.accent} 14%, rgb(68 64 60 / 0.88)); --wr-btn-ghost-border: color-mix(in srgb, ${palette.accent} 25%, transparent); --wr-btn-ghost-hover: color-mix(in srgb, ${palette.accent} 20%, rgb(53 46 41)); --wr-btn-ghost-active: color-mix(in srgb, ${palette.accent} 24%, rgb(63 54 46)); --wr-input-bg: color-mix(in srgb, ${palette.accent} 14%, rgb(22 16 10)); --wr-input-border: color-mix(in srgb, ${palette.accent} 30%, transparent); --wr-input-border-focus: color-mix(in srgb, ${palette.accent} 82%, white); --wr-shadow-input-focus: color-mix(in srgb, ${palette.accent} 35%, transparent); }`,
-            `#main-content { background: color-mix(in srgb, ${palette.accent} 24%, var(--background)); }`,
-          ].join(' ')
-        }} />
-      )}
       <main
-        style={rootStyle}
-        className={`wr-page-shell py-10 ${palette ? "wr-movie-tint" : ""}`}
+        className="wr-page-shell pt-10 pb-20"
       >
         {(() => {
           const { actions: headerActions, primaryAction: headerPrimary } = buildMovieHeader({
@@ -502,205 +441,145 @@ export async function MoviePage({
               back={{ href: "/#catalog", label: "Catalog" }}
               actions={headerActions}
               primaryAction={headerPrimary}
-              themed={Boolean(palette)}
               className="mb-0"
             />
           );
         })()}
 
         <section
-          className={`wr-card mt-6 overflow-hidden ${palette ? "movie-page-palette-bg" : ""}`}
+          className="wr-card mt-6 overflow-hidden"
         >
-          <div className="relative min-h-[min(22rem,70vw)] overflow-hidden bg-stone-900 border-b border-[var(--wr-card-border)] sm:min-h-80">
-            <MoviePoster
-              decorative
-              src={visuals.bannerUrl}
-              alt={
-                visuals.bannerIsWidescreen
-                  ? `${movie.title} theatrical backdrop (TMDB)`
-                  : `${movie.title} poster artwork (wide header crop)`
-              }
-              width={1280}
-              height={720}
-              className="absolute inset-0 h-full w-full object-cover object-[center_28%]"
-              priority
-              sizes="100vw"
-            />
-            {palette ? (
-              <div
-                aria-hidden
-                className="absolute inset-0"
-                style={{
-                  backgroundImage: `
-                  radial-gradient(ellipse 100% 90% at 15% -5%, color-mix(in srgb, var(--movie-hero-bloom) 38%, transparent) 0%, transparent 55%),
-                  linear-gradient(to top, rgb(12 10 9 / 0.9) 0%, rgb(12 10 9 / 0.58) 40%, rgb(12 10 9 / 0.15) 100%)`,
-                }}
+          <div
+            className="relative overflow-hidden bg-stone-900"
+            style={{ backgroundImage: `linear-gradient(100deg, ${shade.from}, ${shade.to})` }}
+          >
+            {bannerIsPoster ? (
+              <RatMark
+                pose="stand"
+                size={260}
+                className="absolute -bottom-6 right-[6%] opacity-10 [--wr-brand-mark:white] max-sm:hidden"
               />
             ) : (
-              <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/75 to-stone-950/25" />
+              <>
+                <MoviePoster
+                  decorative
+                  src={visuals.bannerUrl}
+                  alt={`${movie.title} theatrical backdrop (TMDB)`}
+                  width={1280}
+                  height={720}
+                  className="absolute inset-0 h-full w-full object-cover object-[center_28%]"
+                  priority
+                  sizes="100vw"
+                />
+                {/* Dark at the left and bottom, where the text sits, so it reads on pale artwork too. */}
+                <div
+                  aria-hidden
+                  className="absolute inset-0 bg-[linear-gradient(to_top,rgb(12_10_9/0.85),rgb(12_10_9/0.3)_70%,rgb(12_10_9/0.2)),linear-gradient(to_right,rgb(12_10_9/0.6),transparent_75%)]"
+                />
+              </>
             )}
-            <div className="relative flex min-h-[min(22rem,70vw)] flex-col justify-end p-6 pb-6 sm:min-h-80 sm:pb-24 lg:p-10 lg:pb-24">
-              <div className="flex max-w-3xl flex-col gap-6">
-                <div className="flex flex-col gap-2 sm:gap-3">
+            <div className={`relative flex flex-col justify-end p-4 pb-18 ${bannerIsPoster ? "min-h-56 pt-10 sm:min-h-64" : "min-h-72 sm:min-h-80"} sm:p-6 sm:pb-20 lg:p-10 lg:pb-22`}>
+              <div className="flex max-w-3xl flex-col gap-5">
+                <div className="flex flex-col gap-2">
                   <h1
-                    className={`wr-title-page max-w-3xl lg:text-5xl ${palette
-                      ? "text-[color-mix(in_srgb,var(--movie-accent,#ea580c)_5%,rgb(255_253_249))]"
-                      : "text-amber-50"
-                      }`}
+                    className="wr-title-page max-w-3xl text-white lg:text-5xl"
                   >
                     {movie.title}
                   </h1>
-                  {heroMetaLine ? (
-                    <p
-                      className={`text-sm font-semibold ${palette
-                        ? "text-[color-mix(in_srgb,var(--movie-accent,#ea580c)_35%,rgb(254_246_229_/_0.92))]"
-                        : "text-amber-200/90"
-                        }`}
-                    >
-                      {heroMetaLine}
+                  {heroMetaLine || imdbRating ? (
+                    <p className="text-sm font-semibold text-stone-200 sm:text-base">
+                      {/* Break between facts, never inside one ("TV-MA"). */}
+                      {heroMetaLine?.split(" · ").map((fact, i) => (
+                        <Fragment key={fact}>
+                          {i > 0 ? " · " : null}
+                          <span className="whitespace-nowrap">{fact}</span>
+                        </Fragment>
+                      ))}
+                      {imdbRating ? (
+                        <span className="whitespace-nowrap">
+                          {heroMetaLine ? " · " : null}
+                          <span aria-hidden>★</span>
+                          <span className="sr-only">IMDb rating</span> {imdbRating}
+                        </span>
+                      ) : null}
                     </p>
                   ) : null}
                 </div>
                 {trimMeta(movie.metadata.tagline) ? (
                   <p
-                    className={`max-w-2xl text-base font-medium italic leading-relaxed sm:text-lg ${palette
-                      ? "text-[color-mix(in_srgb,var(--movie-accent,#ea580c)_18%,rgb(255_251_246_/_0.96))]"
-                      : "text-amber-100/95"
-                      }`}
+                    className="max-w-2xl text-base font-medium italic leading-relaxed text-stone-100"
                   >
                     &quot;{movie.metadata.tagline.trim()}&quot;
                   </p>
                 ) : null}
-                {(movieSightings.length > 0 || imdbRating) ? (() => {
-                  const chipWrap = `rounded-xl border px-3 py-2 backdrop-blur-md sm:px-4 sm:py-2.5 ${palette
-                    ? "border-[color-mix(in_srgb,var(--movie-accent)_28%,transparent)] bg-[rgb(0_0_0/0.48)]"
-                    : "border-white/22 bg-black/42"
-                    }`;
-                  const chipDt = palette
-                    ? "text-[0.6875rem] font-bold uppercase tracking-wide sm:text-xs sm:tracking-wider text-[color-mix(in_srgb,var(--movie-accent,#ea580c)_38%,rgb(254_244_229_/_0.85))]"
-                    : "text-[0.6875rem] font-bold uppercase tracking-wide text-amber-200/78 sm:text-xs sm:tracking-wider";
-                  const chipDd = `wr-title-section mt-1 tabular-nums !leading-none ${palette
-                    ? "text-[color-mix(in_srgb,var(--movie-accent,#ea580c)_6%,rgb(255_252_246))]"
-                    : "text-amber-50"
-                    }`;
-                  return (
-                    <dl className="flex flex-wrap gap-2 sm:gap-3">
-                      {movieSightings.length > 0 ? (
-                        <div className={chipWrap}>
-                          <dt className={chipDt}>Sightings</dt>
-                          <dd className={chipDd}>{movieSightings.length}</dd>
-                        </div>
-                      ) : null}
-                      {approxRatsInMovie > 0 ? (
-                        <div className={chipWrap}>
-                          <dt className={chipDt}>Total {rodentNounPlural}</dt>
-                          <dd className={chipDd}>{approxRatsInMovie}</dd>
-                        </div>
-                      ) : null}
-                      {imdbRating ? (
-                        <div className={chipWrap}>
-                          <dt className={chipDt}>IMDb</dt>
-                          <dd className={`${chipDd} flex items-baseline gap-1.5`}>
-                            <span className="text-amber-300">★</span>
-                            {imdbRating}
-                          </dd>
-                        </div>
-                      ) : null}
-                    </dl>
-                  );
-                })() : null}
+                {movieSightings.length > 0 ? (
+                  <p className="flex items-center gap-2.5 text-base font-bold text-white sm:text-lg">
+                    <RatMark size={22} className="[--wr-brand-mark:currentColor]" />
+                    <span>
+                      {movieSightings.length} {movieSightings.length === 1 ? "sighting" : "sightings"}
+                      {approxRatsInMovie > 0
+                        ? `, ${approxRatsInMovie.toLocaleString("en-US")} ${(approxRatsInMovie === 1 ? rodentNoun : rodentNounPlural).toLowerCase()}`
+                        : null}
+                    </span>
+                  </p>
+                ) : null}
               </div>
             </div>
           </div>
 
           <MovieTabsShell
-            palette={Boolean(palette)}
             tabs={[
-              { id: "sightings", label: `Featured ${rodentNounPlural}` },
-              ...(ratFacts.length > 0 ? [{ id: "rat-facts", label: `${rodentNoun} Facts` }] : []),
+              { id: "sightings", label: "Sightings" },
+              ...(ratFacts.length > 0 ? [{ id: "rat-facts", label: `${rodentNoun} facts` }] : []),
               { id: "rat-views", label: "Reviews" },
               { id: "rat-media", label: "Media" },
               { id: "ratlated", label: "Related" },
             ]}
             sidebarContent={
               <>
-                <MoviePoster
-                  title={movie.title}
-                  src={movie.posterUrl}
-                  alt={movie.posterAlt}
-                  width={480}
-                  height={720}
-                  className="aspect-[2/3] w-full max-w-[18rem] self-center shrink-0 rounded-xl border border-[var(--wr-card-border)] object-cover shadow-card lg:max-w-full"
-                />
-                <section className="space-y-2.5">
-                  <h2 className={sidebarSectionTitleClass}>Synopsis</h2>
-                  <p className="text-sm leading-[1.65] text-stone-800 dark:text-stone-200">
-                    {movie.summary}
-                  </p>
-                </section>
-                <section className="space-y-3">
-                  <h2 className={sidebarSectionTitleClass}>Genres</h2>
-                  <ul className="flex flex-wrap gap-2">
-                    {movie.genres.map((genre) => (
-                      <li key={genre}>
-                        <span
-                          className={`inline-flex rounded-lg border px-2.5 py-1.5 text-xs font-semibold leading-none ${palette
-                            ? "border-[color-mix(in_srgb,var(--movie-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--movie-column-wash)_88%,white)] text-stone-900 dark:bg-[color-mix(in_srgb,var(--movie-accent)_16%,rgb(26_20_14))] dark:text-[color-mix(in_srgb,var(--movie-accent)_30%,rgb(245_240_232))]"
-                            : "border-stone-400/65 bg-white text-stone-900 dark:border-amber-500/40 dark:bg-stone-800 dark:text-amber-100"
-                            }`}
-                        >
-                          {genre}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                <section className="flow-root">
+                  <MoviePoster
+                    title={movie.title}
+                    src={movie.posterUrl}
+                    alt={movie.posterAlt}
+                    width={480}
+                    height={720}
+                    className="float-left mb-2 mr-4 aspect-[2/3] w-26 rounded-xl object-cover shadow-card sm:mr-6 sm:w-36 lg:float-none lg:mb-6 lg:mr-0 lg:w-full"
+                  />
+                  <div>
+                    <h2 className="wr-title-card text-stone-950 dark:text-stone-50">The plot</h2>
+                    <p className="mt-2 text-sm leading-relaxed text-stone-800 dark:text-stone-200">
+                      {movie.summary}
+                    </p>
+                    {movie.genres.length > 0 ? (
+                      <p className="mt-3 text-sm font-semibold text-stone-600 dark:text-stone-400">
+                        {movie.genres.join(", ")}
+                      </p>
+                    ) : null}
+                  </div>
                 </section>
                 {hasDetailsSection ? (
-                  <section
-                    className={`space-y-5 border-t pt-8 ${palette
-                      ? "border-[color-mix(in_srgb,var(--movie-accent)_25%,transparent)]"
-                      : "border-stone-900/18 dark:border-white/14"
-                      }`}
-                  >
-                    <h2 className={sidebarSectionTitleClass}>Details</h2>
-                    <dl className="space-y-5 text-sm text-stone-800 dark:text-stone-100">
-                      {runtimeLabel ? (
+                  <section className="border-t border-[var(--wr-divider)] pt-6">
+                    <h2 className="wr-title-card text-stone-950 dark:text-stone-50">Details</h2>
+                    <dl className="mt-3 text-sm leading-relaxed text-stone-900 dark:text-stone-100 [&>div]:grid [&>div]:grid-cols-[5.5rem_minmax(0,1fr)] [&>div]:gap-3 [&>div]:py-1.5">
+                      {/* A movie's runtime and rating are already in the header. */}
+                      {isSeriesTitle && runtimeLabel ? (
                         <div>
-                          <dt className={sidebarDtClass}>Runtime</dt>
-                          <dd className="mt-1 font-semibold">{runtimeLabel}</dd>
-                        </div>
-                      ) : null}
-                      {certificate ? (
-                        <div>
-                          <dt className={sidebarDtClass}>Certificate</dt>
-                          <dd className="mt-1 font-semibold">{certificate}</dd>
+                          <dt className={sidebarDtClass}>Episode</dt>
+                          <dd>{runtimeLabel}</dd>
                         </div>
                       ) : null}
                       {imdbRating ? (
                         <div>
-                          <dt className={sidebarDtClass}>IMDb score</dt>
-                          <dd className="mt-1">
+                          <dt className={sidebarDtClass}>IMDb</dt>
+                          <dd>
                             <a
                               href={imdbTitleUrlResolved}
                               target="_blank"
                               rel="noreferrer"
-                              className={`group font-semibold text-stone-900 underline decoration-stone-400 decoration-1 underline-offset-2 ${palette
-                                ? "hover:decoration-[color-mix(in_srgb,var(--movie-accent)_85%,#000)] dark:text-[color-mix(in_srgb,var(--movie-accent)_30%,rgb(245_240_232))] dark:decoration-[color-mix(in_srgb,var(--movie-accent)_40%,rgb(245_240_232/0.45))] dark:hover:decoration-[color-mix(in_srgb,var(--movie-accent)_65%,rgb(245_240_232/0.75))]"
-                                : "hover:decoration-amber-600 dark:text-amber-100 dark:decoration-amber-500/55 dark:hover:decoration-amber-400"
-                                }`}
+                              className="underline decoration-stone-400 underline-offset-[3px] hover:decoration-current dark:decoration-stone-500"
                             >
-                              <span className="tabular-nums tracking-tight">
-                                ★ {imdbRating}
-                              </span>
-                              <span className="font-medium text-stone-600 dark:text-stone-300">
-                                /10
-                              </span>
-                              {imdbVotes ? (
-                                <span className="font-normal text-stone-600 dark:text-stone-400">
-                                  {" "}
-                                  ({imdbVotes} votes)
-                                </span>
-                              ) : null}
+                              {imdbRating}/10{imdbVotes ? ` (${imdbVotes} votes)` : null}
                             </a>
                           </dd>
                         </div>
@@ -708,31 +587,31 @@ export async function MoviePage({
                       {metascore ? (
                         <div>
                           <dt className={sidebarDtClass}>Metacritic</dt>
-                          <dd className="mt-1 font-semibold tabular-nums">
-                            {metascore}/100 Metascore
-                          </dd>
-                        </div>
-                      ) : null}
-                      {writers ? (
-                        <div>
-                          <dt className={sidebarDtClass}>Writers</dt>
-                          <dd className="mt-1 leading-snug">
-                            <ImdbCreditsInline line={writers} />
+                          <dd>
+                            {metascore}/100
                           </dd>
                         </div>
                       ) : null}
                       {director ? (
                         <div>
                           <dt className={sidebarDtClass}>Director</dt>
-                          <dd className="mt-1 leading-snug">
+                          <dd>
                             <ImdbCreditsInline line={director} />
+                          </dd>
+                        </div>
+                      ) : null}
+                      {writers ? (
+                        <div>
+                          <dt className={sidebarDtClass}>Writers</dt>
+                          <dd>
+                            <ImdbCreditsInline line={writers} />
                           </dd>
                         </div>
                       ) : null}
                       {cast ? (
                         <div>
-                          <dt className={sidebarDtClass}>Cast (top billed)</dt>
-                          <dd className="mt-1 leading-relaxed">
+                          <dt className={sidebarDtClass}>Cast</dt>
+                          <dd>
                             <ImdbCreditsInline line={cast} />
                           </dd>
                         </div>
@@ -740,21 +619,21 @@ export async function MoviePage({
                       {originalLanguage ? (
                         <div>
                           <dt className={sidebarDtClass}>Language</dt>
-                          <dd className="mt-1 font-medium">{originalLanguage}</dd>
+                          <dd>{originalLanguage}</dd>
                         </div>
                       ) : null}
                       {countriesLine ? (
                         <div>
                           <dt className={sidebarDtClass}>Countries</dt>
-                          <dd className="mt-1 font-medium leading-snug">
+                          <dd>
                             {countriesLine}
                           </dd>
                         </div>
                       ) : null}
                       {awards ? (
                         <div>
-                          <dt className={sidebarDtClass}>Honors</dt>
-                          <dd className="mt-1 text-sm italic leading-snug text-stone-600 dark:text-stone-400">
+                          <dt className={sidebarDtClass}>Awards</dt>
+                          <dd>
                             {awards}
                           </dd>
                         </div>
@@ -762,40 +641,15 @@ export async function MoviePage({
                     </dl>
                   </section>
                 ) : null}
+                <RatMark pose="sniff" size={28} facing="left" className="self-end" />
               </>
             }
           >
             {/* Panel 0 — On-screen Rats */}
             <div>
-              <header className={`mb-6 border-b pb-4 ${tabHeaderBorderClass(Boolean(palette))}`}>
-                <div className="flex min-h-12 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <h2 className="wr-title-section shrink-0 text-stone-950 dark:text-stone-50">
-                    Featured {rodentNounPlural}
-                  </h2>
-                  {movieSightings.length > 0 ? (
-                    <MovieSightingsSortControl
-                      moviePath={moviePath}
-                      sort={safeSort}
-                      palette={Boolean(palette)}
-                      isSeries={isSeriesTitle}
-                      sortLabelRats={`Most ${rodentNounPlural.toLowerCase()} (est.)`}
-                    />
-                  ) : null}
-                </div>
-              </header>
+              <h2 className="sr-only">Sightings</h2>
 
-              {movieSightings.length > 0 ? (
-                <MovieSightingsPagingBar
-                  moviePath={moviePath}
-                  sort={safeSort}
-                  safePage={sightingsView.safePage}
-                  pageCount={sightingsView.pageCount}
-                  totalCount={sightingsView.totalCount}
-                  palette={Boolean(palette)}
-                />
-              ) : null}
-
-              <div className="mt-6 space-y-4">
+              <div>
                 {movieSightings.length === 0 ? (
                   <EmptyState title={<>No rat sightings catalogued yet</>} action={<Link
                       href={`/submit?for=${encodeURIComponent(movie.externalIds.imdb)}&title=${encodeURIComponent(movie.title)}&year=${encodeURIComponent(String(movie.releaseYear))}&poster=${encodeURIComponent(movie.posterUrl)}`}
@@ -803,18 +657,27 @@ export async function MoviePage({
                     >
                       Submit a sighting
                     </Link>}>
-                    Be the first to document a rat in this title — your sighting goes into review and gets published when approved.
+                    Seen one? Send it in, and it goes live once a moderator approves it.
                   </EmptyState>
                 ) : null}
 
                 {movieSightings.length > 0 ? (
                   <MovieSightingsCards
                     items={pageSlice}
-                    palette={Boolean(palette)}
                     spoilerCountMovie={movieSpoilerCount}
                     canEditSightings={canEditSightings}
                     editBasePath={sightingsBasePath}
                     isSeries={isSeriesTitle}
+                    sortControl={
+                      movieSightings.length > 1 ? (
+                        <MovieSightingsSortControl
+                          moviePath={moviePath}
+                          sort={safeSort}
+                          isSeries={isSeriesTitle}
+                          sortLabelRats={`Most ${rodentNounPlural.toLowerCase()} (est.)`}
+                        />
+                      ) : undefined
+                    }
                   />
                 ) : null}
               </div>
@@ -826,8 +689,6 @@ export async function MoviePage({
                   safePage={sightingsView.safePage}
                   pageCount={sightingsView.pageCount}
                   totalCount={sightingsView.totalCount}
-                  palette={Boolean(palette)}
-                  placement="bottom"
                 />
               ) : null}
             </div>
@@ -835,17 +696,11 @@ export async function MoviePage({
             {/* Panel 1 — Rat Facts (conditional, must match tab condition) */}
             {ratFacts.length > 0 ? (
               <div>
-                <header className={`mb-6 border-b pb-4 ${tabHeaderBorderClass(Boolean(palette))}`}>
-                  <div className="flex min-h-12 items-center">
-                    <h2 className="wr-title-section text-stone-950 dark:text-stone-50">
-                      {rodentNoun} Facts
-                    </h2>
-                  </div>
-                </header>
+                <h2 className="sr-only">{rodentNoun} facts</h2>
                 <div className="space-y-3">
                   {ratFacts.map((fact, i) => (
-                    <div key={i} className={`${tabCardClass(Boolean(palette))} px-5 py-4`}>
-                      <p className="text-sm leading-relaxed text-stone-700 dark:text-stone-300">
+                    <div key={i} className={tabCardClass()}>
+                      <p className="leading-relaxed text-stone-800 dark:text-stone-200">
                         {highlightRodentWords(fact)}
                       </p>
                     </div>
@@ -857,7 +712,6 @@ export async function MoviePage({
             {/* Panel 2 — Reviews */}
             <MovieRatviewsTab
               reviews={imdbReviews}
-              palette={Boolean(palette)}
             />
 
             {/* Panel 3 — Media */}
@@ -865,22 +719,20 @@ export async function MoviePage({
               videos={imdbVideos}
               images={imdbImages}
               youtubeTrailerKey={youtubeTrailerKey}
-              palette={Boolean(palette)}
             />
 
             {/* Panel 4 — Related */}
             <MovieRatlatedTab
               titles={imdbRelated}
-              palette={Boolean(palette)}
             />
           </MovieTabsShell>
         </section>
 
         {editMovie && canEditMovie ? (
           <div className="fixed inset-0 z-[220] flex items-center justify-center bg-black/55 p-6">
-            <div className={`flex flex-col w-full max-w-3xl overflow-hidden rounded-2xl border border-[var(--wr-card-border)] shadow-overlay ${palette ? "bg-[var(--wr-surface-cream)] dark:border-[color-mix(in_srgb,var(--movie-accent)_20%,rgb(255_255_255/0.18))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_10%,rgb(24_19_15))]" : "bg-white dark:border-white/20 dark:bg-stone-900"}`} style={{ maxHeight: "min(92dvh, calc(100dvh - 3rem))" }}>
+            <div className={`flex flex-col w-full max-w-3xl overflow-hidden rounded-2xl border border-[var(--wr-card-border)] shadow-overlay bg-white dark:border-white/20 dark:bg-stone-900`} style={{ maxHeight: "min(92dvh, calc(100dvh - 3rem))" }}>
               {/* Sticky header */}
-              <div className={`shrink-0 flex items-center gap-3 border-b px-5 py-4 sm:px-6 sm:py-5 ${palette ? "border-[color-mix(in_srgb,var(--movie-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--movie-column-wash)_14%,var(--wr-surface-cream))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_14%,rgb(18_13_9))]" : "border-stone-900/10 dark:border-white/10"}`}>
+              <div className={`shrink-0 flex items-center gap-3 border-b px-5 py-4 sm:px-6 sm:py-5 border-stone-900/10 dark:border-white/10`}>
                 <h2 className="min-w-0 flex-1 truncate wr-title-sm text-stone-950 dark:text-stone-100">
                   Edit movie
                 </h2>
@@ -1045,7 +897,7 @@ export async function MoviePage({
               </div>
 
               {/* Sticky footer */}
-              <div className={`shrink-0 flex flex-col gap-3 border-t px-5 py-4 sm:flex-row sm:justify-end sm:px-6 ${palette ? "border-[color-mix(in_srgb,var(--movie-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--movie-column-wash)_14%,var(--wr-surface-cream))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_14%,rgb(18_13_9))]" : "border-stone-900/10 dark:border-white/10"}`}>
+              <div className={`shrink-0 flex flex-col gap-3 border-t px-5 py-4 sm:flex-row sm:justify-end sm:px-6 border-stone-900/10 dark:border-white/10`}>
                 <button form="edit-movie-form" type="submit" className="wr-btn-primary">
                   Save movie info
                 </button>
@@ -1055,9 +907,9 @@ export async function MoviePage({
         ) : null}
         {editingSighting && canEditSightings ? (
           <div className="fixed inset-0 z-[220] flex items-center justify-center bg-black/55 p-6">
-            <div className={`flex flex-col w-full max-w-3xl overflow-hidden rounded-2xl border border-[var(--wr-card-border)] shadow-overlay ${palette ? "bg-[var(--wr-surface-cream)] dark:border-[color-mix(in_srgb,var(--movie-accent)_20%,rgb(255_255_255/0.18))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_10%,rgb(24_19_15))]" : "bg-white dark:border-white/20 dark:bg-stone-900"}`} style={{ maxHeight: "min(92dvh, 92vh)" }}>
+            <div className={`flex flex-col w-full max-w-3xl overflow-hidden rounded-2xl border border-[var(--wr-card-border)] shadow-overlay bg-white dark:border-white/20 dark:bg-stone-900`} style={{ maxHeight: "min(92dvh, 92vh)" }}>
               {/* Sticky header */}
-              <div className={`shrink-0 flex items-center gap-3 border-b px-5 py-4 sm:px-6 sm:py-5 ${palette ? "border-[color-mix(in_srgb,var(--movie-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--movie-column-wash)_14%,var(--wr-surface-cream))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_14%,rgb(18_13_9))]" : "border-stone-900/10 dark:border-white/10"}`}>
+              <div className={`shrink-0 flex items-center gap-3 border-b px-5 py-4 sm:px-6 sm:py-5 border-stone-900/10 dark:border-white/10`}>
                 <h2 className="min-w-0 flex-1 truncate wr-title-sm text-stone-950 dark:text-stone-100">
                   Edit sighting
                 </h2>
@@ -1092,7 +944,7 @@ export async function MoviePage({
               </div>
 
               {/* Sticky footer */}
-              <div className={`shrink-0 flex flex-col gap-3 border-t px-5 py-4 sm:flex-row sm:justify-end sm:px-6 ${palette ? "border-[color-mix(in_srgb,var(--movie-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--movie-column-wash)_14%,var(--wr-surface-cream))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_14%,rgb(18_13_9))]" : "border-stone-900/10 dark:border-white/10"}`}>
+              <div className={`shrink-0 flex flex-col gap-3 border-t px-5 py-4 sm:flex-row sm:justify-end sm:px-6 border-stone-900/10 dark:border-white/10`}>
                 <ConfirmSubmitButton
                   confirmMessage="Delete this sighting? This cannot be undone."
                   type="submit"

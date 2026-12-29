@@ -80,7 +80,7 @@ export function AccentColorField({
           <button
             type="button"
             onClick={handleClear}
-            title="Clear override — use auto-derived color"
+            title="Use the automatic color"
             aria-label="Clear color override"
             className="shrink-0 text-stone-400 hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-200 transition-colors"
           >

@@ -7,7 +7,7 @@ export default function NotFound() {
       title="Nothing here but rats."
       actions={
         <Link href="/#catalog" className="wr-btn-ghost">
-          ← Back to catalog
+          Back to catalog
         </Link>
       }
     >

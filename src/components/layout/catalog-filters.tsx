@@ -177,7 +177,7 @@ export function CatalogFilters({
           value={genre}
           onChange={handleGenreChange}
           options={[
-            { value: "all", label: "Any Genre" },
+            { value: "all", label: "Any genre" },
             ...availableGenres.map((item) => ({ value: item, label: item })),
           ]}
           className={`col-span-3 w-full min-w-0 sm:col-span-1 ${genre !== "all" ? activeSelect : ""}`}
@@ -187,7 +187,7 @@ export function CatalogFilters({
           value={rodentType}
           onChange={handleRodentTypeChange}
           options={[
-            { value: "all", label: "Any Rodent" },
+            { value: "all", label: "Any rodent" },
             ...availableRodentTypes.map((id) => ({ value: id, label: rodentLabel(id), icon: rodentIcon(id) })),
           ]}
           className={`col-span-3 w-full min-w-0 sm:col-span-1 ${rodentType !== "all" ? activeSelect : ""}`}

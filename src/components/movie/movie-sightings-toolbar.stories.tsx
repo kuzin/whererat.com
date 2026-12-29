@@ -24,7 +24,6 @@ export const SortControl: Story = {
     <MovieSightingsSortControl
       moviePath="/movies/ratatouille"
       sort="newest"
-      palette={false}
       isSeries={false}
     />
   ),
@@ -35,7 +34,6 @@ export const SortControlSeries: Story = {
     <MovieSightingsSortControl
       moviePath="/movies/stranger-things"
       sort="episode"
-      palette={false}
       isSeries={true}
     />
   ),
@@ -49,8 +47,6 @@ export const PagingBarFirstPage: Story = {
       safePage={1}
       pageCount={4}
       totalCount={38}
-      palette={false}
-      placement="top"
     />
   ),
 };
@@ -63,8 +59,6 @@ export const PagingBarMiddlePage: Story = {
       safePage={2}
       pageCount={4}
       totalCount={38}
-      palette={false}
-      placement="bottom"
     />
   ),
 };
@@ -77,7 +71,6 @@ export const PagingBarLastPage: Story = {
       safePage={4}
       pageCount={4}
       totalCount={38}
-      palette={false}
     />
   ),
 };
@@ -89,7 +82,6 @@ export const SortAndPaging: Story = {
         <MovieSightingsSortControl
           moviePath="/movies/ratatouille"
           sort="newest"
-          palette={false}
           isSeries={false}
         />
         <MovieSightingsPagingBar
@@ -98,8 +90,6 @@ export const SortAndPaging: Story = {
           safePage={2}
           pageCount={4}
           totalCount={38}
-          palette={false}
-          placement="top"
         />
       </div>
     </div>

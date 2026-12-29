@@ -1,5 +1,5 @@
 import { test, expect } from "../fixtures";
-import { MOVIES, query, seedSubmission } from "../support/db";
+import { MOVIES, query, seedSightings, seedSubmission } from "../support/db";
 
 test.describe("browsing the catalog", () => {
   test("the home page lists every movie", async ({ page }) => {
@@ -74,7 +74,7 @@ test.describe("browsing the catalog", () => {
     await expect(panel).toHaveCount(0);
     await expect(button).toBeFocused();
     await button.click();
-    await page.mouse.click(20, 700);
+    await page.mouse.click(4, 700);
     await expect(panel).toHaveCount(0);
     await button.click();
     await panel.getByRole("link", { name: "News" }).click();
@@ -92,6 +92,38 @@ test.describe("browsing the catalog", () => {
     await expect(search).toBeFocused();
     await search.fill("zzzz");
     await expect(page.getByText(/No matches for/)).toBeVisible();
+    await page.getByRole("button", { name: "Clear search" }).click();
+    await expect(search).toHaveValue("");
+    await expect(search).toBeFocused();
+  });
+
+  test("a failed movie search says so and can be retried", async ({ page }) => {
+    await page.route("**/api/movies/search**", (route) => route.abort(), { times: 1 });
+    await page.goto("/submit");
+    await page.getByRole("textbox", { name: /Movie or show/ }).fill("ratatouille");
+    await expect(page.getByText("Search isn’t working right now")).toBeVisible();
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("button", { name: /^Select (movie|show) Ratatouille/ })).toBeVisible();
+  });
+
+  test("an error on the submit form goes away once its field is filled in", async ({ page }) => {
+    await page.goto("/submit");
+    await page.getByRole("button", { name: "Submit for review" }).click();
+    const error = page.locator("#error-sightingTitle");
+    await expect(error).toBeVisible();
+    await page.locator('input[name="sightingTitle"]').fill("Rat on the shelf");
+    await expect(error).toHaveCount(0);
+    await expect(page.locator("#error-submitterName")).toBeVisible();
+  });
+
+  test("the rat count can be retyped and stops at the most the site stores", async ({ page }) => {
+    await page.goto("/submit");
+    const count = page.locator('input[name="approximateRatCount"]');
+    await count.fill("");
+    await count.pressSequentially("12");
+    await expect(count).toHaveValue("12");
+    await count.fill("101014");
+    await expect(count).toHaveValue("9999");
   });
 
   test("a pending (unreviewed) sighting is never public", async ({ page }) => {
@@ -107,6 +139,33 @@ test.describe("movie pages", () => {
     await page.goto(`/movies/${MOVIES.ratatouille.slug}`);
     await expect(page).toHaveTitle(/Ratatouille/);
     await expect(page.getByText("Remy in the kitchen").first()).toBeVisible();
+  });
+
+  test("spoilers stay out of the page until revealed, one at a time or all together", async ({ page }) => {
+    await seedSightings(MOVIES.ratatouille, 2, { spoiler: true });
+    await page.goto(`/movies/${MOVIES.ratatouille.slug}`);
+    const title = page.getByRole("heading", { name: /Sighting number/ });
+    const all = page.getByRole("switch", { name: /Show spoilers/ });
+    await expect(page.getByRole("heading", { name: "Spoiler hidden" })).toHaveCount(2);
+    await expect(title).toHaveCount(0);
+
+    await page.getByRole("button", { name: /Show the spoiler/ }).first().click();
+    await expect(title).toHaveCount(1);
+    await all.click();
+    await expect(title).toHaveCount(2);
+    await all.click();
+    await expect(title).toHaveCount(0);
+  });
+
+  test("the tabs switch panels by mouse and arrow keys, and on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto(`/movies/${MOVIES.ratatouille.slug}`);
+    await page.getByRole("tab", { name: "Related" }).click();
+    await expect(page).toHaveURL(/tab=ratlated/);
+    await expect(page.getByRole("tabpanel", { name: "Related" })).toBeVisible();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("tab", { name: "Media" })).toBeFocused();
+    await expect(page.getByRole("tabpanel", { name: "Media" })).toBeVisible();
   });
 
   test("an unknown movie is a 404", async ({ page }) => {

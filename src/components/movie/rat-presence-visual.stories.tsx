@@ -13,7 +13,6 @@ const meta: Meta<typeof SightingRatPresenceVisual> = {
       },
     },
   },
-  args: { palette: false },
 };
 export default meta;
 
@@ -36,7 +35,7 @@ export const AllCounts: Story = {
     <div className="flex flex-wrap items-center gap-4">
       {[1, 2, 3, 5, 8, 15].map((count) => (
         <div key={count} className="flex flex-col items-center gap-1">
-          <SightingRatPresenceVisual estimatedCount={count} palette={false} />
+          <SightingRatPresenceVisual estimatedCount={count} />
           <span className="text-xs text-stone-400">{count}</span>
         </div>
       ))}

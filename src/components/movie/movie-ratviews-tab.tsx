@@ -3,7 +3,7 @@
 import { SelectMenu } from "@/components/ui/select-menu";
 import { useEffect, useState, type ReactNode } from "react";
 import type { ImdbReview } from "@/lib/whererat";
-import { tabCardClass, tabHeaderBorderClass } from "@/lib/movie-tab-classes";
+import { tabCardClass } from "@/lib/movie-tab-classes";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RatMark } from "@/components/ui/rat-mark";
 
@@ -73,7 +73,7 @@ function ReviewDate({ date }: { date: string }) {
     // Ignore invalid date strings.
   }
   if (!formatted) {
-    return <span className="text-xs text-stone-400">{date}</span>;
+    return <span className="text-xs text-stone-600 dark:text-stone-400">{date}</span>;
   }
   return (
     <time
@@ -87,7 +87,6 @@ function ReviewDate({ date }: { date: string }) {
 
 type Props = {
   reviews: ImdbReview[];
-  palette: boolean;
 };
 
 function sortReviews(reviews: ImdbReview[], sort: SortKey): ImdbReview[] {
@@ -117,7 +116,7 @@ function sortReviews(reviews: ImdbReview[], sort: SortKey): ImdbReview[] {
   });
 }
 
-export function MovieRatviewsTab({ reviews, palette }: Props) {
+export function MovieRatviewsTab({ reviews }: Props) {
   const [sort, setSort] = useState<SortKey>("latest");
   const [onlyRats, setOnlyRats] = useState(false);
   const [listFlash, setListFlash] = useState(false);
@@ -131,7 +130,7 @@ export function MovieRatviewsTab({ reviews, palette }: Props) {
 
   const ratCount = reviews.filter((r) => r.mentionsRat).length;
   const sorted = sortReviews(reviews, sort);
-  const cardClass = tabCardClass(palette);
+  const cardClass = tabCardClass();
 
   // Pre-compute spacing: first visible card gets no top margin (matches space-y-4 behaviour in other tabs)
   let firstVisibleSeen = false;
@@ -143,74 +142,48 @@ export function MovieRatviewsTab({ reviews, palette }: Props) {
     return { review, collapsed, addMargin };
   });
 
-  const selectSkin = palette
-    ? "border-[color-mix(in_srgb,var(--movie-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--movie-column-wash)_40%,rgb(253_251_246))] dark:bg-[color-mix(in_srgb,var(--movie-accent)_16%,rgb(26_20_14))] dark:text-stone-100"
-    : "border-[var(--wr-card-border)] bg-[var(--wr-surface-cream-muted)]";
-
   return (
     <div>
-      <header className={`mb-6 border-b pb-4 ${tabHeaderBorderClass(palette)}`}>
-        <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <h2 className="wr-title-section text-stone-950 dark:text-stone-50">
-            Reviews
-          </h2>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {/* Rat-only toggle */}
-            {ratCount > 0 ? (
-              <div className="flex cursor-pointer items-center gap-2 select-none">
-                <span className="whitespace-nowrap text-sm font-bold leading-none text-stone-800 dark:text-stone-200">
-                  Rodent filter:
-                </span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={onlyRats}
-                  aria-label="Show only reviews that mention rodents"
-                  onClick={() => setOnlyRats((v) => !v)}
-                  className={[
-                    "relative inline-flex h-9 w-[3.75rem] shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-200",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--movie-accent,#ea580c)_65%,rgb(245_240_232/0.7))] focus-visible:ring-offset-1",
-                    onlyRats
-                      ? "border-[color-mix(in_srgb,var(--movie-accent,#ea580c)_88%,#000)] bg-[color-mix(in_srgb,var(--movie-accent,#ea580c)_80%,white)] dark:border-[color-mix(in_srgb,var(--movie-accent,#ea580c)_78%,white)] dark:bg-[color-mix(in_srgb,var(--movie-accent,#ea580c)_78%,white)]"
-                      : "border-stone-400 bg-stone-300 dark:border-stone-500 dark:bg-stone-600",
-                  ].join(" ")}
-                >
-                  <span
-                    className={[
-                      "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-200",
-                      onlyRats
-                        ? "translate-x-[1.75rem] bg-white shadow opacity-100"
-                        : "translate-x-0.5 bg-white opacity-70",
-                    ].join(" ")}
-                  >
-                    <RatMark pose="look" size={14} />
-                  </span>
-                </button>
-              </div>
-            ) : null}
-
-            {/* Sort control */}
-            <label className="flex items-center gap-2">
-              <span className="whitespace-nowrap text-sm font-bold leading-none text-stone-800 dark:text-stone-200">
-                Sort by:
+      <h2 className="sr-only">Reviews</h2>
+      {reviews.length > 1 ? (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          {ratCount > 0 ? (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={onlyRats}
+              onClick={() => setOnlyRats((v) => !v)}
+              className="inline-flex min-h-11 items-center gap-3 rounded-lg text-sm font-bold text-stone-800 outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-4 focus-visible:ring-offset-transparent dark:text-stone-200"
+            >
+              <span
+                aria-hidden
+                className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 ${onlyRats ? "bg-orange-600" : "bg-stone-500 dark:bg-stone-600"}`}
+              >
+                <span
+                  className={`absolute left-1 top-1 size-5 rounded-full bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none ${onlyRats ? "translate-x-5" : ""}`}
+                />
               </span>
-              <SelectMenu
-                label="Sort reviews"
-                value={sort}
-                onChange={(next) => setSort(next as SortKey)}
-                className={`min-w-[10.5rem] ${selectSkin}`}
-                options={[
-                  { value: "latest", label: "Latest" },
-                  { value: "highest", label: "Highest rated" },
-                  { value: "lowest", label: "Lowest rated" },
-                ]}
-              />
-            </label>
-
-          </div>
+              <span>
+                Mentions rodents{" "}
+                <span className="font-medium tabular-nums text-stone-600 dark:text-stone-400">({ratCount})</span>
+              </span>
+            </button>
+          ) : (
+            <span aria-hidden className="max-sm:hidden" />
+          )}
+          <SelectMenu
+            label="Sort reviews"
+            value={sort}
+            onChange={(next) => setSort(next as SortKey)}
+            className="min-w-[10.5rem] grow sm:grow-0"
+            options={[
+              { value: "latest", label: "Latest" },
+              { value: "highest", label: "Highest rated" },
+              { value: "lowest", label: "Lowest rated" },
+            ]}
+          />
         </div>
-      </header>
+      ) : null}
 
 
       {reviews.length === 0 ? (
@@ -221,16 +194,19 @@ export function MovieRatviewsTab({ reviews, palette }: Props) {
             {rowMeta.map(({ review, collapsed, addMargin }) => (
               <div
                 key={review.id}
-                className={`overflow-hidden transition-all duration-300 ${collapsed
-                  ? "max-h-0 opacity-0"
-                  : `pb-[3px] pr-[3px] max-h-[2000px] opacity-100${addMargin ? " mt-4" : ""}`
+                inert={collapsed}
+                className={`grid transition-[grid-template-rows,opacity,margin] duration-300 motion-reduce:transition-none ${collapsed
+                  ? "grid-rows-[0fr] opacity-0"
+                  : `grid-rows-[1fr] opacity-100${addMargin ? " mt-4" : ""}`
                   }`}
               >
-                <ReviewCard
-                  review={review}
-                  className={cardClass}
-                  highlight={review.mentionsRat}
-                />
+                {/* Clipped only while folded away: an open review can be any length. */}
+                <div className={`min-h-0 min-w-0 ${collapsed ? "overflow-hidden" : ""}`}>
+                  <ReviewCard
+                    review={review}
+                    className={cardClass}
+                  />
+                </div>
               </div>
             ))}
           </div>
@@ -243,20 +219,15 @@ export function MovieRatviewsTab({ reviews, palette }: Props) {
 function ReviewCard({
   review,
   className,
-  highlight = false,
 }: {
   review: ImdbReview;
   className: string;
-  highlight?: boolean;
 }) {
   const isLong = review.text.length > 400;
 
   return (
     <article
-      className={`${className} ${highlight
-        ? "ring-2 ring-inset ring-[color-mix(in_srgb,var(--movie-accent,#ea580c)_62%,rgb(245_240_232/0.38))] dark:ring-[color-mix(in_srgb,var(--movie-accent,#ea580c)_52%,rgb(245_240_232/0.32))]"
-        : ""
-        }`}
+      className={className}
     >
       {/* Top row: author + date, then rating on same line at sm+ */}
       <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-x-3">

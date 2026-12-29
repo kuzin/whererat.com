@@ -142,7 +142,7 @@ export function ImageUploadBlock({
                     onClick={() => inputRef.current?.click()}
                     className={`cursor-pointer rounded-xl border border-dashed px-6 py-8 text-center transition-colors ${isFileDragging
                         ? "border-amber-500 bg-amber-100/80 dark:border-amber-400 dark:bg-amber-900/35"
-                        : "border-stone-950/18 bg-stone-50/60 hover:border-[var(--wr-card-border)] hover:bg-stone-50 dark:bg-stone-900/40 dark:hover:border-white/25 dark:hover:bg-stone-900/60"
+                        : "border-stone-950/20 bg-[var(--wr-inset-bg)] hover:border-stone-950/35 dark:border-white/20 dark:hover:border-white/35"
                         }`}
                 >
                     <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-stone-100 dark:bg-stone-800">

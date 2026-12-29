@@ -172,6 +172,12 @@ describe("seed catalogue relevance", () => {
     expect(body.results.map((r: { title: string }) => r.title)).toEqual(titles);
   });
 
+  it("does not find \"Ed\" inside another word", async () => {
+    mockCatalog.mockResolvedValue([movie("m1", "The Departed", "tt1"), movie("m2", "Ed Wood", "tt2")]);
+    const { body } = await call("?q=Mister%20Ed");
+    expect(body.results.map((r: { title: string }) => r.title)).toEqual(["Ed Wood"]);
+  });
+
   it("still matches on \"the\" when that is the whole query", async () => {
     const { body } = await call("?q=the");
     expect(body.results).toHaveLength(2);

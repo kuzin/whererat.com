@@ -20,17 +20,10 @@ type Props = {
     title?: string;
     /** One or two sentences under the title. */
     description?: ReactNode;
-    /** Picture or icon to the left of the title, e.g. a profile photo. */
-    media?: ReactNode;
     /** Standard action buttons, collapse to "..." when more than ActionMenuRow's maxVisible. */
     actions?: Action[];
     /** Prominent primary action — icon-only on mobile, icon + label on `sm:` and up. Always visible. */
     primaryAction?: PrimaryAction;
-    /**
-     * When `true`, the back link picks up the movie page's `--movie-accent` so it matches
-     * the tinted page behind it.
-     */
-    themed?: boolean;
     /** Tailwind class for the wrapper (e.g., `mb-6`). Defaults to a 6-unit bottom margin. */
     className?: string;
 };
@@ -54,23 +47,17 @@ export function PageHeader({
     back,
     title,
     description,
-    media,
     actions,
     primaryAction,
-    themed = false,
     className = "mb-6",
 }: Props) {
-    const backTooltip = back ? `Back to ${back.label}` : undefined;
+    const backTooltip = back ? `Back to ${back.label.toLowerCase()}` : undefined;
 
-    // Themed: blend the movie accent toward the text color so the link stays readable on the
-    // tinted page. Otherwise: muted stone with near-black hover.
-    const backLinkColor = themed
-        ? "text-[color-mix(in_srgb,var(--movie-accent)_45%,#1c1917)] hover:text-stone-950 dark:text-[color-mix(in_srgb,var(--movie-accent)_45%,#fff8ed)] dark:hover:text-white"
-        : "text-stone-600 hover:text-stone-950 dark:text-stone-400 dark:hover:text-stone-50";
+    const backLinkColor = "text-stone-600 hover:text-stone-950 dark:text-stone-400 dark:hover:text-stone-50";
     const chevron = (
         <svg
-            width="22"
-            height="22"
+            width={title ? 22 : 16}
+            height={title ? 22 : 16}
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -103,14 +90,13 @@ export function PageHeader({
                         <Link
                             href={back.href}
                             title={backTooltip}
-                            className={`-ml-1 inline-flex h-10 shrink-0 items-center gap-1 pr-2 text-base font-semibold transition-colors sm:text-lg ${backLinkColor}`}
+                            className={`-ml-1 inline-flex h-10 shrink-0 items-center gap-1 pr-2 text-sm font-semibold transition-colors ${backLinkColor}`}
                         >
                             {chevron}
-                            <span>Back to {back.label}</span>
+                            <span>{backTooltip}</span>
                         </Link>
                     )
                 )}
-                {media ? <div className="mr-2 shrink-0">{media}</div> : null}
                 {title && (
                     <h1 className="wr-title-page min-w-0 break-words text-stone-950 dark:text-stone-50">
                         {title}
@@ -123,7 +109,7 @@ export function PageHeader({
             </div>
         </div>
         {description ? (
-            <div className="mt-3 max-w-2xl leading-relaxed text-stone-700 dark:text-stone-300">{description}</div>
+            <div className="mt-2 max-w-2xl leading-relaxed text-stone-700 dark:text-stone-300">{description}</div>
         ) : null}
         </div>
     );

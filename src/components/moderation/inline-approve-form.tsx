@@ -34,7 +34,7 @@ export function InlineApproveForm({
           type="submit"
           name="decision"
           value="approved"
-          className="wr-btn flex-1 bg-green-700 text-white hover:bg-green-800 dark:bg-green-600 dark:hover:bg-green-500"
+          className="wr-btn flex-1 bg-green-700 text-white hover:bg-green-800 dark:bg-green-700 dark:hover:bg-green-600"
         >
           Approve
         </button>
@@ -42,7 +42,7 @@ export function InlineApproveForm({
           type="submit"
           name="decision"
           value="rejected"
-          className="wr-btn flex-1 bg-red-700 text-white hover:bg-red-800 dark:bg-red-600 dark:hover:bg-red-500"
+          className="wr-btn flex-1 bg-red-100 text-red-900 hover:bg-red-200 dark:bg-red-950/60 dark:text-red-100 dark:hover:bg-red-950"
         >
           Deny
         </button>

@@ -114,12 +114,12 @@ export default async function SightingImagesPage({
 
   return (
     <main className="wr-page-shell pt-10 pb-20">
-      <PageHeader back={{ href: "/moderation", label: "Moderation" }} title="Sighting images" description="Every approved, live sighting in the catalog — pending, rejected and deleted ones never appear here. Open one to add, replace, reframe or remove its images." />
+      <PageHeader back={{ href: "/moderation", label: "Moderation" }} title="Sighting images" description="Add, replace, reframe or remove the images on any live sighting." />
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <nav
           aria-label="Filter sightings by images"
-          className="inline-flex flex-wrap self-start rounded-xl gap-1 border border-[var(--wr-input-border)] bg-[var(--wr-card-bg)] p-1"
+          className="flex rounded-xl sm:self-start gap-1 border border-[var(--wr-input-border)] bg-[var(--wr-card-bg)] p-1"
         >
           {SIGHTING_IMAGE_FILTERS.map((option) => {
             const active = option.id === list.filter;
@@ -128,13 +128,15 @@ export default async function SightingImagesPage({
                 key={option.id}
                 href={sightingImagesPath({ filter: option.id, q: list.q })}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-950/40 focus-visible:ring-offset-2 dark:focus-visible:ring-amber-400/55 dark:focus-visible:ring-offset-stone-900 ${
+                className={`inline-flex flex-1 items-center justify-center whitespace-pre rounded-lg px-2 py-1.5 text-sm sm:px-3 font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-950/40 focus-visible:ring-offset-2 dark:focus-visible:ring-amber-400/55 dark:focus-visible:ring-offset-stone-900 ${
                   active
                     ? "wr-selected"
                     : "text-stone-700 hover:text-stone-900 dark:text-stone-200 dark:hover:text-white"
                 }`}
               >
-                {option.label} ({view.counts[option.id]})
+                {option.label.replace(" images", "")}
+                {option.label.includes(" images") ? <span className="max-sm:hidden"> images</span> : null}
+                {` (${view.counts[option.id]})`}
               </Link>
             );
           })}
@@ -193,7 +195,7 @@ export default async function SightingImagesPage({
                     </p>
                     <p className="mt-2">
                       {images.length > 0 ? (
-                        <span className="inline-flex rounded-lg border border-green-400/60 bg-green-50 px-2.5 py-1 text-xs font-semibold leading-none text-green-800 dark:border-green-600/30 dark:bg-green-950/20 dark:text-green-400">
+                        <span className="inline-flex rounded-lg border border-[var(--wr-card-border)] bg-[var(--wr-inset-bg)] px-2.5 py-1 text-xs font-semibold leading-none text-stone-700 dark:text-stone-300">
                           {images.length} {images.length === 1 ? "image" : "images"}
                         </span>
                       ) : (

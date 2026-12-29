@@ -171,7 +171,7 @@ function renderBlock(block: EmailContentBlock, centered?: boolean): string {
             <tr><td align="center">
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border-spacing:0">
                 <tr>
-                  <td style="background:${C.accent};border:2px solid #0c0a09;border-radius:12px;box-shadow:3px 3px 0 0 rgba(87,83,78,0.5)">
+                  <td style="background:${C.accent};border-radius:12px">
                     <a href="${escapeHtml(block.button.href)}" style="display:inline-block;padding:10px 20px;font-family:${FONT_STACK};font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;letter-spacing:-0.005em">${escapeHtml(block.button.label)}</a>
                   </td>
                 </tr>
@@ -183,7 +183,7 @@ function renderBlock(block: EmailContentBlock, centered?: boolean): string {
         return `
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:6px 0 12px;border-collapse:separate;border-spacing:0">
             <tr>
-              <td style="background:${C.accent};border:2px solid #0c0a09;border-radius:12px;box-shadow:3px 3px 0 0 rgba(87,83,78,0.5)">
+              <td style="background:${C.accent};border-radius:12px">
                 <a href="${escapeHtml(block.button.href)}" style="display:block;padding:10px 20px;font-family:${FONT_STACK};font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;letter-spacing:-0.005em;text-align:center">${escapeHtml(block.button.label)}</a>
               </td>
             </tr>
@@ -192,7 +192,7 @@ function renderBlock(block: EmailContentBlock, centered?: boolean): string {
       return `
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 12px;border-collapse:separate;border-spacing:0">
           <tr>
-            <td style="background:${C.accent};border:2px solid #0c0a09;border-radius:12px;box-shadow:3px 3px 0 0 rgba(87,83,78,0.5)">
+            <td style="background:${C.accent};border-radius:12px">
               <a href="${escapeHtml(block.button.href)}" style="display:inline-block;padding:10px 20px;font-family:${FONT_STACK};font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;letter-spacing:-0.005em">${escapeHtml(block.button.label)}</a>
             </td>
           </tr>

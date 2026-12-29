@@ -79,6 +79,7 @@ const sections: InfoPageSection[] = [
 export default function AboutPage() {
   return (
     <InfoPageShell
+      rat="run"
       title="About"
       description="Somebody had to keep track of all the rats."
       lead={

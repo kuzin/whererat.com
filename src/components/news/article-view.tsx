@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { RatMark, ratPoseFor } from "@/components/ui/rat-mark";
 import { SightingMarkdown } from "@/components/ui/sighting-markdown";
 import type { NewsItem, NewsItemType } from "@/lib/news-store";
 
@@ -9,33 +10,13 @@ const NEWS_TYPE_LABELS: Record<NewsItemType, string> = {
     update: "Update",
 };
 
-export const TYPE_STYLES: Record<NewsItemType, { chip: string; dot: string }> = {
-    announcement: {
-        chip: "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700/40",
-        dot: "bg-blue-500 dark:bg-blue-400",
-    },
-    "product-news": {
-        chip: "bg-violet-100 text-violet-800 border-violet-200 dark:bg-violet-900/30 dark:text-violet-300 dark:border-violet-700/40",
-        dot: "bg-violet-500 dark:bg-violet-400",
-    },
-    community: {
-        chip: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-700/40",
-        dot: "bg-emerald-500 dark:bg-emerald-400",
-    },
-    update: {
-        chip: "bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800/60 dark:text-stone-300 dark:border-stone-600/40",
-        dot: "bg-stone-400 dark:bg-stone-500",
-    },
-};
-
 function typeLabel(type: NewsItemType) {
     return NEWS_TYPE_LABELS[type] ?? type;
 }
 
 export function TypeChip({ type }: { type: NewsItemType }) {
-    const style = TYPE_STYLES[type] ?? TYPE_STYLES.update;
     return (
-        <span className={`inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${style.chip}`}>
+        <span className="inline-flex items-center rounded-lg bg-[color-mix(in_srgb,var(--wr-brand-mark)_14%,transparent)] px-2.5 py-1 text-xs font-bold text-orange-900 dark:text-orange-200">
             {typeLabel(type)}
         </span>
     );
@@ -104,6 +85,8 @@ export function ArticleView({
                     <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">{item.authorName}</p>
                     <p className="text-xs text-stone-600 dark:text-stone-400">WhereRat team</p>
                 </div>
+                {/* Someone else worked on this one too: a different rat for each post. */}
+                <RatMark pose={ratPoseFor(item.title)} size={26} facing="left" className="ml-auto self-end" />
             </div>
         </article>
     );

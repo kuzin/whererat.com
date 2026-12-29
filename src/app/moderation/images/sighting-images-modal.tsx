@@ -66,7 +66,7 @@ export function SightingImagesModal({
             name="intent"
             value="save"
             disabled={saving}
-            className={nextSightingId ? "wr-btn" : "wr-btn-primary"}
+            className={nextSightingId ? "wr-btn-ghost" : "wr-btn-primary"}
           >
             {saving ? "Saving…" : "Save"}
           </button>
@@ -115,7 +115,7 @@ export function SightingImagesModal({
             <p className="mt-0.5 text-xs text-stone-600 dark:text-stone-400">
               {details}
               {spoiler ? (
-                <span className="ml-2 inline-flex rounded-lg border border-red-700/35 bg-red-100 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-red-950 dark:border-red-400/30 dark:bg-red-950/35 dark:text-red-200">
+                <span className="ml-2 inline-flex rounded-lg border border-red-700/35 bg-red-100 px-1.5 py-0.5 text-xs font-semibold text-red-950 dark:border-red-400/30 dark:bg-red-950/35 dark:text-red-200">
                   Spoiler
                 </span>
               ) : null}
