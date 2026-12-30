@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
   },
+  // The news page is gone, but e-mails and search results still link to it.
+  redirects: async () => [{ source: "/news", destination: "/", permanent: true }],
   experimental: {
     serverActions: {
       bodySizeLimit: "15mb",

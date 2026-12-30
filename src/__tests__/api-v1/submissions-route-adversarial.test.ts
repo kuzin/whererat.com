@@ -27,7 +27,6 @@ vi.mock("@/lib/media-storage", () => ({
 }));
 vi.mock("@/lib/moderation-notify", () => ({ notifyOwnerOfNewSubmission: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/lib/submitter-notify", () => ({ notifySubmitterOfReceipt: vi.fn().mockResolvedValue(undefined) }));
-vi.mock("@/lib/email-preferences-store", () => ({ upsertMarketingOptIn: vi.fn().mockResolvedValue(undefined) }));
 
 import { POST } from "@/app/api/v1/submissions/route";
 import { addSubmission } from "@/lib/moderation-store";

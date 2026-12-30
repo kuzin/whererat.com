@@ -71,11 +71,11 @@ export const WithActions: Story = {
 
 export const WithPrimaryAction: Story = {
   args: {
-    back: { href: "/moderation/news", label: "News" },
-    title: "News",
+    back: { href: "/moderation", label: "Moderation" },
+    title: "Users",
     primaryAction: {
       href: "#new",
-      label: "New post",
+      label: "New user",
       icon: <PlusIcon />,
     },
   },
@@ -110,7 +110,7 @@ export const NoBackLink: Story = {
     title: "Movie catalog",
     primaryAction: {
       href: "#new",
-      label: "New post",
+      label: "New user",
       icon: <PlusIcon />,
     },
   },

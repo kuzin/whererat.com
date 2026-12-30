@@ -82,16 +82,6 @@ export async function seedSeries() {
   );
 }
 
-export async function seedNews(items: Array<{ id: string; title: string; body: string; type?: string; published?: boolean }>) {
-  for (const n of items) {
-    await query(
-      `insert into news_items (id, title, body, type, author_id, author_name, author_avatar_url, published_at)
-       values ($1,$2,$3,$4,'acct-admin','E2E Admin','/favicon.svg',$5)`,
-      [n.id, n.title, n.body, n.type ?? "announcement", n.published === false ? null : new Date()],
-    );
-  }
-}
-
 /** Approved submissions with images / spoilers / varied rodents, for realistic pages. */
 export async function seedSightings(movie: { title: string; imdbId: string; year: number }, n: number, over: { spoiler?: boolean; kind?: "movie" | "series" } = {}) {
   for (let i = 1; i <= n; i++) {

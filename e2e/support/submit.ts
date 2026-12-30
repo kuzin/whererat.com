@@ -7,7 +7,6 @@ export type SubmitFields = {
   description?: string;
   name?: string;
   email?: string;
-  optIn?: boolean;
   spoiler?: boolean;
 };
 
@@ -17,7 +16,6 @@ export async function fillSubmitForm(page: Page, f: SubmitFields = {}) {
   await page.getByPlaceholder("Describe exactly where the rat appears and what it is doing.").fill(f.description ?? "A rat sprints across the top shelf.");
   await page.getByLabel(/Your name/).fill(f.name ?? "E2E Visitor");
   if (f.email !== undefined) await page.locator('input[name="submitterEmail"]').fill(f.email);
-  if (f.optIn) await page.locator('input[name="marketingOptIn"]').check({ force: true });
   if (f.spoiler) await page.locator('input[name="spoiler"]').check({ force: true });
 }
 

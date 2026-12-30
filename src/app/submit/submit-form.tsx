@@ -307,23 +307,6 @@ export function SubmitForm({
                 className={`wr-input ${lockedSubmitterFields ? "opacity-80" : ""} ${errorFor("submitterEmail") ? inputErrorClass : ""}`}
               />
               <FieldError id="error-submitterEmail">{errorFor("submitterEmail")}</FieldError>
-              <label
-                htmlFor="marketingOptIn"
-                className="mt-2 flex items-center gap-3 text-xs font-medium text-stone-700 dark:text-stone-300 select-none cursor-pointer"
-              >
-                <span className="relative inline-flex shrink-0 items-center">
-                  <input
-                    id="marketingOptIn"
-                    name="marketingOptIn"
-                    type="checkbox"
-                    className="peer sr-only"
-                    defaultChecked={false}
-                  />
-                  <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-[var(--wr-selected-bg)] dark:bg-stone-600 dark:peer-checked:bg-[var(--wr-selected-bg)]" />
-                  <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
-                </span>
-                <span>Turn on to subscribe to our news feed and updates</span>
-              </label>
             </label>
           </div>
         </div>
