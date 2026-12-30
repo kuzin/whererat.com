@@ -228,6 +228,7 @@ function ReviewCard({
           {review.rating != null ? <StarRating rating={review.rating} /> : null}
           {review.mentionsRat ? (
             <span
+              role="img"
               aria-label="Mentions rats"
               className="cursor-default leading-none"
               title="This review mentions rats!"

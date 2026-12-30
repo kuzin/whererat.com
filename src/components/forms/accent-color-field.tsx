@@ -43,26 +43,26 @@ export function AccentColorField({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        {/* Swatch — clicking opens the hidden native color picker */}
-        <button
-          type="button"
-          onClick={() => pickerRef.current?.click()}
-          title="Pick a color"
-          aria-label="Open color picker"
-          className="relative h-9 w-9 shrink-0 cursor-pointer rounded-lg border border-stone-300 dark:border-stone-600 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-          style={{ backgroundColor: swatchColor }}
-        >
-          {/* Hidden native color picker — positioned over the button so it opens on click */}
+        {/* The native picker opens from the swatch, and sits behind it so the popup appears there. */}
+        <span className="relative size-9 shrink-0">
           <input
             ref={pickerRef}
             type="color"
             value={swatchColor}
             onChange={handlePickerChange}
-            className="absolute inset-0 h-full w-full opacity-0 cursor-pointer"
+            className="absolute inset-0 size-full opacity-0"
             tabIndex={-1}
             aria-hidden="true"
           />
-        </button>
+          <button
+            type="button"
+            onClick={() => pickerRef.current?.click()}
+            title="Pick a color"
+            aria-label="Open color picker"
+            className="absolute inset-0 cursor-pointer rounded-lg border border-stone-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 dark:border-stone-600"
+            style={{ backgroundColor: swatchColor }}
+          />
+        </span>
 
         {/* Hex text input */}
         <input

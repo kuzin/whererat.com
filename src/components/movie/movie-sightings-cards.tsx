@@ -72,7 +72,7 @@ export function MovieSightingsCards({
               onChange={toggleAll}
             />
           ) : (
-            <span aria-hidden />
+            <span aria-hidden className="max-sm:hidden" />
           )}
           <div className="contents">{sortControl}</div>
         </div>

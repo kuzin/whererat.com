@@ -79,6 +79,7 @@ export function wrapWithPreviewNav(html: string, current: PreviewSlug): string {
       display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
     ">← Moderation</a>
     <select
+      aria-label="Email to preview"
       onchange="window.location.href=this.value"
       style="
         flex:1;min-width:0;height:34px;padding:0 10px;border-radius:8px;
