@@ -1,5 +1,23 @@
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { WarningIcon } from "@/components/ui/icons";
+
+/**
+ * The icon at the start of every message box: centered on the box, with a line between it and
+ * the text. The parent is a flex row; `className` sets the color, which the line shares.
+ */
+export function MessageIcon({
+  icon: Icon,
+  className = "",
+}: {
+  icon: ComponentType<{ size?: number }>;
+  className?: string;
+}) {
+  return (
+    <span className={`flex shrink-0 items-center self-stretch border-r border-current/25 pr-4 ${className}`}>
+      <Icon size={20} />
+    </span>
+  );
+}
 
 /** A problem that affects a whole form or search: what went wrong and what to do next. */
 export function ErrorNotice({
@@ -19,9 +37,9 @@ export function ErrorNotice({
   return (
     <div
       role="alert"
-      className={`flex gap-3 rounded-xl bg-red-50 p-4 text-sm text-red-950 dark:bg-red-950/40 dark:text-red-100 ${className}`}
+      className={`flex items-center gap-4 rounded-xl bg-red-50 p-4 text-sm text-red-950 dark:bg-red-950/40 dark:text-red-100 ${className}`}
     >
-      <WarningIcon size={20} className="shrink-0 text-red-700 dark:text-red-300" />
+      <MessageIcon icon={WarningIcon} className="text-red-700 dark:text-red-300" />
       <div className={`min-w-0 flex-1 ${actionBeside ? "sm:flex sm:items-center sm:justify-between sm:gap-6" : ""}`}>
         <div className="min-w-0">
           <p className="font-bold">{title}</p>

@@ -18,7 +18,9 @@ export type SubmissionReceipt = {
 export function buildReceipt(data: FormData, runtimeMinutes?: number): SubmissionReceipt {
   const text = (name: string) => String(data.get(name) ?? "").trim();
   const percent = `${Number.parseInt(text("timestamp"), 10)}%`;
-  const time = (runtimeMinutes && formatPercentAsTimestamp(percent, runtimeMinutes)) || percent;
+  const clock = runtimeMinutes ? formatPercentAsTimestamp(percent, runtimeMinutes) : null;
+  // The slider is only good to about a minute, so seconds would claim too much.
+  const time = clock?.replace(/m \d+s$/, "m") ?? percent;
   const episode = text("imdbKind") === "series" ? `S${text("seasonNumber")} E${text("episodeNumber")}` : "";
   const rats = formatApproximateRatLine(
     Number.parseInt(text("approximateRatCount"), 10) || 1,
