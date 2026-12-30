@@ -3,85 +3,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const query = vi.fn();
 vi.mock("@/lib/db", () => ({ getDbPool: () => ({ query }) }));
 
-import {
-  upsertMarketingOptIn,
-  getMarketingSubscribers,
-  getSubscriber,
-  unsubscribeByToken,
-} from "@/lib/email-preferences-store";
+import { unsubscribeByToken } from "@/lib/email-preferences-store";
 
 beforeEach(() => {
   query.mockReset();
-});
-
-describe("upsertMarketingOptIn", () => {
-  it("upserts with the email as the only (parameterised) value", async () => {
-    query.mockResolvedValue({ rows: [], rowCount: 1 });
-    await upsertMarketingOptIn("a@b.co");
-    expect(query).toHaveBeenCalledTimes(1);
-    const [sql, params] = query.mock.calls[0]!;
-    expect(params).toEqual(["a@b.co"]);
-    expect(sql).toMatch(/INSERT INTO email_preferences/);
-    expect(sql).toMatch(/ON CONFLICT \(email\) DO UPDATE/);
-    expect(sql).toContain("$1");
-    expect(sql).not.toContain("a@b.co");
-  });
-
-  it("is idempotent: repeated calls issue the same upsert and don't throw", async () => {
-    query.mockResolvedValue({ rows: [], rowCount: 1 });
-    await upsertMarketingOptIn("a@b.co");
-    await upsertMarketingOptIn("a@b.co");
-    expect(query.mock.calls[0]).toEqual(query.mock.calls[1]);
-  });
-
-  it("passes SQL-injection-looking input as a bound param, not text", async () => {
-    query.mockResolvedValue({ rows: [], rowCount: 1 });
-    const evil = "x'); DROP TABLE email_preferences;--";
-    await upsertMarketingOptIn(evil);
-    expect(query.mock.calls[0]![1]).toEqual([evil]);
-    expect(query.mock.calls[0]![0]).not.toContain("DROP");
-  });
-
-  it("propagates DB errors", async () => {
-    query.mockRejectedValue(new Error("down"));
-    await expect(upsertMarketingOptIn("a@b.co")).rejects.toThrow("down");
-  });
-});
-
-describe("getMarketingSubscribers", () => {
-  it("maps snake_case rows and only selects opted-in", async () => {
-    query.mockResolvedValue({
-      rows: [
-        { email: "a@b.co", unsubscribe_token: "t1" },
-        { email: "c@d.co", unsubscribe_token: "t2" },
-      ],
-    });
-    const out = await getMarketingSubscribers();
-    expect(out).toEqual([
-      { email: "a@b.co", unsubscribeToken: "t1" },
-      { email: "c@d.co", unsubscribeToken: "t2" },
-    ]);
-    expect(query.mock.calls[0]![0]).toMatch(/marketing_opt_in = true/);
-  });
-
-  it("returns [] when nobody is subscribed", async () => {
-    query.mockResolvedValue({ rows: [] });
-    expect(await getMarketingSubscribers()).toEqual([]);
-  });
-});
-
-describe("getSubscriber", () => {
-  it("returns undefined when not found / not opted in", async () => {
-    query.mockResolvedValue({ rows: [] });
-    expect(await getSubscriber("none@x.co")).toBeUndefined();
-    expect(query.mock.calls[0]![1]).toEqual(["none@x.co"]);
-    expect(query.mock.calls[0]![0]).toMatch(/marketing_opt_in = true/);
-  });
-
-  it("returns the mapped subscriber", async () => {
-    query.mockResolvedValue({ rows: [{ email: "a@b.co", unsubscribe_token: "tok" }] });
-    expect(await getSubscriber("a@b.co")).toEqual({ email: "a@b.co", unsubscribeToken: "tok" });
-  });
 });
 
 describe("unsubscribeByToken", () => {
@@ -102,6 +27,16 @@ describe("unsubscribeByToken", () => {
   it("treats a null rowCount as no match", async () => {
     query.mockResolvedValue({ rowCount: null });
     expect(await unsubscribeByToken("tok")).toBe(false);
+  });
+
+  it("counts as unsubscribed once the subscriber list has been deleted", async () => {
+    query.mockRejectedValue(Object.assign(new Error("no table"), { code: "42P01" }));
+    expect(await unsubscribeByToken("tok")).toBe(true);
+  });
+
+  it("surfaces any other database error", async () => {
+    query.mockRejectedValue(new Error("db down"));
+    await expect(unsubscribeByToken("tok")).rejects.toThrow("db down");
   });
 
   it("second call with the same token is false (idempotent unsubscribe)", async () => {

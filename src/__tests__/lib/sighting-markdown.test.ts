@@ -3,8 +3,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SightingMarkdown } from "@/components/ui/sighting-markdown";
 
-const render = (markdown: string, trustedImages = false) =>
-  renderToStaticMarkup(createElement(SightingMarkdown, { markdown, trustedImages }));
+const render = (markdown: string) =>
+  renderToStaticMarkup(createElement(SightingMarkdown, { markdown }));
 
 describe("SightingMarkdown (public text)", () => {
   it("renders an image from an allowed host", () => {
@@ -27,10 +27,6 @@ describe("SightingMarkdown (public text)", () => {
     expect(html).not.toContain("<img");
     expect(html).not.toContain("evil.example");
     expect(html).toContain("t"); // alt text survives
-  });
-
-  it("owner-authored (trusted) content may use any host", () => {
-    expect(render("![x](https://cdn.example.org/a.png)", true)).toContain("https://cdn.example.org/a.png");
   });
 
   it("still escapes raw HTML and neutralizes javascript: links", () => {

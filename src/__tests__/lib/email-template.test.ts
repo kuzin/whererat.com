@@ -50,13 +50,12 @@ describe("document shell", () => {
 });
 
 describe("escaping", () => {
-  it("escapes heading, preheader, eyebrow, footer note and unsubscribe URL", () => {
+  it("escapes heading, preheader, eyebrow, and footer note", () => {
     const { html } = render({
       heading: ATTACK,
       preheader: ATTACK,
       eyebrow: ATTACK,
       footerNote: ATTACK,
-      footerUnsubscribeUrl: `https://x/u?t=${ATTACK}`,
     });
     expect(html).not.toContain("<script>");
     expect(html).not.toContain("<img src=x");
@@ -68,7 +67,6 @@ describe("escaping", () => {
   it("escapes every built-in block type", () => {
     const { html } = render({
       blocks: [
-        { kind: "heading", text: ATTACK },
         { kind: "paragraph", text: ATTACK },
         { kind: "keyValue", rows: [{ label: ATTACK, value: ATTACK }] },
         { kind: "quote", text: ATTACK },
@@ -83,21 +81,7 @@ describe("escaping", () => {
     expect(html).not.toContain("onerror=alert(2)>");
   });
 
-  it("escapes topMasthead heading/eyebrow and renders subhead markdown only after escaping", () => {
-    const { html } = render({
-      topMasthead: { heading: ATTACK, eyebrow: ATTACK, subhead: `**bold** _it_ ${ATTACK}` },
-    });
-    expect(html).not.toContain("<script>");
-    expect(html).toContain("<strong>bold</strong>");
-    expect(html).toContain("<em>it</em>");
-  });
-
-  it("an `html` block is passed through verbatim (caller-owned markup)", () => {
-    const { html } = render({ blocks: [{ kind: "html", html: "<b id='raw'>x</b>" }] });
-    expect(html).toContain("<b id='raw'>x</b>");
-  });
-
-  // Paragraph text is user-controlled in news digests (the post body). A body that
+  // Paragraph text can carry text typed by the public. A body that
   // starts with "<span " is currently emitted as raw HTML instead of escaped.
   it("BUG: paragraph text starting with '<span ' bypasses escaping (HTML injection into emails)", () => {
     const { html } = render({
@@ -146,10 +130,6 @@ describe("blocks", () => {
     expect(render({ blocks: [b], centered: true }).html).toContain('<td align="center">');
   });
 
-  it("divider renders a rule", () => {
-    expect(render({ blocks: [{ kind: "divider" }] }).html).toContain("height:1px");
-  });
-
   it("paragraph supports muted and custom margins", () => {
     const muted = render({ blocks: [{ kind: "paragraph", text: "m", muted: true }] }).html;
     expect(muted).toContain("#57534e");
@@ -174,7 +154,7 @@ describe("blocks", () => {
   });
 });
 
-describe("masthead / emoji / eyebrow", () => {
+describe("emoji / eyebrow", () => {
   it("shows eyebrow, emoji and heading inside the card by default", () => {
     const { html } = render({ eyebrow: "New", emoji: "🐀" });
     expect(html).toContain("<h1");
@@ -182,31 +162,6 @@ describe("masthead / emoji / eyebrow", () => {
     expect(html).toContain(">New</p>");
   });
 
-  it("topMasthead suppresses the in-card eyebrow, emoji and heading", () => {
-    const { html } = render({
-      eyebrow: "InCardEyebrow",
-      emoji: "🧀",
-      heading: "InCardHeading",
-      topMasthead: { heading: "Masthead!" , emoji: "🐀", eyebrow: "Digest", subhead: "Sub" },
-    });
-    expect(html).not.toContain(">InCardEyebrow<");
-    expect(html).not.toContain("🧀");
-    expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toContain("Masthead!");
-    expect(html).toContain("Digest");
-    // The document <title> still carries email.heading.
-    expect(html).toContain("<title>InCardHeading</title>");
-  });
-});
-
-describe("unsubscribe footer", () => {
-  it("adds an unsubscribe link only when a URL is supplied", () => {
-    expect(render().html).not.toContain("Unsubscribe");
-    const { html, text } = render({ footerUnsubscribeUrl: "https://x/u?t=1" });
-    expect(html).toContain('href="https://x/u?t=1"');
-    expect(html).toContain("Unsubscribe</a>");
-    expect(text).toContain("Unsubscribe: https://x/u?t=1");
-  });
 });
 
 describe("plain-text part", () => {
@@ -221,7 +176,6 @@ describe("plain-text part", () => {
   it("renders each block type as readable text", () => {
     const { text } = render({
       blocks: [
-        { kind: "heading", text: "Sec" },
         { kind: "paragraph", text: "para" },
         { kind: "keyValue", rows: [{ label: "K", value: "V" }] },
         { kind: "quote", text: "l1\nl2" },
@@ -229,21 +183,14 @@ describe("plain-text part", () => {
         { kind: "gallery", images: [{ url: "/a" }, { url: "/b" }] },
         { kind: "gallery", images: [] },
         { kind: "button", button: { label: "Go", href: "https://x" } },
-        { kind: "divider" },
-        { kind: "html", html: "<b>x</b>", text: "plain x" },
-        { kind: "html", html: "<b>y</b>" },
       ],
     });
-    expect(text).toContain("Sec\n---");
     expect(text).toContain("para");
     expect(text).toContain("K: V");
     expect(text).toContain("> l1\n> l2");
     expect(text).toContain("(1 image attached");
     expect(text).toContain("(2 images attached");
     expect(text).toContain("Go: https://x");
-    expect(text).toContain("---");
-    expect(text).toContain("plain x");
-    expect(text).not.toContain("<b>");
   });
 
   it("text carries no HTML for plain content", () => {
@@ -253,15 +200,6 @@ describe("plain-text part", () => {
     // Plain text is not entity-escaped.
     expect(text).toContain("Hello <world>");
     expect(text).not.toContain("&lt;");
-  });
-
-  it("uses the topMasthead heading and subhead (not the card heading) in text", () => {
-    const { text } = render({
-      heading: "CardHeading",
-      topMasthead: { eyebrow: "dig", heading: "MastHead", subhead: "Subby" },
-    });
-    expect(text.split("\n").slice(0, 3)).toEqual(["DIG", "MastHead", "Subby"]);
-    expect(text).not.toContain("CardHeading");
   });
 
   it("mentions every button target present in the HTML (html/text parity)", () => {
@@ -275,40 +213,8 @@ describe("plain-text part", () => {
     }
   });
 
-  it("the tag/date chip is plain text in the text part and escaped (never raw markup) in the HTML", () => {
-    const { text, html } = render({
-      blocks: [
-        {
-          kind: "meta",
-          label: "Announcement",
-          date: "May 1, 2026",
-          colors: { bg: "#e0edff", color: "#1e40af", border: "#93c5fd" },
-        },
-      ],
-    });
-    expect(text).toContain("Announcement · May 1, 2026");
-    expect(text).not.toContain("<span");
-    expect(html).toContain(">Announcement</span>");
-  });
-
-  it("meta label, date and colours cannot inject markup or break out of the style attribute", () => {
-    const { html } = render({
-      blocks: [
-        {
-          kind: "meta",
-          label: '<img src=//evil.example/t.gif>',
-          date: '"><script>alert(1)</script>',
-          colors: { bg: 'red;"><img src=x onerror=alert(1)>', color: "#000", border: "#000" },
-        },
-      ],
-    });
-    expect(html).not.toContain("<img src=//evil.example");
-    expect(html).not.toContain("<script>alert(1)");
-    expect(html).not.toContain("onerror=alert(1)>");
-  });
-
-  it("the footer note is repeated in the plain-text part (it carries the unsubscribe link)", () => {
-    const { text } = render({ blocks: [], footerNote: "Unsubscribe: https://whererat.com/u?token=abc" });
-    expect(text).toContain("Unsubscribe: https://whererat.com/u?token=abc");
+  it("the footer note is repeated in the plain-text part ", () => {
+    const { text } = render({ blocks: [], footerNote: "Custom note" });
+    expect(text).toContain("Custom note");
   });
 });

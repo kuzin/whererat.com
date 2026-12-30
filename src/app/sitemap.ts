@@ -4,7 +4,7 @@ import { getMergedSightingsByMovie } from "@/lib/moderation-store";
 import { getMoviePath, type Sighting } from "@/lib/whererat";
 
 const BASE_URL = "https://whererat.com";
-const STATIC_PATHS = ["", "/news", "/submit", "/about", "/guidelines", "/privacy"];
+const STATIC_PATHS = ["", "/submit", "/about", "/guidelines", "/privacy"];
 
 // Without this the sitemap is prerendered once at build time, so movies added after a
 // deploy (approved community titles) would be missing until the next deploy.

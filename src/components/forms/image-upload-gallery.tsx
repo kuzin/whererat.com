@@ -4,7 +4,7 @@
  * Multi-image upload gallery with per-image drag-to-reposition + scroll-to-zoom.
  *
  * Adaptive UX:
- *   • Empty   → full drop zone, like `<ImageUploadBlock>`.
+ *   • Empty   → full drop zone.
  *   • Single  → just the active editor + alt text + "Add another" affordance.
  *   • Multi   → horizontal thumbnail strip on top, active editor below.
  *
@@ -302,7 +302,7 @@ export function ImageUploadGallery({
 
     // The thumbnail strip is the multi-image affordance. When `maxImages > 1` we show
     // it as soon as there's a slot — the strip's Add tile is the only "add another"
-    // entry point in that mode. When `maxImages === 1` (e.g. news cover image) we
+    // entry point in that mode. When `maxImages === 1` we
     // skip the strip entirely so the single editor stands on its own.
     const showThumbStrip = maxImages > 1;
 

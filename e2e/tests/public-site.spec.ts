@@ -77,8 +77,8 @@ test.describe("browsing the catalog", () => {
     await page.mouse.click(4, 700);
     await expect(panel).toHaveCount(0);
     await button.click();
-    await panel.getByRole("link", { name: "News" }).click();
-    await expect(page).toHaveURL(/\/news$/);
+    await panel.getByRole("link", { name: "Browse" }).click();
+    await expect(page).toHaveURL(/\/$/);
     await expect(panel).toHaveCount(0);
   });
 
@@ -207,10 +207,10 @@ test.describe("site pages", () => {
     });
   }
 
-  test("/news renders (an empty news feed is fine)", async ({ page }) => {
-    const response = await page.goto("/news");
+  test("old links to news posts land on the homepage", async ({ page }) => {
+    const response = await page.goto("/news?post=news-1");
     expect(response?.status()).toBe(200);
-    await expect(page.locator("main")).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/");
   });
 
   test("the sitemap lists movies, including ones added after the build", async ({ request }) => {

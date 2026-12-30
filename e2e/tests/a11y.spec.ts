@@ -1,7 +1,7 @@
 /** Automated accessibility scans (axe-core, WCAG 2.1 A/AA) of the pages people actually use. */
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "../fixtures";
-import { MOVIES, SERIES, query, seedNews, seedSeries, seedSightings } from "../support/db";
+import { MOVIES, SERIES, query, seedSeries, seedSightings } from "../support/db";
 
 async function scan(page: import("@playwright/test").Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -17,7 +17,6 @@ async function seed() {
   await seedSeries();
   await seedSightings(MOVIES.ratatouille, 4);
   await seedSightings(SERIES, 3, { kind: "series" });
-  await seedNews([{ id: "n-1", title: "Welcome", body: "Hello **world**", type: "announcement" }]);
 }
 
 for (const [name, path] of [
@@ -25,7 +24,6 @@ for (const [name, path] of [
   ["movie page", `/movies/${MOVIES.ratatouille.slug}`],
   ["show page", `/shows/${SERIES.slug}`],
   ["submit form", "/submit?for=tt7200001&title=Form%20Test%20Movie&year=2003"],
-  ["news", "/news"],
   ["login", "/login"],
   ["about", "/about"],
   ["guidelines", "/guidelines"],

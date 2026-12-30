@@ -39,7 +39,6 @@ const sections: InfoPageSection[] = [
             spam out.
           </li>
         </ul>
-        <p>The news emails are separate: you only get them after you confirm by email, and each one has an unsubscribe link.</p>
       </>
     ),
   },
