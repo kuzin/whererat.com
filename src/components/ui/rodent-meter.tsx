@@ -21,12 +21,13 @@ export function RodentMeter({ types, filled, size }: { types?: string[]; filled:
           className={`transition-opacity duration-200 ${i < lit ? "opacity-100" : "opacity-20 [--wr-brand-mark:currentColor]"}`}
         >
           {ratsOnly ? (
-            <RatMark pose={i % 2 ? "stand" : "sit"} size={size} facing={i % 4 > 1 ? "left" : "right"} />
+            <RatMark pose={i % 2 ? "stand" : "sit"} size={size} facing="right" />
           ) : (
             <RodentTypeIcon
               type={kinds[i % kinds.length]}
               size={Math.round(size * 1.2)}
-              className={`block text-[var(--wr-brand-mark)] ${i % 4 > 1 ? "-scale-x-100" : ""}`}
+              align="bottom"
+              className="block text-[var(--wr-brand-mark)]"
             />
           )}
         </span>
