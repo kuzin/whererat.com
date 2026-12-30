@@ -990,7 +990,6 @@ export type RatPresenceCaption =
   | `${string} apocalypse`;
 
 export type RatPresenceScale = {
-  slotsFilled: 1 | 2 | 3 | 4 | 5 | 6;
   caption: RatPresenceCaption;
   sublabel: string;
 };
@@ -999,12 +998,12 @@ export function getRatPresenceScale(estimatedCount: number, noun = "Rat"): RatPr
   let n = Math.floor(Number(estimatedCount));
   if (!Number.isFinite(n) || n < 1) n = 1;
   n = Math.min(999, n);
-  if (n === 1) return { slotsFilled: 1, caption: "Lone scout", sublabel: `A solitary ${noun.toLowerCase()}. Brave.` };
-  if (n <= 3) return { slotsFilled: 2, caption: "Small pack", sublabel: "A couple of friends." };
-  if (n <= 6) return { slotsFilled: 3, caption: "Merry mischief", sublabel: "The proper collective noun." };
-  if (n <= 15) return { slotsFilled: 4, caption: "Growing colony", sublabel: "Things are getting ratty." };
-  if (n <= 40) return { slotsFilled: 5, caption: `${noun} Swarm`, sublabel: "Someone call an exterminator." };
-  return { slotsFilled: 6, caption: `${noun} apocalypse`, sublabel: "We bow to our new overlords." };
+  if (n === 1) return { caption: "Lone scout", sublabel: `A solitary ${noun.toLowerCase()}. Brave.` };
+  if (n <= 3) return { caption: "Small pack", sublabel: "A couple of friends." };
+  if (n <= 6) return { caption: "Merry mischief", sublabel: "The proper collective noun." };
+  if (n <= 15) return { caption: "Growing colony", sublabel: "Things are getting ratty." };
+  if (n <= 40) return { caption: `${noun} Swarm`, sublabel: "Someone call an exterminator." };
+  return { caption: `${noun} apocalypse`, sublabel: "We bow to our new overlords." };
 }
 
 /**

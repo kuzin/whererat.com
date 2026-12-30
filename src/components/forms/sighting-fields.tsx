@@ -37,7 +37,7 @@ export function SwarmSignal({ count, rodentId = "rat", noun = "Rat" }: { count: 
         <span className="block text-base font-bold text-stone-900 dark:text-stone-50">{label}</span>
         {sublabel}
       </p>
-      <RodentMeter types={[rodentId]} filled={fill} size={24} />
+      <RodentMeter type={rodentId} filled={fill} size={24} />
     </>
   );
 }

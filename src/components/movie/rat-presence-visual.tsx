@@ -10,8 +10,9 @@ import {
   getRatPresenceScale,
   rodentSwarmNoun,
 } from "@/lib/whererat";
-import { RodentMeter } from "@/components/ui/rodent-meter";
+import { RodentTypeIcon } from "@/components/ui/rodent-type-icon";
 
+/** One icon for each type of rodent in a sighting, with a tooltip on how crowded the scene is. */
 export function SightingRatPresenceVisual({
   estimatedCount,
   rodentTypes,
@@ -22,6 +23,7 @@ export function SightingRatPresenceVisual({
   className?: string;
 }) {
   const scale = getRatPresenceScale(estimatedCount, rodentSwarmNoun(rodentTypes));
+  const types = rodentTypes?.length ? rodentTypes : ["rat"];
   const line = formatApproximateRatLine(estimatedCount, rodentTypes);
 
   return (
@@ -31,9 +33,11 @@ export function SightingRatPresenceVisual({
           <button
             type="button"
             aria-label={`On-screen presence: ${scale.caption}. ${line}.`}
-            className="inline-flex h-9 cursor-help touch-manipulation items-end pb-2 rounded-lg border border-transparent bg-transparent px-2 text-base leading-none outline-none hover:border-stone-400/30 focus-visible:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500/35 dark:hover:border-white/15"
+            className="inline-flex h-9 cursor-help touch-manipulation items-center gap-1.5 rounded-lg border border-transparent bg-transparent px-2 text-[var(--wr-brand-mark)] outline-none hover:border-stone-400/30 focus-visible:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500/35 dark:hover:border-white/15"
           >
-            <RodentMeter types={rodentTypes} filled={scale.slotsFilled} size={16} />
+            {types.map((type) => (
+              <RodentTypeIcon key={type} type={type} size={22} />
+            ))}
           </button>
         </TooltipTrigger>
         <TooltipContent

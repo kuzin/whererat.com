@@ -481,7 +481,6 @@ describe("buildMovieSightingsPath", () => {
 describe("getRatPresenceScale", () => {
   it("lone scout for 1 rat", () => {
     expect(getRatPresenceScale(1).caption).toBe("Lone scout");
-    expect(getRatPresenceScale(1).slotsFilled).toBe(1);
   });
 
   it("small pack for 2–3 rats", () => {

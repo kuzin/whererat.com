@@ -9,7 +9,7 @@ const meta: Meta<typeof SightingRatPresenceVisual> = {
     docs: {
       description: {
         component:
-          "Up to 6 rat-icon slots showing estimated on-screen presence intensity. Filled slots = active; gray = empty. Hover shows a Radix tooltip with the caption and count breakdown.",
+          "One icon for each type of rodent in the sighting. Hover shows a Radix tooltip with the caption and count breakdown.",
       },
     },
   },
