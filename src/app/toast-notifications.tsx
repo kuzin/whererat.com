@@ -85,9 +85,9 @@ export function ToastNotifications() {
       let tmdbWarning = false;
       if (tmdbBannerStatus === "ok") {
         lines.push("Banner updated");
-      } else if (tmdbBannerStatus === "failed" || tmdbBannerStatus === "not-configured") {
+      } else if (tmdbBannerStatus) {
         tmdbWarning = true;
-        lines.push("No banner found, so it uses the poster");
+        lines.push("TMDB had nothing new, so the cover and header may be the old ones");
       }
 
       return {

@@ -135,11 +135,14 @@ export type Movie = {
     metadataProvider:
     | "IMDb seed"
     | "OMDb via IMDb ID"
+    | "TMDB and OMDb"
     | "Licensed IMDb data"
     | "TMDB keyword seed";
     lastSyncedAt: string;
-    /** Last banner URL resolved during sync (used as stable default hero source). */
-    syncedHeaderBannerUrl?: string;
+    /** Header art from the last sync, or the one a moderator chose. null clears it. */
+    syncedHeaderBannerUrl?: string | null;
+    /** Fields a moderator edited by hand. A sync leaves these alone. */
+    manualFields?: string[];
     /** Single accent color override — palette is auto-derived from this. null explicitly clears a previously saved value. */
     overrideAccent?: string | null;
     /** Optional manual page color overrides used by the movie page. null explicitly clears a saved palette. */
@@ -157,8 +160,6 @@ export type Movie = {
     } | null;
     /** Raw snapshot of fields pulled from the most recent sync run. */
     syncSnapshot?: Record<string, unknown>;
-    /** Human-readable field labels that changed in the latest sync. */
-    lastSyncChangedFields?: string[];
     /** Screenplay / story credits (IMDb-style line). */
     writers?: string;
     /** Principal cast, comma-separated. */

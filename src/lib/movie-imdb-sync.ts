@@ -3,9 +3,9 @@ import { decodeEntities } from "@/lib/html-entities";
 import { isOffline } from "@/lib/offline";
 import { updateMovieOverride } from "@/lib/movie-edit-store";
 import { getCatalogMovies } from "@/lib/movie-catalog";
-import { fetchTmdbYoutubeTrailerKey } from "@/lib/tmdb-banner";
+import { fetchTmdbTitle, type TmdbResult, type TmdbTitle } from "@/lib/tmdb";
 import { upsizeAmazonPosterUrl } from "@/lib/amazon-poster-url";
-import { extractMoviePagePalette, deriveDarkMoviePagePalette, type MoviePagePalette } from "@/lib/movie-page-palette";
+import { extractMoviePagePalette, deriveDarkMoviePagePalette } from "@/lib/movie-page-palette";
 import type { ImdbImage, ImdbRelatedTitle, ImdbReview, ImdbVideo, Movie } from "@/lib/whererat";
 
 // ---------------------------------------------------------------------------
@@ -435,126 +435,142 @@ export async function fetchImdbMedia(
 // Combined sync
 // ---------------------------------------------------------------------------
 
+/** Every source was down or blocked, so there was nothing to save. */
+export class SyncSourcesDownError extends Error {}
+
+export type MovieSync = {
+  override: Partial<Movie>;
+  tmdb: TmdbResult["status"];
+  isSeries: boolean;
+};
+
+const splitList = (value: string | undefined) =>
+  omdbStr(value)?.split(",").map((item) => item.trim()).filter(Boolean);
+
+/** Leaves out what the sources didn't have, so a sync never blanks a stored value. */
+function definedOnly<T extends Record<string, unknown>>(fields: T): Partial<T> {
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as Partial<T>;
+}
+
 /**
- * Pull fresh metadata from OMDb and rat facts from IMDb's public GraphQL API,
- * then write them as an override for the given movie.
+ * Collect fresh details for a title without saving them.
  *
- * Safe to call fire-and-forget — all errors are swallowed so the caller is
- * never blocked on a network failure.
+ * - TMDB first: cover, header, plot, tagline, cast, original release year. OMDb's covers are 380px
+ *   wide, its long plots give endings away, and its years are often the US release.
+ * - OMDb: title, genres, credits, certificate, ratings, awards.
+ * - IMDb: rat trivia, reviews, related titles, stills and clips.
+ *
+ * Fields a moderator edited (`metadata.manualFields`) are left alone.
  */
-export async function syncMovieFromImdb(movie: Movie): Promise<void> {
+export async function buildMovieSync(movie: Movie): Promise<MovieSync | undefined> {
   const imdbId = movie.externalIds.imdb;
-  if (!imdbId) return;
   // Hermetic runs (e2e) must not call IMDb / OMDb / TMDB.
-  if (isOffline()) return;
+  if (!imdbId || isOffline()) return undefined;
 
   const apiKey = process.env.OMDB_API_KEY;
-
-  // Run all fetches in parallel
   const health: RequestHealth = { answered: 0, failed: 0 };
-  const [omdb, triviaEdges, reviewEdges, imdbRelated, imdbMedia, youtubeTrailerKey] = await requestHealth.run(
-    health,
-    () =>
-      Promise.all([
-        apiKey ? fetchOmdbData(imdbId, apiKey) : Promise.resolve(undefined),
-        fetchImdbTrivia(imdbId),
-        fetchImdbReviews(imdbId),
-        fetchImdbRelated(imdbId),
-        fetchImdbMedia(imdbId),
-        fetchTmdbYoutubeTrailerKey({ imdbId, tmdbId: movie.externalIds.tmdb }),
-      ]),
+  const [omdb, tmdb, triviaEdges, reviewEdges, imdbRelated, imdbMedia] = await requestHealth.run(health, () =>
+    Promise.all([
+      apiKey ? fetchOmdbData(imdbId, apiKey) : undefined,
+      fetchTmdbTitle(imdbId, { fresh: true }),
+      fetchImdbTrivia(imdbId),
+      fetchImdbReviews(imdbId),
+      fetchImdbRelated(imdbId),
+      fetchImdbMedia(imdbId),
+    ]),
   );
 
-  // If nothing answered (every IMDb request failed, and OMDb gave nothing), the sources are
-  // down or blocking us. Stamping "synced" would hide that and push the movie to the back of
-  // the stale-first order, so report it: resync counts an error and the cron log shows it.
-  // (IMDb answering with empty data is fine: there is simply nothing to add.)
-  if (health.answered === 0 && health.failed > 0 && !omdb && !youtubeTrailerKey) {
-    throw new Error(`IMDb sync for ${imdbId} failed: no source answered`);
+  // Stamping "synced" now would hide the outage and push the movie to the back of the
+  // stale-first order. (IMDb answering with empty data is fine: there is nothing to add.)
+  if (health.answered === 0 && health.failed > 0 && !omdb && tmdb.status !== "ok") {
+    throw new SyncSourcesDownError(`IMDb sync for ${imdbId} failed: no source answered`);
   }
 
+  const fromTmdb: TmdbTitle = tmdb.status === "ok" ? tmdb.title : {};
+  // With TMDB out of reach, a title that already has its data must not drop back to the weaker source.
+  const keepTmdbData =
+    (tmdb.status === "failed" || tmdb.status === "not-configured") &&
+    movie.metadata.metadataProvider === "TMDB and OMDb";
+  const fallback = <T,>(value: T) => (keepTmdbData ? undefined : value);
+
+  const omdbYear = Number.parseInt(omdb?.Year ?? "", 10) || undefined;
+  const totalSeasons = omdbStr(omdb?.totalSeasons ?? omdb?.TotalSeasons);
+  const totalEpisodes =
+    fromTmdb.episodeCount ??
+    (apiKey ? await fetchOmdbTotalEpisodeCount({ imdbId, apiKey, totalSeasonsRaw: totalSeasons }) : undefined);
+
+  const manual = new Set(movie.metadata.manualFields ?? []);
   const ratFacts = extractRatFacts(triviaEdges);
   const imdbReviews = extractReviews(reviewEdges);
+  const nonEmpty = <T,>(list: T[]) => (list.length > 0 ? list : undefined);
 
-  const runtimeMinutes = omdb?.Runtime
-    ? Number.parseInt(omdb.Runtime, 10) || undefined
-    : undefined;
-  const genres = omdbStr(omdb?.Genre)
-    ? omdb!.Genre!.split(",").map((g) => g.trim()).filter(Boolean)
-    : undefined;
-  const productionCountries = omdbStr(omdb?.Country)
-    ? omdb!.Country!.split(",").map((c) => c.trim()).filter(Boolean)
-    : undefined;
-  const posterUrl =
-    omdb?.Poster && omdb.Poster !== "N/A" ? omdb.Poster : undefined;
+  const fields = definedOnly({
+    title: omdbStr(omdb?.Title),
+    releaseYear: fromTmdb.releaseYear ?? fallback(omdbYear),
+    runtimeMinutes: Number.parseInt(omdb?.Runtime ?? "", 10) || fromTmdb.runtimeMinutes,
+    genres: splitList(omdb?.Genre),
+    summary: fromTmdb.overview ?? fallback(omdbStr(omdb?.Plot)),
+    posterUrl: fromTmdb.posterUrl ?? fallback(omdbStr(omdb?.Poster) && upsizeAmazonPosterUrl(omdb!.Poster!)),
+  });
+  const details = definedOnly({
+    tagline: fromTmdb.tagline,
+    cast: fromTmdb.cast ?? fallback(omdbStr(omdb?.Actors)),
+    rating: omdbStr(omdb?.Rated),
+    director: omdbStr(omdb?.Director) ?? fromTmdb.director,
+    writers: omdbStr(omdb?.Writer),
+    imdbRating: omdbStr(omdb?.imdbRating),
+    imdbVotes: omdbStr(omdb?.imdbVotes),
+    metascore: omdbStr(omdb?.Metascore),
+    awards: omdbStr(omdb?.Awards),
+    originalLanguage: omdbStr(omdb?.Language),
+    productionCountries: splitList(omdb?.Country),
+    syncedHeaderBannerUrl: fromTmdb.backdropUrl,
+  });
+  const unedited = <T extends object>(values: T) =>
+    Object.fromEntries(Object.entries(values).filter(([key]) => !manual.has(key))) as T;
+  const saved = unedited(fields);
 
-  // Extract palette from poster (best-effort, stored so page loads skip re-processing)
-  const paletteSourceUrl = upsizeAmazonPosterUrl(posterUrl ?? movie.posterUrl) || posterUrl || movie.posterUrl;
-  let syncedPalette: MoviePagePalette | null = null;
-  let syncedPaletteDark: MoviePagePalette | null = null;
-  if (paletteSourceUrl) {
-    try {
-      const p = await extractMoviePagePalette(paletteSourceUrl);
-      if (p) {
-        syncedPalette = p;
-        syncedPaletteDark = deriveDarkMoviePagePalette(p);
-      }
-    } catch {
-      // palette extraction is best-effort
-    }
-  }
-  const totalEpisodes = apiKey
-    ? await fetchOmdbTotalEpisodeCount({
-      imdbId,
-      apiKey,
-      totalSeasonsRaw: omdb?.totalSeasons ?? omdb?.TotalSeasons,
-    })
-    : undefined;
-  const prevSyncSnapshot =
-    movie.metadata.syncSnapshot && typeof movie.metadata.syncSnapshot === "object"
-      ? movie.metadata.syncSnapshot
-      : {};
-  const nextSyncSnapshot: Record<string, unknown> = {
-    ...prevSyncSnapshot,
-    ...(omdb?.Year ? { Year: omdb.Year } : {}),
-    ...(omdbStr(omdb?.Type) ? { Type: omdb!.Type } : {}),
-    ...(omdbStr(omdb?.totalSeasons) ? { totalSeasons: omdb!.totalSeasons } : {}),
-    ...(omdbStr(omdb?.TotalSeasons) ? { TotalSeasons: omdb!.TotalSeasons } : {}),
-    ...(Number.isFinite(totalEpisodes) ? { totalEpisodes } : {}),
+  const palette = await extractMoviePagePalette(saved.posterUrl ?? movie.posterUrl).catch(() => null);
+
+  const syncSnapshot: Record<string, unknown> = {
+    ...movie.metadata.syncSnapshot,
+    ...fields,
+    ...details,
+    ...definedOnly({ Year: omdb?.Year, Type: omdbStr(omdb?.Type), totalSeasons, totalEpisodes }),
   };
 
-  await updateMovieOverride(movie.id, {
-    ...(omdb && omdbStr(omdb.Title) ? { title: omdb.Title } : {}),
-    ...(omdb?.Year ? { releaseYear: Number.parseInt(omdb.Year, 10) || movie.releaseYear } : {}),
-    ...(runtimeMinutes ? { runtimeMinutes } : {}),
-    ...(genres ? { genres } : {}),
-    ...(omdb && omdbStr(omdb.Plot) ? { summary: omdb.Plot } : {}),
-    ...(posterUrl ? { posterUrl } : {}),
-    metadata: {
-      ...movie.metadata,
-      ...(omdb && omdbStr(omdb.Rated) ? { rating: omdb.Rated } : {}),
-      ...(omdb && omdbStr(omdb.Director) ? { director: omdb.Director } : {}),
-      ...(omdb && omdbStr(omdb.Writer) ? { writers: omdb.Writer } : {}),
-      ...(omdb && omdbStr(omdb.Actors) ? { cast: omdb.Actors } : {}),
-      ...(omdb && omdbStr(omdb.imdbRating) ? { imdbRating: omdb.imdbRating } : {}),
-      ...(omdb && omdbStr(omdb.imdbVotes) ? { imdbVotes: omdb.imdbVotes } : {}),
-      ...(omdb && omdbStr(omdb.Metascore) ? { metascore: omdb.Metascore } : {}),
-      ...(omdb && omdbStr(omdb.Awards) ? { awards: omdb.Awards } : {}),
-      ...(omdb && omdbStr(omdb.Language) ? { originalLanguage: omdb.Language } : {}),
-      ...(productionCountries ? { productionCountries } : {}),
-      metadataProvider: "OMDb via IMDb ID",
-      lastSyncedAt: new Date().toISOString().slice(0, 10),
-      syncSnapshot: nextSyncSnapshot,
-      ...(ratFacts.length > 0 ? { ratFacts } : {}),
-      ...(imdbReviews.length > 0 ? { imdbReviews } : {}),
-      ...(imdbRelated.length > 0 ? { imdbRelated } : {}),
-      ...(imdbMedia.videos.length > 0 ? { imdbVideos: imdbMedia.videos } : {}),
-      ...(imdbMedia.images.length > 0 ? { imdbImages: imdbMedia.images } : {}),
-      ...(youtubeTrailerKey ? { youtubeTrailerKey } : {}),
-      ...(syncedPalette ? { syncedPalette } : {}),
-      ...(syncedPaletteDark ? { syncedPaletteDark } : {}),
+  return {
+    tmdb: tmdb.status,
+    isSeries: syncSnapshot.Type === "series",
+    override: {
+      ...saved,
+      ...(fromTmdb.backdropUrl && !manual.has("syncedHeaderBannerUrl") ? { backdropUrl: fromTmdb.backdropUrl } : {}),
+      metadata: {
+        ...movie.metadata,
+        ...unedited(details),
+        metadataProvider: tmdb.status === "ok" || keepTmdbData ? "TMDB and OMDb" : "OMDb via IMDb ID",
+        lastSyncedAt: new Date().toISOString().slice(0, 10),
+        syncSnapshot,
+        ...definedOnly({
+          ratFacts: nonEmpty(ratFacts),
+          imdbReviews: nonEmpty(imdbReviews),
+          imdbRelated: nonEmpty(imdbRelated),
+          imdbVideos: nonEmpty(imdbMedia.videos),
+          imdbImages: nonEmpty(imdbMedia.images),
+          youtubeTrailerKey: fromTmdb.youtubeTrailerKey,
+          syncedPalette: palette ?? undefined,
+          syncedPaletteDark: palette ? deriveDarkMoviePagePalette(palette) : undefined,
+        }),
+      },
     },
-  });
+  };
+}
+
+/** Fetch and save. Used by approvals, the nightly job and the "Resync" buttons alike. */
+export async function syncMovieFromImdb(movie: Movie): Promise<MovieSync | undefined> {
+  const sync = await buildMovieSync(movie);
+  if (sync) await updateMovieOverride(movie.id, sync.override);
+  return sync;
 }
 
 export type ResyncAllCatalogMoviesOptions = {
