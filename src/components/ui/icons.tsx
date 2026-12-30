@@ -27,7 +27,6 @@ function strokeIcon(paths: ReactNode) {
 export const SearchIcon = strokeIcon(<><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></>);
 export const MenuIcon = strokeIcon(<><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></>);
 export const CloseIcon = strokeIcon(<><path d="m6 6 12 12" /><path d="M18 6 6 18" /></>);
-export const NewsIcon = strokeIcon(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 8h5v4H7z" /><path d="M16 8h1" /><path d="M16 12h1" /><path d="M7 16h10" /></>);
 export const SortIcon = strokeIcon(<><path d="M4 6h16" /><path d="M7 12h10" /><path d="M10 18h4" /></>);
 export const CodeIcon = strokeIcon(<><path d="m16 18 6-6-6-6" /><path d="m8 6-6 6 6 6" /></>);
 export const LinkIcon = strokeIcon(<><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></>);

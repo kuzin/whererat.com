@@ -36,9 +36,6 @@ vi.mock("@/lib/moderation-notify", () => ({
 vi.mock("@/lib/submitter-notify", () => ({
   notifySubmitterOfReceipt: vi.fn(),
 }));
-vi.mock("@/lib/email-preferences-store", () => ({
-  upsertMarketingOptIn: vi.fn(),
-}));
 
 import { executePublicSightingSubmit } from "@/lib/public-sighting-submit";
 import { addSubmission } from "@/lib/moderation-store";
@@ -46,7 +43,6 @@ import { findCatalogMovieForSubmission } from "@/lib/movie-catalog";
 import { persistSightingFiles, parseSightingImageGalleryForm } from "@/lib/media-storage";
 import { notifyOwnerOfNewSubmission } from "@/lib/moderation-notify";
 import { notifySubmitterOfReceipt } from "@/lib/submitter-notify";
-import { upsertMarketingOptIn } from "@/lib/email-preferences-store";
 import { MAX_OTHER_RODENT_LABEL_LENGTH, RODENT_TYPE_OPTIONS } from "@/lib/whererat";
 
 const mockAdd = vi.mocked(addSubmission);
@@ -55,7 +51,6 @@ const mockPersist = vi.mocked(persistSightingFiles);
 const mockGallery = vi.mocked(parseSightingImageGalleryForm);
 const mockNotifyOwner = vi.mocked(notifyOwnerOfNewSubmission);
 const mockNotifySubmitter = vi.mocked(notifySubmitterOfReceipt);
-const mockOptIn = vi.mocked(upsertMarketingOptIn);
 
 let ipCounter = 0;
 /** Unique IP per call so the module-level rate-limit map never interferes. */
@@ -97,7 +92,6 @@ beforeEach(() => {
   mockGallery.mockReset().mockResolvedValue([]);
   mockNotifyOwner.mockReset().mockResolvedValue(undefined);
   mockNotifySubmitter.mockReset().mockResolvedValue(undefined);
-  mockOptIn.mockReset().mockResolvedValue(undefined);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -599,7 +593,7 @@ describe("moviePosterUrl", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Submitter e-mail / marketing opt-in
+// Submitter e-mail
 // ─────────────────────────────────────────────────────────────────────────────
 describe("submitterEmail", () => {
   it.each([
@@ -643,63 +637,17 @@ describe("submitterEmail", () => {
   });
 });
 
-describe("marketingOptIn (double opt-in: the form only OFFERS the subscription)", () => {
-  const offerArg = () => mockNotifySubmitter.mock.calls.at(-1)?.[1] as { offerNewsOptIn?: boolean } | undefined;
-
-  it("never stores an address from the form itself, even when ticked", async () => {
-    const fd = makeForm({ submitterEmail: "a@example.com" });
-    fd.set("marketingOptIn", "on");
-    await executePublicSightingSubmit(fd, nextIp());
-    expect(mockOptIn).not.toHaveBeenCalled();
-  });
-
-  it("ticked with a valid email asks the receipt e-mail to carry the confirm link", async () => {
-    const fd = makeForm({ submitterEmail: "a@example.com" });
-    fd.set("marketingOptIn", "on");
-    await executePublicSightingSubmit(fd, nextIp());
-    await Promise.resolve();
-    expect(offerArg()).toEqual({ offerNewsOptIn: true });
-  });
-
-  it("is not offered when no email is supplied", async () => {
-    const fd = makeForm();
-    fd.set("marketingOptIn", "on");
-    await executePublicSightingSubmit(fd, nextIp());
-    await Promise.resolve();
-    expect(offerArg()).toEqual({ offerNewsOptIn: false });
-  });
-
-  it("is not offered when the email is invalid", async () => {
-    const fd = makeForm({ submitterEmail: "not an email" });
-    fd.set("marketingOptIn", "on");
-    await executePublicSightingSubmit(fd, nextIp());
-    await Promise.resolve();
-    expect(offerArg()).toEqual({ offerNewsOptIn: false });
-  });
-
-  it.each(["true", "1", "yes", "ON", "off", ""])("value %j is not an opt-in (only exact 'on')", async (v) => {
-    const fd = makeForm({ submitterEmail: "a@example.com" });
-    fd.set("marketingOptIn", v);
-    await executePublicSightingSubmit(fd, nextIp());
-    await Promise.resolve();
-    expect(offerArg()).toEqual({ offerNewsOptIn: false });
-  });
-
+describe("receipt e-mail", () => {
   it("a failing receipt e-mail never fails the submission", async () => {
     mockNotifySubmitter.mockRejectedValueOnce(new Error("resend down"));
-    const fd = makeForm({ submitterEmail: "a@example.com" });
-    fd.set("marketingOptIn", "on");
-    const r = await executePublicSightingSubmit(fd, nextIp());
+    const r = await submit({ submitterEmail: "a@example.com" });
     expect(r.ok).toBe(true);
   });
 
-  it("no receipt (and so no offer) when the submission itself failed", async () => {
+  it("is not sent when the submission itself failed", async () => {
     mockNotifySubmitter.mockClear();
     mockAdd.mockRejectedValueOnce(new Error("boom"));
-    const fd = makeForm({ submitterEmail: "a@example.com" });
-    fd.set("marketingOptIn", "on");
-    await executePublicSightingSubmit(fd, nextIp());
+    await submit({ submitterEmail: "a@example.com" });
     expect(mockNotifySubmitter).not.toHaveBeenCalled();
-    expect(mockOptIn).not.toHaveBeenCalled();
   });
 });

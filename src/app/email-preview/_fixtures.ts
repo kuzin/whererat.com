@@ -6,8 +6,7 @@ import type { Submission } from "@/lib/whererat";
 
 /**
  * Call at the top of every email-preview route. Owner only, like the other owner
- * controls (these used to 404 in production, which also blanked the live preview in the
- * newsletter composer). Returns the origin the preview's links and brand images use, so
+ * controls (these used to 404 in production). Returns the origin the preview's links and brand images use, so
  * they resolve on whichever host is serving it.
  */
 export async function requirePreviewOwner(request: Request): Promise<string> {
@@ -58,7 +57,6 @@ const PREVIEWS = [
   { slug: "submitter-receipt", label: "Submitter", sublabel: "receipt" },
   { slug: "submitter-approved", label: "Submitter", sublabel: "approved" },
   { slug: "submitter-declined", label: "Submitter", sublabel: "declined" },
-  { slug: "newsletter", label: "Newsletter", sublabel: "news post" },
 ] as const;
 
 export type PreviewSlug = (typeof PREVIEWS)[number]["slug"];

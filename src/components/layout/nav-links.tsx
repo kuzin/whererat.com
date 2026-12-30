@@ -5,7 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ModeratorSession } from "@/lib/auth";
-import { CloseIcon, FilmIcon, MenuIcon, NewsIcon, PencilIcon, ShieldIcon } from "@/components/ui/icons";
+import { CloseIcon, FilmIcon, MenuIcon, PencilIcon, ShieldIcon } from "@/components/ui/icons";
 
 export function NavLinks({ session }: { session?: ModeratorSession }) {
   const pathname = usePathname();
@@ -55,7 +55,6 @@ export function NavLinks({ session }: { session?: ModeratorSession }) {
   const desktopLinks = (
     <>
       {ghostLink("/", "Browse")}
-      {ghostLink("/news", "News")}
       {session ? ghostLink("/moderation", "Moderate") : null}
       <Link
         className="wr-btn-primary"
@@ -130,7 +129,6 @@ export function NavLinks({ session }: { session?: ModeratorSession }) {
           className="wr-mobile-nav-enter absolute right-4 top-[calc(100%+0.5rem)] z-40 grid w-60 gap-0.5 rounded-2xl border border-[var(--wr-input-border)] bg-[var(--wr-card-bg)] p-1.5 shadow-overlay sm:right-6 md:hidden"
         >
           {mobileItem("/", "Browse", <FilmIcon size={20} />)}
-          {mobileItem("/news", "News", <NewsIcon size={20} />)}
           {mobileItem("/submit", "Submit a sighting", <PencilIcon size={20} />, "min-[360px]:hidden")}
           {session ? (
             <>

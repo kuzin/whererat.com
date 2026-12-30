@@ -67,7 +67,7 @@ async function persistSightingUploadsFromForm(formData: FormData): Promise<Sight
   return persistSightingFiles(capped, MAX_SIGHTING_UPLOAD_BYTES);
 }
 
-/** Side effects after the row is saved (emails, opt-in) must never change the response. */
+/** Side effects after the row is saved (emails) must never change the response. */
 function fireAndForget(task: () => unknown): void {
   void (async () => {
     try {
@@ -234,12 +234,7 @@ export async function executePublicSightingSubmit(
     if (!options?.skipModerationNotify) {
       fireAndForget(() => notifyOwnerOfNewSubmission(submissionRow, existingMovie?.slug));
     }
-    // Ticking the opt-in box only asks us to *offer* the subscription: the receipt
-    // e-mail carries a confirm link, and nothing is stored until it's clicked.
-    const marketingOptIn = formData.get("marketingOptIn") === "on";
-    fireAndForget(() =>
-      notifySubmitterOfReceipt(submissionRow, { offerNewsOptIn: Boolean(submitterEmail) && marketingOptIn }),
-    );
+    fireAndForget(() => notifySubmitterOfReceipt(submissionRow));
 
     return {
       ok: true,

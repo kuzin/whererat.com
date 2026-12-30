@@ -1,25 +1,20 @@
 /**
  * The receipt / decision e-mails are sent to an address the *public submitter*
  * typed in, containing text the submitter typed in. Uses the real
- * submitter-notify + email-template; sending, auth and the subscriber lookup
- * are mocked.
+ * submitter-notify + email-template; sending and auth are mocked.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/email-send", () => ({ sendBrandedEmail: vi.fn() }));
-vi.mock("@/lib/email-preferences-store", () => ({ getSubscriber: vi.fn() }));
 vi.mock("@/lib/auth", () => ({
   getModeratorAccounts: vi.fn(() => [{ id: "admin", email: "Admin@WhereRat.com" }]),
-  signForPurpose: vi.fn(() => "test-signature"),
 }));
 
 import { notifySubmitterOfReceipt, notifySubmitterOfDecision } from "@/lib/submitter-notify";
 import { sendBrandedEmail } from "@/lib/email-send";
-import { getSubscriber } from "@/lib/email-preferences-store";
 import type { Submission } from "@/lib/whererat";
 
 const mockSend = vi.mocked(sendBrandedEmail);
-const mockSubscriber = vi.mocked(getSubscriber);
 
 const sub = (over: Partial<Submission> = {}): Submission => ({
   id: "s1",
@@ -40,7 +35,6 @@ const sub = (over: Partial<Submission> = {}): Submission => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mockSend.mockReset().mockResolvedValue(undefined);
-  mockSubscriber.mockReset().mockResolvedValue(undefined);
 });
 
 describe("notifySubmitterOfReceipt", () => {
@@ -82,57 +76,9 @@ describe("notifySubmitterOfReceipt", () => {
     expect(mockSend.mock.calls[0]![0].subject).not.toMatch(/[\r\n]/);
   });
 
-  it("BUG: the opted-in-subscriber footer is HTML but gets HTML-escaped, so the receipt shows raw '<br><span …>' text and the Unsubscribe link is not clickable", async () => {
-    mockSubscriber.mockResolvedValueOnce({ email: "alice@example.com", unsubscribeToken: "tok123" });
-    await notifySubmitterOfReceipt(sub());
-    const { html } = mockSend.mock.calls[0]![0];
-    expect(html).toContain('<a href="https://whererat.com/unsubscribed?token=tok123"');
-    expect(html).not.toContain("&lt;span");
-  });
-
-  it("BUG: a failing subscriber lookup makes notifySubmitterOfReceipt reject (module promises 'never throw'; caller uses `void` => unhandled rejection)", async () => {
-    mockSubscriber.mockRejectedValueOnce(new Error("db down"));
+  it("never rejects when sending fails: callers don't await it", async () => {
+    mockSend.mockRejectedValue(new Error("resend down"));
     await expect(notifySubmitterOfReceipt(sub())).resolves.toBeUndefined();
-  });
-
-  it("BUG: a failing subscriber lookup makes notifySubmitterOfDecision reject instead of being best-effort", async () => {
-    mockSubscriber.mockRejectedValueOnce(new Error("db down"));
     await expect(notifySubmitterOfDecision(sub(), "approved")).resolves.toBeUndefined();
-  });
-});
-
-describe("news opt-in confirmation in the receipt e-mail", () => {
-  const sent = () => mockSend.mock.calls.at(-1)![0];
-
-  it("offered + not subscribed -> a confirm button with a signed link, and a plain-text link", async () => {
-    await notifySubmitterOfReceipt(sub(), { offerNewsOptIn: true });
-    const { html, text } = sent();
-    expect(html).toContain("Yes, send me updates");
-    expect(html).toMatch(/href="https:\/\/[^"]*\/confirm-subscription\?token=[^"]+"/);
-    expect(text).toContain("/confirm-subscription?token=");
-  });
-
-  it("not offered -> no confirm button", async () => {
-    await notifySubmitterOfReceipt(sub());
-    await notifySubmitterOfReceipt(sub(), { offerNewsOptIn: false });
-    for (const [mail] of mockSend.mock.calls) expect(mail.html).not.toContain("confirm-subscription");
-  });
-
-  it("offered but already subscribed -> no confirm button, unsubscribe link instead", async () => {
-    mockSubscriber.mockResolvedValue({ email: "alice@example.com", unsubscribeToken: "tok123" });
-    await notifySubmitterOfReceipt(sub(), { offerNewsOptIn: true });
-    expect(sent().html).not.toContain("confirm-subscription");
-    expect(sent().html).toContain("/unsubscribed?token=tok123");
-  });
-
-  it("the confirm link is for the submitter's own address only (not a moderator's)", async () => {
-    await notifySubmitterOfReceipt(sub({ submitterEmail: "admin@whererat.com" }), { offerNewsOptIn: true });
-    expect(mockSend).not.toHaveBeenCalled();
-  });
-
-  it("decision e-mails never carry a confirm button", async () => {
-    await notifySubmitterOfDecision(sub(), "approved");
-    await notifySubmitterOfDecision(sub(), "rejected");
-    for (const [mail] of mockSend.mock.calls) expect(mail.html).not.toContain("confirm-subscription");
   });
 });

@@ -11,9 +11,7 @@
 import { sendBrandedEmail } from "@/lib/email-send";
 import { renderBrandedEmail, type EmailContentBlock } from "@/lib/email-template";
 import { type Submission } from "@/lib/whererat";
-import { optInConfirmUrl } from "@/lib/opt-in-token";
 import { oneLine } from "@/lib/submission-input";
-import { getSubscriber } from "@/lib/email-preferences-store";
 import { getModeratorAccounts } from "@/lib/auth";
 
 function siteUrl(): string {
@@ -38,19 +36,7 @@ function movieDisplay(submission: Submission): string {
 
 const SUBMITTER_FOOTER = "You're receiving this because you submitted a sighting to WhereRat.";
 
-async function getFooter(
-  email?: string,
-): Promise<{ footerNote: string; footerUnsubscribeUrl?: string }> {
-  if (!email) return { footerNote: SUBMITTER_FOOTER };
-  const subscriber = await getSubscriber(email);
-  if (!subscriber) return { footerNote: SUBMITTER_FOOTER };
-  return {
-    footerNote: SUBMITTER_FOOTER,
-    footerUnsubscribeUrl: `${siteUrl()}/unsubscribed?token=${encodeURIComponent(subscriber.unsubscribeToken)}`,
-  };
-}
-
-async function buildReceiptEmail(submission: Submission, offerNewsOptIn: boolean) {
+function buildReceiptEmail(submission: Submission) {
   const headline = oneLine(submission.title?.trim() || movieDisplay(submission));
   const subject = `We got your sighting: ${headline}`;
 
@@ -70,53 +56,28 @@ async function buildReceiptEmail(submission: Submission, offerNewsOptIn: boolean
     },
   ];
 
-  // They ticked "send me updates" on the form. An address typed into a public form
-  // proves nothing, so subscribing needs a click from the mailbox owner. Skipped
-  // if they're already subscribed (the footer then shows the unsubscribe link).
-  const footer = await getFooter(submission.submitterEmail);
-  if (offerNewsOptIn && submission.submitterEmail && !footer.footerUnsubscribeUrl) {
-    blocks.push(
-      { kind: "divider" },
-      {
-        kind: "paragraph",
-        text: "You asked to hear about new WhereRat updates. Confirm below and we'll add this address. If it wasn't you, just ignore this.",
-        muted: true,
-      },
-      {
-        kind: "button",
-        button: {
-          label: "Yes, send me updates",
-          href: optInConfirmUrl(siteUrl(), submission.submitterEmail),
-        },
-      },
-    );
-  }
-
   const { html, text } = renderBrandedEmail({
     preheader: `Your sighting “${headline}” is in the moderation queue.`,
     heading: "Thanks for the sighting!",
     emoji: "🐀",
     centered: true,
-    ...footer,
+    footerNote: SUBMITTER_FOOTER,
     blocks,
   });
 
   return { subject, html, text };
 }
 
-export async function notifySubmitterOfReceipt(
-  submission: Submission,
-  options?: { offerNewsOptIn?: boolean },
-): Promise<void> {
+export async function notifySubmitterOfReceipt(submission: Submission): Promise<void> {
   try {
-    await sendReceipt(submission, options?.offerNewsOptIn === true);
+    await sendReceipt(submission);
   } catch (error) {
     // Best-effort: a failed e-mail must never fail (or crash after) the submission.
     console.error("[submitter-notify] receipt failed:", error);
   }
 }
 
-async function sendReceipt(submission: Submission, offerNewsOptIn: boolean): Promise<void> {
+async function sendReceipt(submission: Submission): Promise<void> {
   const to = submission.submitterEmail?.trim();
   if (!to) return;
 
@@ -124,11 +85,11 @@ async function sendReceipt(submission: Submission, offerNewsOptIn: boolean): Pro
   const moderatorEmails = getModeratorAccounts().map((m) => m.email.toLowerCase());
   if (moderatorEmails.includes(to.toLowerCase())) return;
 
-  const { subject, html, text } = await buildReceiptEmail(submission, offerNewsOptIn);
+  const { subject, html, text } = buildReceiptEmail(submission);
   await sendBrandedEmail({ to, subject, html, text, logTag: "submitter-notify" });
 }
 
-async function buildApprovedEmail(submission: Submission) {
+function buildApprovedEmail(submission: Submission) {
   const headline = oneLine(submission.title?.trim() || movieDisplay(submission));
   const subject = `Your sighting was approved: ${headline}`;
   const firstName = submission.submittedBy?.trim().split(/\s+/)[0];
@@ -149,14 +110,14 @@ async function buildApprovedEmail(submission: Submission) {
     heading: "Your sighting was approved!",
     emoji: "🎉",
     centered: true,
-    ...(await getFooter(submission.submitterEmail)),
+    footerNote: SUBMITTER_FOOTER,
     blocks,
   });
 
   return { subject, html, text };
 }
 
-async function buildRejectedEmail(submission: Submission) {
+function buildRejectedEmail(submission: Submission) {
   const headline = oneLine(submission.title?.trim() || movieDisplay(submission));
   const subject = `Update on your WhereRat sighting: ${headline}`;
   const firstName = submission.submittedBy?.trim().split(/\s+/)[0];
@@ -177,7 +138,7 @@ async function buildRejectedEmail(submission: Submission) {
     heading: "Not quite this time.",
     emoji: "🐭",
     centered: true,
-    ...(await getFooter(submission.submitterEmail)),
+    footerNote: SUBMITTER_FOOTER,
     blocks,
   });
 
@@ -208,8 +169,8 @@ async function sendDecision(
 
   const { subject, html, text } =
     decision === "approved"
-      ? await buildApprovedEmail(submission)
-      : await buildRejectedEmail(submission);
+      ? buildApprovedEmail(submission)
+      : buildRejectedEmail(submission);
 
   await sendBrandedEmail({ to, subject, html, text, logTag: "submitter-notify" });
 }

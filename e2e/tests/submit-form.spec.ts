@@ -52,14 +52,6 @@ test.describe("submitting a sighting", () => {
     expect(await query(`select 1 from submissions`)).toHaveLength(0);
   });
 
-  test("ticking the newsletter box stores nothing: subscribing needs the e-mailed confirmation", async ({ page }) => {
-    await page.goto(PREFILL);
-    await fillSubmitForm(page, { email: "someone@example.com", optIn: true });
-    await submitForm(page);
-    await expect(page).toHaveURL(/status=queued/);
-    expect(await query(`select 1 from email_preferences`)).toHaveLength(0);
-  });
-
   test("an attached image is stored; an HTML file renamed .png is rejected but the sighting still saves", async ({ page }) => {
     await page.goto(PREFILL);
     await fillSubmitForm(page);

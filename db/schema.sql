@@ -188,29 +188,6 @@ alter table submissions add column if not exists rodent_types text[] not null de
 alter table submissions add column if not exists other_rodent_label text;
 alter table sightings add column if not exists other_rodent_label text;
 
--- News items (owner-curated posts shown on /news)
-create table if not exists news_items (
-  id text primary key,
-  title text not null,
-  body text not null,
-  type text not null check (type in ('announcement', 'product-news', 'community', 'update')),
-  image_url text,
-  image_alt text,
-  image_position_x float not null default 50,
-  image_position_y float not null default 50,
-  image_zoom float not null default 1,
-  author_id text not null,
-  author_name text not null,
-  author_avatar_url text not null,
-  published_at timestamptz,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
-alter table news_items add column if not exists image_position_x float not null default 50;
-alter table news_items add column if not exists image_position_y float not null default 50;
-alter table news_items add column if not exists image_zoom float not null default 1;
-
 -- Per-image positioning (drag-to-reposition / scroll-to-zoom) on submission + sighting
 -- galleries. Legacy rows default to centered, 1× zoom — visually identical to the old
 -- object-cover behavior.
@@ -220,35 +197,6 @@ alter table sighting_images add column if not exists image_zoom float not null d
 alter table submission_images add column if not exists image_position_x float not null default 50;
 alter table submission_images add column if not exists image_position_y float not null default 50;
 alter table submission_images add column if not exists image_zoom float not null default 1;
-
--- Newsletter digest sends: one row per "Send digest" action from the
--- moderation Compose newsletter modal, plus a join table of which news
--- items were included. Lets us hide already-newslettered posts in the
--- composer and surface a history of past sends.
-create table if not exists newsletter_sends (
-  id text primary key,
-  sent_at timestamptz not null default now(),
-  sent_by_id text not null,
-  sent_by_name text not null,
-  recipient_count int not null default 0,
-  subject text not null
-);
-create table if not exists newsletter_send_items (
-  newsletter_send_id text not null references newsletter_sends(id) on delete cascade,
-  news_item_id text not null references news_items(id) on delete cascade,
-  sort_order int not null default 0,
-  primary key (newsletter_send_id, news_item_id)
-);
-create index if not exists newsletter_send_items_news_idx on newsletter_send_items(news_item_id);
-
--- Email preferences (marketing opt-in, keyed by email)
-create table if not exists email_preferences (
-  email text primary key,
-  marketing_opt_in boolean not null default false,
-  unsubscribe_token text not null unique default encode(gen_random_bytes(32), 'hex'),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
 
 -- Shared rate-limit counters (one row per key; fixed window). Used by public
 -- submissions so limits hold across serverless instances. The app falls back to
