@@ -37,7 +37,7 @@ apps/mobile/        Expo Router native app — NOT in scope for now
 | `src/lib/moderation-store.ts` | Sighting merging, submission tallies |
 | `src/lib/movie-edit-store.ts` | Soft-delete / override logic |
 | `src/lib/whererat.ts` | Domain helpers (rat estimation, etc.) |
-| `src/lib/imdb.ts` | IMDb/OMDb metadata fetching |
+| `src/lib/movie-imdb-sync.ts` | Title details from TMDB (`src/lib/tmdb.ts`) and OMDb. Nothing is requested from IMDb |
 | `src/lib/storage.ts` | Image upload (S3 / Vercel Blob / local disk) |
 | `src/lib/rate-limit.ts` | IP-based rate limiting for submissions |
 

@@ -24,13 +24,14 @@ const toastMessages: Record<string, { title: string; body?: string; tone: ToastT
   "moderation-stale": { title: "Already handled", body: "Another tab or moderator got there first. Nothing was changed.", tone: "info" },
   "invalid-sighting": { title: "Not approved", body: "It needs a title, a time in the film and a description.", tone: "error" },
   "movie-saved": { title: "Movie saved", tone: "success" },
+  "review-hidden": { title: "Review hidden", body: "It stays hidden when the details are refreshed.", tone: "success" },
   "sighting-saved": { title: "Sighting saved", tone: "success" },
   "sighting-not-live": { title: "Sighting not saved", body: "It was denied or sent back to the queue while you were editing.", tone: "error" },
   "sighting-images-saved": { title: "Images saved", tone: "success" },
   "sighting-images-missing": { title: "Images not saved", body: "The sighting may have been deleted or sent back to the queue.", tone: "error" },
   deleted: { title: "Deleted", tone: "info" },
-  "resync-success": { title: "Refreshed from IMDb", tone: "success" },
-  "resync-complete": { title: "Refreshed from IMDb", tone: "success" }, // body and tone filled in below
+  "resync-success": { title: "Refreshed", tone: "success" },
+  "resync-complete": { title: "Refreshed", tone: "success" }, // body and tone filled in below
   "resync-all-complete": { title: "All titles refreshed", tone: "success" }, // body filled in below
   "resync-failed": { title: "Couldn’t refresh", body: "OMDb didn’t answer. Try again later, or check the API key.", tone: "error" },
   "resync-no-key": { title: "OMDb isn’t set up", body: "Set OMDB_API_KEY to refresh titles.", tone: "info" },

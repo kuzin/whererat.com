@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import type { ImdbImage, ImdbVideo } from "@/lib/whererat";
+import type { TitleImage, TitleVideo } from "@/lib/whererat";
 import { MovieRatMediaTab } from "./movie-rat-media-tab";
 
 const meta: Meta<typeof MovieRatMediaTab> = {
@@ -11,7 +11,7 @@ const meta: Meta<typeof MovieRatMediaTab> = {
     docs: {
       description: {
         component:
-          "Movie media tab with YouTube trailer embed, IMDb video clips, and image gallery. Clicking opens a lightbox modal.",
+          "Movie media tab with YouTube trailer embed, YouTube clips, and image gallery. Clicking opens a lightbox modal.",
       },
     },
   },
@@ -20,7 +20,7 @@ export default meta;
 
 type Story = StoryObj<typeof MovieRatMediaTab>;
 
-const videos: ImdbVideo[] = [
+const videos: TitleVideo[] = [
   {
     id: "vi1",
     name: "Official trailer",
@@ -44,7 +44,7 @@ const videos: ImdbVideo[] = [
   },
 ];
 
-const images: ImdbImage[] = [
+const images: TitleImage[] = [
   { id: "im1", url: "https://placehold.co/600x900/ea580c/fff?text=Still+1", width: 600, height: 900, caption: "Remy in kitchen" },
   { id: "im2", url: "https://placehold.co/900x600/92400e/fff?text=Still+2", width: 900, height: 600, caption: "Chef and rat" },
   { id: "im3", url: "https://placehold.co/600x600/78716c/fff?text=Still+3", width: 600, height: 600 },

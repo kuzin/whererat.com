@@ -32,6 +32,7 @@ vi.mock("@/lib/moderator-session", () => ({ verifyModeratorSession: vi.fn(async 
 vi.mock("@/lib/movie-edit-store", () => ({
   clearMovieOverride: vi.fn(),
   deleteMovieById: vi.fn(),
+  getMovieOverride: vi.fn(async () => ({ title: "Edited" })),
   updateMovieOverride: vi.fn(),
 }));
 vi.mock("@/lib/movie-imdb-sync", () => ({
@@ -51,7 +52,7 @@ vi.mock("@/lib/media-storage", () => ({
   SIGHTING_GALLERY_SENTINEL: "sightingImageListManaged",
 }));
 
-import { updateMovieInfo, resyncMovieFromImdb } from "@/app/movies/[slug]/actions";
+import { hideReview, updateMovieInfo, resyncMovieFromImdb } from "@/app/movies/[slug]/actions";
 import { revalidatePath } from "next/cache";
 import { clearMovieOverride, updateMovieOverride } from "@/lib/movie-edit-store";
 import { SyncSourcesDownError, syncMovieFromImdb } from "@/lib/movie-imdb-sync";
@@ -170,6 +171,7 @@ describe("updateMovieInfo", () => {
         metascore: "90",
         awards: "A",
         originalLanguage: "fr",
+        ratFacts: " Remy is blue. \r\n\r\nHe cooks.",
       }),
     );
     expect(r.redirect).toBe("/movies/ratatouille?toast=movie-saved");
@@ -195,6 +197,7 @@ describe("updateMovieInfo", () => {
       awards: "A",
       originalLanguage: "fr",
       productionCountries: ["France", "Italy"],
+      ratFacts: ["Remy is blue.", "He cooks."],
       syncSnapshot: { Type: "movie" },
     });
     expect(mockRevalidate).toHaveBeenCalledWith("/movies/ratatouille");
@@ -369,5 +372,40 @@ describe("resyncMovieFromImdb", () => {
   it("propagates a store failure (no success redirect)", async () => {
     mockSync.mockRejectedValue(new Error("db down"));
     await expect(resync()).rejects.toThrow("db down");
+  });
+});
+
+describe("hiding reviews", () => {
+  const meta = { imdbReviews: [{ id: "a" }, { id: "b" }], hiddenReviewIds: ["z"] };
+  const hide = (reviewId: string) => run(hideReview, form({ slug: "ratatouille", reviewId }));
+
+  it("requires a moderator session", async () => {
+    h.session = null;
+    expect((await hide("a")).redirect).toBe("/login");
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it("takes the review off the page, remembers it, and keeps earlier edits", async () => {
+    mockBySlug.mockResolvedValue(baseMovie({}, meta));
+    expect((await hide("a")).redirect).toContain("toast=review-hidden");
+    expect(mockUpdate.mock.calls[0]![1]).toMatchObject({
+      title: "Edited",
+      metadata: { imdbReviews: [{ id: "b" }], hiddenReviewIds: ["z", "a"], tagline: "old tag" },
+    });
+  });
+
+  it("ignores a review that isn't there", async () => {
+    mockBySlug.mockResolvedValue(baseMovie({}, meta));
+    await hide("nope");
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it("brings hidden reviews back by refreshing without the hidden list", async () => {
+    process.env.OMDB_API_KEY = "omdb-key";
+    mockBySlug.mockResolvedValue(baseMovie({}, meta));
+    mockSync.mockResolvedValue({ override: {}, tmdb: "ok", isSeries: false });
+    const { redirect } = await run(resyncMovieFromImdb, form({ slug: "ratatouille", restoreReviews: "1" }));
+    expect(redirect).toContain("tab=rat-views");
+    expect(mockSync.mock.calls[0]![0]).toMatchObject({ metadata: { hiddenReviewIds: [] } });
   });
 });

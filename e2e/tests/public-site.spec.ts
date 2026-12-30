@@ -168,6 +168,56 @@ test.describe("movie pages", () => {
     await expect(page.getByRole("tabpanel", { name: "Media" })).toBeVisible();
   });
 
+  test("a moderator writes the rat facts, and their tab comes and goes with them", async ({ page, login }) => {
+    const path = `/movies/${MOVIES.ratatouille.slug}`;
+    await login();
+    const saveFacts = async (facts: string) => {
+      await page.goto(`${path}?editMovie=1`);
+      await page.getByRole("textbox", { name: /facts/ }).fill(facts);
+      await page.getByRole("button", { name: "Save" }).click();
+      await expect(page).toHaveURL(/toast=movie-saved/);
+      await page.goto(path);
+    };
+    await saveFacts("Remy is blue.\n\nHe has 1.1 million hairs.");
+    await page.getByRole("tab", { name: "Rat facts" }).click();
+    await expect(page.getByRole("tabpanel", { name: "Rat facts" })).toContainText("He has 1.1 million hairs.");
+    // No reviews are stored for it, so there is no empty tab.
+    await expect(page.getByRole("tab", { name: "Reviews" })).toHaveCount(0);
+
+    await saveFacts("");
+    await expect(page.getByRole("tab", { name: "Rat facts" })).toHaveCount(0);
+  });
+
+  test("a moderator hides a review, and visitors no longer see it", async ({ page, login }) => {
+    const { slug } = MOVIES.ratatouille;
+    const review = (id: string, author: string) => ({
+      id, author, summary: "", text: `${author} has a lot to say about the kitchen.`, rating: 8, date: "2020-01-02", mentionsRat: false,
+    });
+    await query(`update movies set metadata = metadata || $2::jsonb where slug = $1`, [
+      slug,
+      JSON.stringify({ imdbReviews: [review("r1", "Anton"), review("r2", "Linguini")], syncSnapshot: { Type: "series" } }),
+    ]);
+
+    // The old address moves to /shows and keeps the chosen tab.
+    await page.goto(`/movies/${slug}?tab=rat-views`);
+    await expect(page).toHaveURL(`/shows/${slug}?tab=rat-views`);
+    const reviews = page.getByRole("tabpanel", { name: "Reviews" });
+    await expect(reviews.getByRole("article")).toHaveCount(2);
+    await expect(reviews.getByRole("button", { name: /^Hide/ })).toHaveCount(0);
+
+    await login();
+    await page.goto(`/shows/${slug}?tab=rat-views`);
+    await reviews.getByRole("button", { name: "Hide the review by Anton" }).click();
+    await expect(reviews.getByRole("article")).toHaveCount(1);
+    await expect(reviews).toContainText("1 review hidden by moderators");
+    await expect(page.getByText("Review hidden", { exact: true })).toBeVisible();
+
+    await page.context().clearCookies();
+    await page.goto(`/shows/${slug}?tab=rat-views`);
+    await expect(reviews.getByRole("article")).toHaveCount(1);
+    await expect(reviews).not.toContainText("Anton");
+  });
+
   test("an unknown movie is a 404", async ({ page }) => {
     const response = await page.goto("/movies/this-movie-does-not-exist");
     expect(response?.status()).toBe(404);

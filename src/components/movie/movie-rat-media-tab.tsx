@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ImdbImage, ImdbVideo } from "@/lib/whererat";
+import type { TitleImage, TitleVideo } from "@/lib/whererat";
+import { resizeTmdbImage } from "@/lib/tmdb-image";
 import { tabMediaCardClass } from "@/lib/movie-tab-classes";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -11,16 +12,6 @@ function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return s > 0 ? `${m}m ${s}s` : `${m}m`;
-}
-
-/** Shrink an IMDb image URL to a thumbnail. */
-function imdbThumb(url: string, width = 320): string {
-  return url.replace(/\._V1_.*?(\.\w+)$/, `._V1_UX${width}$1`);
-}
-
-/** Strip IMDb size hints to get the largest available image. */
-function imdbFull(url: string): string {
-  return url.replace(/\._V1_.*?(\.\w+)$/, `._V1_$1`);
 }
 
 // ── Image lightbox modal ──────────────────────────────────────────────────────
@@ -58,7 +49,7 @@ function ImageModal({
   startIndex,
   onClose,
 }: {
-  images: ImdbImage[];
+  images: TitleImage[];
   startIndex: number;
   onClose: () => void;
 }) {
@@ -116,7 +107,7 @@ function ImageModal({
           { }
           <img
             key={image.id}
-            src={imdbFull(image.url)}
+            src={resizeTmdbImage(image.url, "w1280")}
             alt={image.caption || "Production still"}
             className="block max-h-[85vh] max-w-[80vw] rounded-xl object-contain shadow-overlay"
           />
@@ -132,96 +123,21 @@ function ImageModal({
   );
 }
 
-// ── Video preview modal ───────────────────────────────────────────────────────
-
-function VideoModal({ video, onClose }: { video: ImdbVideo; onClose: () => void }) {
-  const href = `https://www.imdb.com/video/${video.id}/`;
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [onClose]);
-
-  return (
-    <div
-      className="fixed inset-0 z-[300] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Close"
-        className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-black/85"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="size-5">
-          <path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z" />
-        </svg>
-      </button>
-
-      <div className="flex w-full max-w-2xl flex-col items-center gap-4" onClick={(e) => e.stopPropagation()}>
-        {/* Thumbnail */}
-        {video.thumbnailUrl ? (
-          <div className="relative w-full overflow-hidden rounded-xl shadow-overlay">
-            { }
-            <img
-              src={imdbThumb(video.thumbnailUrl, 800)}
-              alt={video.name}
-              className="aspect-video w-full object-cover"
-            />
-            {video.runtimeSeconds != null ? (
-              <span className="absolute bottom-2 right-2 rounded-lg bg-black/70 px-2 py-0.5 text-xs font-bold tabular-nums text-white backdrop-blur-sm">
-                {formatDuration(video.runtimeSeconds)}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-
-        {/* Title + Watch button */}
-        <div className="flex w-full flex-col items-center gap-3 text-center">
-          {video.contentType ? (
-            <span className="rounded-lg bg-white/10 px-2 py-0.5 text-xs font-bold text-white/60">
-              {video.contentType}
-            </span>
-          ) : null}
-          <p className="text-base font-semibold text-white">{video.name}</p>
-          <a
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--movie-accent,#ea580c)_78%,white)] px-5 py-2.5 text-sm font-bold text-[var(--movie-accent-ink,#1a1209)] transition hover:bg-[color-mix(in_srgb,var(--movie-accent,#ea580c)_68%,white)]"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="size-4">
-              <path d="M8 5v14l11-7z" transform="scale(0.667)" />
-              <path fillRule="evenodd" d="M4.75 2a.75.75 0 0 0 0 1.5h4.19L2.22 10.22a.75.75 0 1 0 1.06 1.06L10 4.56v4.19a.75.75 0 0 0 1.5 0V2.75A.75.75 0 0 0 10.75 2H4.75Z" clipRule="evenodd" />
-            </svg>
-            Watch on IMDb
-          </a>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ── Video card ────────────────────────────────────────────────────────────────
 
-function VideoCard({ video }: { video: ImdbVideo }) {
+function VideoCard({ video }: { video: TitleVideo }) {
   const [open, setOpen] = useState(false);
   const cardBase = `${tabMediaCardClass()} transition-shadow group cursor-pointer`;
 
   return (
     <>
-      {open ? <VideoModal video={video} onClose={() => setOpen(false)} /> : null}
+      {open ? <YoutubeModal videoKey={video.id} title={video.name} onClose={() => setOpen(false)} /> : null}
       <button type="button" onClick={() => setOpen(true)} className={`flex w-full flex-col text-left no-underline ${cardBase}`}>
         <div className="relative aspect-video w-full overflow-hidden bg-stone-900">
           {video.thumbnailUrl ? (
 
             <img
-              src={imdbThumb(video.thumbnailUrl, 400)}
+              src={video.thumbnailUrl}
               alt={video.name}
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               loading="lazy"
@@ -262,7 +178,7 @@ function ImageCard({
   index,
   onOpen,
 }: {
-  image: ImdbImage;
+  image: TitleImage;
   index: number;
   onOpen: (index: number) => void;
 }) {
@@ -277,7 +193,7 @@ function ImageCard({
     >
       { }
       <img
-        src={imdbThumb(image.url, 400)}
+        src={resizeTmdbImage(image.url, "w500")}
         alt={image.caption || ""}
         className="w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
         loading="lazy"
@@ -288,7 +204,7 @@ function ImageCard({
 
 // ── YouTube modal ─────────────────────────────────────────────────────────────
 
-function YoutubeModal({ videoKey, onClose }: { videoKey: string; onClose: () => void }) {
+function YoutubeModal({ videoKey, title, onClose }: { videoKey: string; title: string; onClose: () => void }) {
   const embedUrl = `https://www.youtube-nocookie.com/embed/${videoKey}?autoplay=1&rel=0&modestbranding=1`;
 
   useEffect(() => {
@@ -326,7 +242,7 @@ function YoutubeModal({ videoKey, onClose }: { videoKey: string; onClose: () => 
         <div className="relative aspect-video w-full overflow-hidden rounded-xl shadow-overlay">
           <iframe
             src={embedUrl}
-            title="Movie trailer"
+            title={title}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
             className="absolute inset-0 h-full w-full border-0"
@@ -341,12 +257,18 @@ function YoutubeModal({ videoKey, onClose }: { videoKey: string; onClose: () => 
 
 function YoutubeTrailerEmbed({ videoKey }: { videoKey: string }) {
   const [open, setOpen] = useState(false);
-  const thumbUrl = `https://img.youtube.com/vi/${videoKey}/maxresdefault.jpg`;
+  const [hasLargeThumb, setHasLargeThumb] = useState(true);
+  const thumbUrl = `https://img.youtube.com/vi/${videoKey}/${hasLargeThumb ? "maxresdefault" : "hqdefault"}.jpg`;
+  // Without a large thumbnail YouTube sends a 120px gray placeholder. The picture can finish
+  // before React listens for it, so it is checked when it mounts as well.
+  const checkThumb = (img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth <= 120) setHasLargeThumb(false);
+  };
   const cardBase = tabMediaCardClass();
 
   return (
     <>
-      {open ? <YoutubeModal videoKey={videoKey} onClose={() => setOpen(false)} /> : null}
+      {open ? <YoutubeModal videoKey={videoKey} title="Trailer" onClose={() => setOpen(false)} /> : null}
       <div className={`${cardBase} overflow-hidden`}>
         <button
           type="button"
@@ -356,8 +278,11 @@ function YoutubeTrailerEmbed({ videoKey }: { videoKey: string }) {
         >
           { }
           <img
+            ref={checkThumb}
             src={thumbUrl}
             alt=""
+            onLoad={(event) => checkThumb(event.currentTarget)}
+            onError={() => setHasLargeThumb(false)}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
           />
           <div className="absolute inset-0 bg-black/30 transition-opacity duration-200 group-hover:bg-black/20" />
@@ -378,8 +303,8 @@ function YoutubeTrailerEmbed({ videoKey }: { videoKey: string }) {
 // ── Main tab component ────────────────────────────────────────────────────────
 
 type Props = {
-  videos: ImdbVideo[];
-  images: ImdbImage[];
+  videos: TitleVideo[];
+  images: TitleImage[];
   youtubeTrailerKey?: string;
 };
 
@@ -399,7 +324,7 @@ export function MovieRatMediaTab({ videos, images, youtubeTrailerKey }: Props) {
       <h2 className="sr-only">Media</h2>
 
       {!hasContent ? (
-        <EmptyState title="No media yet">Resync to pull photos and videos from IMDb.</EmptyState>
+        <EmptyState title="No media yet">Refresh the details to fetch photos and videos from TMDB.</EmptyState>
       ) : (
         <div>
           {/* YouTube trailer — shown inline when available */}

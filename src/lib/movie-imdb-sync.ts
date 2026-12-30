@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from "node:async_hooks";
 import { decodeEntities } from "@/lib/html-entities";
 import { isOffline } from "@/lib/offline";
 import { updateMovieOverride } from "@/lib/movie-edit-store";
@@ -6,24 +5,7 @@ import { getCatalogMovies } from "@/lib/movie-catalog";
 import { fetchTmdbTitle, type TmdbResult, type TmdbTitle } from "@/lib/tmdb";
 import { upsizeAmazonPosterUrl } from "@/lib/amazon-poster-url";
 import { extractMoviePagePalette, deriveDarkMoviePagePalette } from "@/lib/movie-page-palette";
-import type { ImdbImage, ImdbRelatedTitle, ImdbReview, ImdbVideo, Movie } from "@/lib/whererat";
-
-// ---------------------------------------------------------------------------
-// HTML / text helpers
-// ---------------------------------------------------------------------------
-
-function stripHtml(html: string): string {
-  const stripped = html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  // Two passes: first decodes &amp;#39; → &#39;, second decodes &#39; → '
-  return decodeEntities(decodeEntities(stripped));
-}
-
-function mentionsRodent(text: string): boolean {
-  return /\b(rats?|ratty|rat-like|rat-proof|ratcatcher|mice|mouse|rodents?|gerbils?|hamsters?|squirrels?|voles?|beavers?|marmots?|guinea\s+pigs?|murine|vermin)\b/i.test(text);
-}
+import type { Movie } from "@/lib/whererat";
 
 // ---------------------------------------------------------------------------
 // OMDb
@@ -122,316 +104,6 @@ async function fetchOmdbTotalEpisodeCount(params: {
 }
 
 // ---------------------------------------------------------------------------
-// IMDb trivia (public GraphQL, no key required)
-// ---------------------------------------------------------------------------
-
-const IMDB_GRAPHQL_URL = "https://api.graphql.imdb.com/";
-
-/**
- * The id is interpolated into a GraphQL document, so anything but a plain title id
- * (`tt` + digits) must never reach it: a crafted value could append extra fields.
- */
-const IMDB_TITLE_ID_RE = /^tt\d{7,9}$/;
-export const isImdbTitleId = (value: string) => IMDB_TITLE_ID_RE.test(value);
-
-/** IMDb's GraphQL endpoint answers a bare 403 to requests without a Referer. Use these for every call. */
-export const IMDB_GRAPHQL_HEADERS = {
-  "Content-Type": "application/json",
-  Referer: "https://www.imdb.com/",
-} as const;
-
-/**
- * Per-sync tally of IMDb requests that got an answer vs. failed outright, so a sync
- * can tell "nothing to add" (200, empty) from "IMDb is down / blocking us" (403, timeout).
- * AsyncLocalStorage keeps concurrent syncs from mixing their counts.
- */
-type RequestHealth = { answered: number; failed: number };
-const requestHealth = new AsyncLocalStorage<RequestHealth>();
-
-/**
- * IMDb's public GraphQL endpoint rejects requests without a Referer with a bare 403.
- * Every caller here degrades to an empty result, so a missing header shows up as a
- * movie page with no reviews/media/related rather than as an error — keep the header,
- * and log failures so the next outage isn't silent.
- */
-async function fetchImdbGraphql<T>(
-  label: string,
-  query: string,
-): Promise<T | undefined> {
-  try {
-    const res = await fetch(IMDB_GRAPHQL_URL, {
-      method: "POST",
-      headers: IMDB_GRAPHQL_HEADERS,
-      body: JSON.stringify({ query }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(30_000),
-    });
-    if (!res.ok) {
-      console.warn(`[imdb-sync] ${label}: HTTP ${res.status}`);
-      const health = requestHealth.getStore();
-      if (health) health.failed++;
-      return undefined;
-    }
-    const health = requestHealth.getStore();
-    if (health) health.answered++;
-    const json = (await res.json()) as { data?: T; errors?: unknown[] };
-    if (json.errors?.length) {
-      console.warn(`[imdb-sync] ${label}: ${JSON.stringify(json.errors).slice(0, 300)}`);
-    }
-    return json.data;
-  } catch (error) {
-    console.warn(
-      `[imdb-sync] ${label}: ${error instanceof Error ? error.message : String(error)}`,
-    );
-    const health = requestHealth.getStore();
-    if (health) health.failed++;
-    return undefined;
-  }
-}
-
-async function fetchImdbTrivia(imdbId: string): Promise<unknown[]> {
-  if (!IMDB_TITLE_ID_RE.test(imdbId)) return [];
-  const data = await fetchImdbGraphql<{ title?: { trivia?: { edges?: unknown[] } } }>(
-    `trivia ${imdbId}`,
-    `
-      query {
-        title(id: "${imdbId}") {
-          trivia(first: 50) {
-            edges {
-              node {
-                id
-                displayableArticle {
-                  body {
-                    plaidHtml
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    `,
-  );
-  return data?.title?.trivia?.edges ?? [];
-}
-
-// ---------------------------------------------------------------------------
-// IMDb user reviews (public GraphQL, no key required)
-// ---------------------------------------------------------------------------
-
-async function fetchImdbReviews(imdbId: string): Promise<unknown[]> {
-  if (!IMDB_TITLE_ID_RE.test(imdbId)) return [];
-  const data = await fetchImdbGraphql<{ title?: { reviews?: { edges?: unknown[] } } }>(
-    `reviews ${imdbId}`,
-    `
-      query {
-        title(id: "${imdbId}") {
-          reviews(first: 20) {
-            edges {
-              node {
-                id
-                author { nickName }
-                summary { originalText }
-                text { originalText { plainText } }
-                authorRating
-                submissionDate
-              }
-            }
-          }
-        }
-      }
-    `,
-  );
-  return data?.title?.reviews?.edges ?? [];
-}
-
-/** Normalise an IMDb date string (various formats) to "YYYY-MM-DD". */
-function normaliseImdbDate(raw: string | undefined): string {
-  if (!raw) return "";
-  // Already ISO-ish: "2003-04-12" or "2003-04-12T00:00:00Z"
-  const isoMatch = raw.match(/^(\d{4}-\d{2}-\d{2})/);
-  if (isoMatch) return isoMatch[1];
-  // Human format: "12 April 2003"
-  const humanMatch = raw.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
-  if (humanMatch) {
-    const months: Record<string, string> = {
-      january: "01", february: "02", march: "03", april: "04",
-      may: "05", june: "06", july: "07", august: "08",
-      september: "09", october: "10", november: "11", december: "12",
-    };
-    const m = months[humanMatch[2].toLowerCase()];
-    if (m) return `${humanMatch[3]}-${m}-${humanMatch[1].padStart(2, "0")}`;
-  }
-  return raw;
-}
-
-function extractReviews(edges: unknown[]): ImdbReview[] {
-  const reviews: ImdbReview[] = [];
-  for (const edge of edges) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const node = (edge as any)?.node;
-    if (!node) continue;
-
-    const summary: string = stripHtml(node.summary?.originalText ?? "");
-    const text: string = stripHtml(node.text?.originalText?.plainText ?? "");
-    if (!summary && !text) continue;
-
-    const author: string = node.author?.nickName ?? "Anonymous";
-    const ratingRaw = node.authorRating;
-    const rating = typeof ratingRaw === "number" ? ratingRaw : undefined;
-    const date = normaliseImdbDate(node.submissionDate as string | undefined);
-    const combined = `${summary} ${text}`;
-
-    reviews.push({
-      id: String(node.id ?? reviews.length),
-      author,
-      summary,
-      text,
-      rating,
-      date,
-      mentionsRat: mentionsRodent(combined),
-    });
-  }
-  return reviews;
-}
-
-function extractRatFacts(edges: unknown[]): string[] {
-  const facts: string[] = [];
-  for (const edge of edges) {
-    if (facts.length >= 5) break;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const raw: string = (edge as any)?.node?.displayableArticle?.body?.plaidHtml ?? "";
-    if (!raw) continue;
-    const plain = stripHtml(String(raw));
-    if (plain && mentionsRodent(plain)) facts.push(plain);
-  }
-  return facts;
-}
-
-// ---------------------------------------------------------------------------
-// IMDb "more like this" recommendations (public GraphQL)
-// ---------------------------------------------------------------------------
-
-export async function fetchImdbRelated(imdbId: string): Promise<ImdbRelatedTitle[]> {
-  if (!IMDB_TITLE_ID_RE.test(imdbId)) return [];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const data = await fetchImdbGraphql<Record<string, any>>(
-      `related ${imdbId}`,
-      `
-      query {
-        title(id: "${imdbId}") {
-          moreLikeThisTitles(first: 12) {
-            edges {
-              node {
-                id
-                titleText { text }
-                releaseYear { year }
-                primaryImage { url }
-                ratingsSummary { aggregateRating }
-              }
-            }
-          }
-        }
-      }
-    `,
-    );
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const edges: any[] = data?.title?.moreLikeThisTitles?.edges ?? [];
-    return edges.flatMap((edge) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const node = (edge as any)?.node;
-      if (!node?.id || !node?.titleText?.text) return [];
-      return [
-        {
-          id: String(node.id),
-          title: String(node.titleText.text),
-          year: node.releaseYear?.year ?? undefined,
-          posterUrl: node.primaryImage?.url ?? undefined,
-          rating: node.ratingsSummary?.aggregateRating ?? undefined,
-        } satisfies ImdbRelatedTitle,
-      ];
-    });
-}
-
-// ---------------------------------------------------------------------------
-// IMDb videos + images (public GraphQL, single combined query)
-// ---------------------------------------------------------------------------
-
-export async function fetchImdbMedia(
-  imdbId: string,
-): Promise<{ videos: ImdbVideo[]; images: ImdbImage[] }> {
-  if (!IMDB_TITLE_ID_RE.test(imdbId)) return { videos: [], images: [] };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const data = await fetchImdbGraphql<Record<string, any>>(
-      `media ${imdbId}`,
-      `
-      query {
-        title(id: "${imdbId}") {
-          primaryVideos(first: 10) {
-            edges {
-              node {
-                id
-                name { value }
-                runtime { value }
-                thumbnail { url }
-                contentType { displayName { value } }
-              }
-            }
-          }
-          images(first: 24) {
-            edges {
-              node {
-                id
-                url
-                width
-                height
-                caption { plainText }
-              }
-            }
-          }
-        }
-      }
-    `,
-    );
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const videoEdges: any[] = data?.title?.primaryVideos?.edges ?? [];
-    const videos: ImdbVideo[] = videoEdges.flatMap((edge) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const node = (edge as any)?.node;
-      if (!node?.id) return [];
-      return [
-        {
-          id: String(node.id),
-          name: String(node.name?.value ?? "Video"),
-          contentType: node.contentType?.displayName?.value ?? undefined,
-          thumbnailUrl: node.thumbnail?.url ?? undefined,
-          runtimeSeconds: node.runtime?.value ?? undefined,
-        } satisfies ImdbVideo,
-      ];
-    });
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const imageEdges: any[] = data?.title?.images?.edges ?? [];
-    const images: ImdbImage[] = imageEdges.flatMap((edge) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const node = (edge as any)?.node;
-      if (!node?.id || !node?.url) return [];
-      return [
-        {
-          id: String(node.id),
-          url: String(node.url),
-          width: typeof node.width === "number" ? node.width : undefined,
-          height: typeof node.height === "number" ? node.height : undefined,
-          caption: node.caption?.plainText ?? undefined,
-        } satisfies ImdbImage,
-      ];
-    });
-
-    return { videos, images };
-}
-
-// ---------------------------------------------------------------------------
 // Combined sync
 // ---------------------------------------------------------------------------
 
@@ -458,39 +130,32 @@ function definedOnly<T extends Record<string, unknown>>(fields: T): Partial<T> {
  * - TMDB first: cover, header, plot, tagline, cast, original release year. OMDb's covers are 380px
  *   wide, its long plots give endings away, and its years are often the US release.
  * - OMDb: title, genres, credits, certificate, ratings, awards.
- * - IMDb: rat trivia, reviews, related titles, stills and clips.
+ * - TMDB alone: reviews, related titles, photos and videos.
  *
+ * Nothing is requested from IMDb: it blocks automated use, and its terms forbid it.
  * Fields a moderator edited (`metadata.manualFields`) are left alone.
  */
 export async function buildMovieSync(movie: Movie): Promise<MovieSync | undefined> {
   const imdbId = movie.externalIds.imdb;
-  // Hermetic runs (e2e) must not call IMDb / OMDb / TMDB.
+  // Hermetic runs (e2e) must not call OMDb / TMDB.
   if (!imdbId || isOffline()) return undefined;
 
   const apiKey = process.env.OMDB_API_KEY;
-  const health: RequestHealth = { answered: 0, failed: 0 };
-  const [omdb, tmdb, triviaEdges, reviewEdges, imdbRelated, imdbMedia] = await requestHealth.run(health, () =>
-    Promise.all([
-      apiKey ? fetchOmdbData(imdbId, apiKey) : undefined,
-      fetchTmdbTitle(imdbId, { fresh: true }),
-      fetchImdbTrivia(imdbId),
-      fetchImdbReviews(imdbId),
-      fetchImdbRelated(imdbId),
-      fetchImdbMedia(imdbId),
-    ]),
-  );
+  const [omdb, tmdb] = await Promise.all([
+    apiKey ? fetchOmdbData(imdbId, apiKey) : undefined,
+    fetchTmdbTitle(imdbId, { fresh: true }),
+  ]);
+  const tmdbUnavailable = tmdb.status === "failed" || tmdb.status === "not-configured";
 
   // Stamping "synced" now would hide the outage and push the movie to the back of the
-  // stale-first order. (IMDb answering with empty data is fine: there is nothing to add.)
-  if (health.answered === 0 && health.failed > 0 && !omdb && tmdb.status !== "ok") {
-    throw new SyncSourcesDownError(`IMDb sync for ${imdbId} failed: no source answered`);
+  // stale-first order.
+  if (!omdb && tmdbUnavailable) {
+    throw new SyncSourcesDownError(`Sync for ${imdbId} failed: no source answered`);
   }
 
-  const fromTmdb: TmdbTitle = tmdb.status === "ok" ? tmdb.title : {};
+  const fromTmdb: Partial<TmdbTitle> = tmdb.status === "ok" ? tmdb.title : {};
   // With TMDB out of reach, a title that already has its data must not drop back to the weaker source.
-  const keepTmdbData =
-    (tmdb.status === "failed" || tmdb.status === "not-configured") &&
-    movie.metadata.metadataProvider === "TMDB and OMDb";
+  const keepTmdbData = tmdbUnavailable && movie.metadata.metadataProvider === "TMDB and OMDb";
   const fallback = <T,>(value: T) => (keepTmdbData ? undefined : value);
 
   const omdbYear = Number.parseInt(omdb?.Year ?? "", 10) || undefined;
@@ -500,9 +165,7 @@ export async function buildMovieSync(movie: Movie): Promise<MovieSync | undefine
     (apiKey ? await fetchOmdbTotalEpisodeCount({ imdbId, apiKey, totalSeasonsRaw: totalSeasons }) : undefined);
 
   const manual = new Set(movie.metadata.manualFields ?? []);
-  const ratFacts = extractRatFacts(triviaEdges);
-  const imdbReviews = extractReviews(reviewEdges);
-  const nonEmpty = <T,>(list: T[]) => (list.length > 0 ? list : undefined);
+  const hiddenReviews = new Set(movie.metadata.hiddenReviewIds ?? []);
 
   const fields = definedOnly({
     title: omdbStr(omdb?.Title),
@@ -552,11 +215,11 @@ export async function buildMovieSync(movie: Movie): Promise<MovieSync | undefine
         lastSyncedAt: new Date().toISOString().slice(0, 10),
         syncSnapshot,
         ...definedOnly({
-          ratFacts: nonEmpty(ratFacts),
-          imdbReviews: nonEmpty(imdbReviews),
-          imdbRelated: nonEmpty(imdbRelated),
-          imdbVideos: nonEmpty(imdbMedia.videos),
-          imdbImages: nonEmpty(imdbMedia.images),
+          // An empty list is saved too, so nothing older stays behind.
+          imdbReviews: fromTmdb.reviews?.filter((review) => !hiddenReviews.has(review.id)),
+          imdbRelated: fromTmdb.related,
+          imdbVideos: fromTmdb.videos,
+          imdbImages: fromTmdb.images,
           youtubeTrailerKey: fromTmdb.youtubeTrailerKey,
           syncedPalette: palette ?? undefined,
           syncedPaletteDark: palette ? deriveDarkMoviePagePalette(palette) : undefined,
@@ -603,7 +266,7 @@ function sortByStaleFirst(movies: Movie[]): Movie[] {
   return [...movies].sort((a, b) => getLastSyncedAt(a) - getLastSyncedAt(b));
 }
 
-/** Resync catalog titles from OMDb/IMDb (moderation owner action + cron). */
+/** Resync catalog titles from TMDB and OMDb (moderation owner action + cron). */
 export async function resyncAllCatalogMoviesFromImdb(
   opts?: ResyncAllCatalogMoviesOptions,
 ): Promise<{

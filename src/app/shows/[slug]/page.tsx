@@ -3,6 +3,7 @@ import { getCatalogMovieBySlug, getCatalogMovies } from "@/lib/movie-catalog";
 import {
     MoviePage,
     generateMetadata,
+    queryString,
     type SearchParams,
 } from "@/app/movies/[slug]/page";
 
@@ -39,6 +40,6 @@ export default async function ShowsRoute({
         baseMovie.metadata.syncSnapshot as Record<string, unknown> | undefined
     )?.Type;
     // Redirect confirmed movies to /movies/; keep series (and unsynced) at /shows/
-    if (type === "movie") redirect(`/movies/${slug}`);
+    if (type === "movie") redirect(`/movies/${slug}${queryString(await searchParams)}`);
     return <MoviePage params={params} searchParams={searchParams} />;
 }

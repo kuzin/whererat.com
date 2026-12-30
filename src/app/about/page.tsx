@@ -36,12 +36,12 @@ const sections: InfoPageSection[] = [
     body: (
       <>
         <p>
-          Covers, header images, plots and cast come from{" "}
+          Covers, header images, plots, cast, reviews, photos and related titles come from{" "}
           <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer" className="underline underline-offset-[3px]">
             TMDB
           </a>
-          . Ratings, awards and rat trivia come from IMDb-linked providers, including OMDb. Links out to IMDb and other
-          sites are covered by those sites&rsquo; own terms.
+          . Ratings and awards come from OMDb, videos play from YouTube, and moderators write the rat facts. Links out to
+          IMDb and other sites are covered by those sites&rsquo; own terms.
         </p>
         <p className="flex items-center gap-4">
           <TmdbLogo className="size-12 shrink-0 text-stone-700 dark:text-stone-200" />

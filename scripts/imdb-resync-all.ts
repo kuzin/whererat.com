@@ -1,5 +1,5 @@
 /**
- * Refresh every title from TMDB, OMDb and IMDb (covers, headers, plots, credits, rat trivia, media).
+ * Refresh every title from TMDB and OMDb (covers, headers, plots, credits, reviews, media).
  * Same pipeline as "Resync all movies" in moderation and `/api/cron/imdb-resync`.
  *
  *   yarn imdb:resync                      save the changes
@@ -25,6 +25,10 @@ const summarize = (movie: Partial<Movie>) => ({
   director: movie.metadata?.director,
   cast: movie.metadata?.cast,
   rating: movie.metadata?.rating,
+  reviews: movie.metadata?.imdbReviews?.length ?? 0,
+  related: movie.metadata?.imdbRelated?.length ?? 0,
+  videos: movie.metadata?.imdbVideos?.length ?? 0,
+  images: movie.metadata?.imdbImages?.length ?? 0,
 });
 
 async function dryRun(file: string) {

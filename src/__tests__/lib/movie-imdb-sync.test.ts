@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- loosely-typed captured override payloads */
 /**
- * movie-imdb-sync.ts: IMDb GraphQL fetchers, OMDb merge and the catalog-wide
+ * movie-imdb-sync.ts: the TMDB and OMDb merge and the catalog-wide
  * resync loop. fetch, the DB write, TMDB and palette extraction are mocked.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -20,8 +20,6 @@ vi.mock("@/lib/movie-page-palette", async (importOriginal) => {
 });
 
 import {
-  fetchImdbMedia,
-  fetchImdbRelated,
   syncMovieFromImdb,
   resyncAllCatalogMoviesFromImdb,
 } from "@/lib/movie-imdb-sync";
@@ -56,16 +54,9 @@ function movie(id: string, over: { imdb?: string; metadata?: Record<string, unkn
   } as unknown as Movie;
 }
 
-type GraphqlData = Record<string, unknown>;
 type Plan = {
   omdb?: Record<string, unknown> | "http-error" | "throw" | "bad-json";
   seasons?: Record<string, { Episodes?: unknown[] } | "http-error" | "throw">;
-  trivia?: unknown[];
-  reviews?: unknown[];
-  related?: unknown[];
-  videos?: unknown[];
-  images?: unknown[];
-  graphql?: "http-403" | "throw" | { errors: unknown[]; data?: GraphqlData };
 };
 
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -73,7 +64,7 @@ let warn: ReturnType<typeof vi.spyOn>;
 const savedKey = process.env.OMDB_API_KEY;
 
 function installFetch(plan: Plan = {}) {
-  fetchMock = vi.fn(async (input: string | URL, init?: RequestInit) => {
+  fetchMock = vi.fn(async (input: string | URL) => {
     const url = new URL(String(input));
     if (url.hostname === "www.omdbapi.com") {
       const season = url.searchParams.get("Season");
@@ -89,35 +80,18 @@ function installFetch(plan: Plan = {}) {
       if (o === "bad-json") return new Response("<html>", { status: 200 });
       return o ? Response.json({ Response: "True", ...o }) : Response.json({ Response: "False" });
     }
-    if (url.hostname === "api.graphql.imdb.com") {
-      if (plan.graphql === "throw") throw new TypeError("net");
-      if (plan.graphql === "http-403") return new Response("forbidden", { status: 403 });
-      if (plan.graphql && "errors" in plan.graphql) return Response.json(plan.graphql);
-      const q = JSON.parse(String(init!.body)).query as string;
-      const edges = (nodes: unknown[] | undefined) => ({ edges: (nodes ?? []).map((node) => ({ node })) });
-      if (q.includes("trivia(")) return Response.json({ data: { title: { trivia: edges(plan.trivia) } } });
-      if (q.includes("reviews(")) return Response.json({ data: { title: { reviews: edges(plan.reviews) } } });
-      if (q.includes("moreLikeThisTitles")) {
-        return Response.json({ data: { title: { moreLikeThisTitles: edges(plan.related) } } });
-      }
-      return Response.json({
-        data: { title: { primaryVideos: edges(plan.videos), images: edges(plan.images) } },
-      });
-    }
     return new Response("?", { status: 404 });
   });
   vi.stubGlobal("fetch", fetchMock);
 }
 
-const graphqlCalls = () =>
-  fetchMock.mock.calls.filter(([u]) => String(u).includes("graphql.imdb.com")) as [string, RequestInit][];
 const omdbCalls = () => fetchMock.mock.calls.filter(([u]) => String(u).includes("omdbapi.com"));
 const written = () => h.updateOverride.mock.calls.at(-1)![1] as Record<string, any> & { metadata: Record<string, any> };
 
 beforeEach(() => {
   Object.values(h).forEach((m) => m.mockReset());
   h.updateOverride.mockResolvedValue(undefined);
-  h.tmdb.mockResolvedValue({ status: "not-configured" });
+  h.tmdb.mockResolvedValue({ status: "not-found" });
   h.extract.mockResolvedValue(null);
   h.getCatalogMovies.mockResolvedValue([]);
   delete process.env.OMDB_API_KEY;
@@ -132,132 +106,6 @@ afterEach(() => {
   warn.mockRestore();
 });
 
-describe("IMDb GraphQL transport", () => {
-  it("POSTs JSON with a Referer header (IMDb 403s without it)", async () => {
-    await fetchImdbRelated("tt0382932");
-    const [url, init] = graphqlCalls()[0]!;
-    expect(url).toBe("https://api.graphql.imdb.com/");
-    expect(init.method).toBe("POST");
-    expect(init.headers).toMatchObject({
-      "Content-Type": "application/json",
-      Referer: "https://www.imdb.com/",
-    });
-    expect(JSON.parse(String(init.body)).query).toContain('title(id: "tt0382932")');
-    expect(init.cache).toBe("no-store");
-    expect(init.signal).toBeInstanceOf(AbortSignal);
-  });
-
-  it("every GraphQL-backed call carries the Referer (sync issues four of them)", async () => {
-    await syncMovieFromImdb(movie("m1"));
-    const calls = graphqlCalls();
-    expect(calls).toHaveLength(4);
-    for (const [, init] of calls) {
-      expect((init.headers as Record<string, string>).Referer).toBe("https://www.imdb.com/");
-    }
-  });
-
-  it("returns empty results and logs the status on a 403", async () => {
-    installFetch({ graphql: "http-403" });
-    expect(await fetchImdbRelated("tt0382932")).toEqual([]);
-    expect(await fetchImdbMedia("tt0382932")).toEqual({ videos: [], images: [] });
-    expect(warn.mock.calls.some(([m]: unknown[]) => String(m).includes("HTTP 403"))).toBe(true);
-  });
-
-  it("returns empty results on a network failure and logs it", async () => {
-    installFetch({ graphql: "throw" });
-    expect(await fetchImdbRelated("tt0382932")).toEqual([]);
-    expect(warn).toHaveBeenCalled();
-  });
-
-  it("logs GraphQL-level errors but still uses any data returned", async () => {
-    installFetch({
-      graphql: {
-        errors: [{ message: "partial" }],
-        data: { title: { moreLikeThisTitles: { edges: [{ node: { id: "tt1", titleText: { text: "X" } } }] } } },
-      },
-    });
-    const out = await fetchImdbRelated("tt0382932");
-    expect(out).toHaveLength(1);
-    expect(warn.mock.calls.some(([m]: unknown[]) => String(m).includes("partial"))).toBe(true);
-  });
-
-  it.each([
-    'tt0382932") { id } evil: title(id: "tt0000001',
-    "tt123",
-    "tt1234567890",
-    "",
-    "nm0000001",
-    "tt0382932\n",
-  ])("never sends a GraphQL document for a malformed id: %j", async (id) => {
-    installFetch({});
-    expect(await fetchImdbMedia(id)).toEqual({ videos: [], images: [] });
-    expect(await fetchImdbRelated(id)).toEqual([]);
-    expect(graphqlCalls()).toHaveLength(0);
-  });
-
-  it("a well-formed id is still sent", async () => {
-    installFetch({});
-    await fetchImdbMedia("tt0382932");
-    expect(graphqlCalls()).toHaveLength(1);
-  });
-});
-
-describe("fetchImdbRelated", () => {
-  it("maps recommendation nodes and skips nodes without id or title", async () => {
-    installFetch({
-      related: [
-        {
-          id: "tt1",
-          titleText: { text: "Willard" },
-          releaseYear: { year: 2003 },
-          primaryImage: { url: "https://img/w.jpg" },
-          ratingsSummary: { aggregateRating: 6.4 },
-        },
-        { id: "tt2", titleText: { text: "Bare" } },
-        { id: "tt3" },
-        { titleText: { text: "No id" } },
-        null,
-      ],
-    });
-    expect(await fetchImdbRelated("tt0382932")).toEqual([
-      { id: "tt1", title: "Willard", year: 2003, posterUrl: "https://img/w.jpg", rating: 6.4 },
-      { id: "tt2", title: "Bare", year: undefined, posterUrl: undefined, rating: undefined },
-    ]);
-  });
-
-  it("is empty when IMDb returns no data", async () => {
-    installFetch({ related: [] });
-    expect(await fetchImdbRelated("tt0382932")).toEqual([]);
-  });
-});
-
-describe("fetchImdbMedia", () => {
-  it("maps videos and images, tolerating missing optional fields", async () => {
-    installFetch({
-      videos: [
-        { id: "vi1", name: { value: "Trailer" }, runtime: { value: 90 }, thumbnail: { url: "https://t/1.jpg" }, contentType: { displayName: { value: "Trailer" } } },
-        { id: "vi2" },
-        { name: { value: "No id" } },
-      ],
-      images: [
-        { id: "ri1", url: "https://i/1.jpg", width: 800, height: 600, caption: { plainText: "Cap" } },
-        { id: "ri2", url: "https://i/2.jpg", width: "800" },
-        { id: "ri3" },
-        { url: "https://i/4.jpg" },
-      ],
-    });
-    const out = await fetchImdbMedia("tt0382932");
-    expect(out.videos).toEqual([
-      { id: "vi1", name: "Trailer", contentType: "Trailer", thumbnailUrl: "https://t/1.jpg", runtimeSeconds: 90 },
-      { id: "vi2", name: "Video", contentType: undefined, thumbnailUrl: undefined, runtimeSeconds: undefined },
-    ]);
-    expect(out.images).toEqual([
-      { id: "ri1", url: "https://i/1.jpg", width: 800, height: 600, caption: "Cap" },
-      { id: "ri2", url: "https://i/2.jpg", width: undefined, height: undefined, caption: undefined },
-    ]);
-  });
-});
-
 describe("syncMovieFromImdb", () => {
   it("does nothing for a movie without an IMDb id", async () => {
     await syncMovieFromImdb(movie("m1", { imdb: "" }));
@@ -265,8 +113,8 @@ describe("syncMovieFromImdb", () => {
     expect(h.updateOverride).not.toHaveBeenCalled();
   });
 
-  it("without an OMDb key, skips OMDb entirely but still writes the IMDb-derived data", async () => {
-    installFetch({ related: [{ id: "tt9", titleText: { text: "R" } }] });
+  it("without an OMDb key, skips OMDb entirely but still writes what TMDB has", async () => {
+    h.tmdb.mockResolvedValue({ status: "ok", title: { related: [{ id: "9", title: "R" }] } });
     await syncMovieFromImdb(movie("m1"));
     expect(omdbCalls()).toHaveLength(0);
     expect(h.updateOverride).toHaveBeenCalledWith("m1", expect.any(Object));
@@ -417,7 +265,8 @@ describe("syncMovieFromImdb", () => {
   describe("OMDb failures", () => {
     it.each(["http-error", "throw", "bad-json"] as const)("%s from OMDb does not throw and does not blank the movie", async (mode) => {
       process.env.OMDB_API_KEY = "k";
-      installFetch({ omdb: mode, related: [{ id: "tt9", titleText: { text: "R" } }] });
+      installFetch({ omdb: mode });
+      h.tmdb.mockResolvedValue({ status: "ok", title: { related: [{ id: "9", title: "R" }] } });
       await expect(syncMovieFromImdb(movie("m1"))).resolves.toBeDefined();
       const w = written();
       expect(w).not.toHaveProperty("title");
@@ -433,91 +282,39 @@ describe("syncMovieFromImdb", () => {
     });
   });
 
-  describe("reviews", () => {
-    const review = (over: Record<string, unknown> = {}) => ({
-      id: "rw1",
-      author: { nickName: "Remy" },
-      summary: { originalText: "Great" },
-      text: { originalText: { plainText: "Loved the rat." } },
-      authorRating: 9,
-      submissionDate: "2003-04-12T00:00:00Z",
-      ...over,
+  describe("reviews, related titles, photos and videos", () => {
+    const old = { imdbReviews: [{ id: "old" }], imdbRelated: [{ id: "old" }], imdbVideos: [{ id: "old" }], imdbImages: [{ id: "old" }] };
+
+    it("replaces what was stored, also when TMDB has none", async () => {
+      h.tmdb.mockResolvedValue({ status: "ok", title: { reviews: [], related: [{ id: "1" }], videos: [], images: [{ id: "/a.jpg" }] } });
+      await syncMovieFromImdb(movie("m1", { metadata: old }));
+      expect(written().metadata).toMatchObject({ imdbReviews: [], imdbRelated: [{ id: "1" }], imdbVideos: [], imdbImages: [{ id: "/a.jpg" }] });
     });
 
-    it("maps reviews, normalises dates, detects rodent mentions", async () => {
-      installFetch({
-        reviews: [
-          review(),
-          review({ id: "rw2", author: null, authorRating: "9", submissionDate: "5 April 2003", summary: { originalText: "Meh" }, text: { originalText: { plainText: "No vermin here? yes there is" } } }),
-          review({ id: "rw3", submissionDate: "Sept 2003", text: { originalText: { plainText: "Plain" } }, summary: { originalText: "Plain" } }),
-        ],
-      });
-      await syncMovieFromImdb(movie("m1"));
-      const r = written().metadata.imdbReviews;
-      expect(r).toHaveLength(3);
-      expect(r[0]).toEqual({ id: "rw1", author: "Remy", summary: "Great", text: "Loved the rat.", rating: 9, date: "2003-04-12", mentionsRat: true });
-      expect(r[1]).toMatchObject({ author: "Anonymous", rating: undefined, date: "2003-04-05", mentionsRat: true });
-      expect(r[2]).toMatchObject({ date: "Sept 2003", mentionsRat: false });
+    it("leaves out reviews a moderator hid", async () => {
+      h.tmdb.mockResolvedValue({ status: "ok", title: { reviews: [{ id: "a" }, { id: "b" }], related: [], videos: [], images: [] } });
+      await syncMovieFromImdb(movie("m1", { metadata: { hiddenReviewIds: ["a"] } }));
+      expect(written().metadata).toMatchObject({ imdbReviews: [{ id: "b" }], hiddenReviewIds: ["a"] });
     });
 
-    it("drops reviews with neither summary nor text, and nodeless edges", async () => {
-      installFetch({
-        reviews: [review({ summary: null, text: null }), review({ id: "ok" }), null],
-      });
-      await syncMovieFromImdb(movie("m1"));
-      expect(written().metadata.imdbReviews.map((x: { id: string }) => x.id)).toEqual(["ok"]);
-    });
-
-    it("strips HTML from review text", async () => {
-      installFetch({ reviews: [review({ text: { originalText: { plainText: "<b>Bold</b> &amp; <i>nice</i><script>x()</script>" } } })] });
-      await syncMovieFromImdb(movie("m1"));
-      const t = written().metadata.imdbReviews[0].text as string;
-      expect(t).not.toMatch(/<\/?(b|i)>/);
-      expect(t).toContain("Bold & nice");
-    });
-
-    it("does not set imdbReviews when there are none", async () => {
-      await syncMovieFromImdb(movie("m1"));
-      expect(written().metadata).not.toHaveProperty("imdbReviews");
-    });
-
-    it("BUG: numeric HTML entities other than &#39; (e.g. &#8217; &#x27;) are left undecoded in review text", async () => {
-      installFetch({ reviews: [review({ summary: { originalText: "Don&#8217;t miss" }, text: { originalText: { plainText: "It&#x27;s fun" } } })] });
-      await syncMovieFromImdb(movie("m1"));
-      const r = written().metadata.imdbReviews[0];
-      expect(r.summary).toBe("Don’t miss");
-      expect(r.text).toBe("It's fun");
+    it("keeps what was stored while TMDB is out of reach", async () => {
+      process.env.OMDB_API_KEY = "k";
+      installFetch({ omdb: { Title: "T" } });
+      h.tmdb.mockResolvedValue({ status: "failed" });
+      await syncMovieFromImdb(movie("m1", { metadata: old }));
+      expect(written().metadata).toMatchObject(old);
     });
   });
 
-  describe("rat facts", () => {
-    const fact = (html: string) => ({ displayableArticle: { body: { plaidHtml: html } } });
+  it("leaves rat facts to the moderators", async () => {
+    await syncMovieFromImdb(movie("m1", { metadata: { ratFacts: ["Remy is blue."] } }));
+    expect(written().metadata.ratFacts).toEqual(["Remy is blue."]);
+  });
 
-    it("keeps only trivia that mentions rodents, as plain text", async () => {
-      installFetch({
-        trivia: [
-          fact("<p>The film features <b>rats</b> &amp; mice.</p>"),
-          fact("<p>Shot in Paris.</p>"),
-          fact(""),
-          fact("Squirrel cameo"),
-          null,
-        ],
-      });
-      await syncMovieFromImdb(movie("m1"));
-      expect(written().metadata.ratFacts).toEqual(["The film features rats & mice.", "Squirrel cameo"]);
-    });
-
-    it("caps the list at five entries", async () => {
-      installFetch({ trivia: Array.from({ length: 12 }, (_, i) => fact(`Rat fact ${i}`)) });
-      await syncMovieFromImdb(movie("m1"));
-      expect(written().metadata.ratFacts).toHaveLength(5);
-    });
-
-    it("doesn't match words that merely contain 'rat' (rated, strategy, rather)", async () => {
-      installFetch({ trivia: [fact("It was rated R, a strategic rather odd hit.")] });
-      await syncMovieFromImdb(movie("m1"));
-      expect(written().metadata).not.toHaveProperty("ratFacts");
-    });
+  it("asks nothing of IMDb", async () => {
+    process.env.OMDB_API_KEY = "k";
+    await syncMovieFromImdb(movie("m1"));
+    expect(fetchMock.mock.calls.map(([url]) => new URL(String(url)).hostname)).toEqual(["www.omdbapi.com"]);
   });
 
   describe("palette and trailer", () => {
@@ -628,41 +425,26 @@ describe("syncMovieFromImdb", () => {
     });
   });
 
-  it("includes videos and images in metadata when found", async () => {
-    installFetch({
-      videos: [{ id: "vi1", name: { value: "T" } }],
-      images: [{ id: "ri1", url: "https://i/1.jpg" }],
-    });
-    await syncMovieFromImdb(movie("m1"));
-    expect(written().metadata.imdbVideos).toHaveLength(1);
-    expect(written().metadata.imdbImages).toHaveLength(1);
-  });
-
   it("reports a failure (and writes nothing) when every upstream request fails", async () => {
     process.env.OMDB_API_KEY = "k";
-    installFetch({ omdb: "throw", graphql: "throw" });
+    installFetch({ omdb: "throw" });
+    h.tmdb.mockResolvedValue({ status: "failed" });
     await expect(syncMovieFromImdb(movie("m1"))).rejects.toThrow(/no source answered/);
     expect(h.updateOverride).not.toHaveBeenCalled();
   });
 
-  it("still succeeds when IMDb answers but has nothing to add (empty is not failure)", async () => {
+  it("still succeeds when TMDB answers but has nothing to add (empty is not failure)", async () => {
     installFetch({});
     await expect(syncMovieFromImdb(movie("m1"))).resolves.toBeDefined();
     expect(h.updateOverride).toHaveBeenCalledOnce();
   });
 
-  it("succeeds when only OMDb answers and IMDb GraphQL is blocked", async () => {
+  it("succeeds when only OMDb answers", async () => {
     process.env.OMDB_API_KEY = "k";
-    installFetch({ omdb: { Title: "Ratatouille", Year: "2007", Director: "Brad Bird" }, graphql: "http-403" });
+    installFetch({ omdb: { Title: "Ratatouille", Year: "2007", Director: "Brad Bird" } });
+    h.tmdb.mockResolvedValue({ status: "failed" });
     await expect(syncMovieFromImdb(movie("m1"))).resolves.toBeDefined();
     expect(written().metadata.director).toBe("Brad Bird");
-  });
-
-  it("concurrent syncs keep separate failure tallies (one blocked, one healthy)", async () => {
-    installFetch({ graphql: "http-403" });
-    const blocked = syncMovieFromImdb(movie("blocked"));
-    const results = await Promise.allSettled([blocked, syncMovieFromImdb(movie("also-blocked"))]);
-    expect(results.map((r) => r.status)).toEqual(["rejected", "rejected"]);
   });
 
   it("propagates a failure to persist the override", async () => {
@@ -672,7 +454,8 @@ describe("syncMovieFromImdb", () => {
 
   it("an outage is not recorded as a successful sync (no fresh lastSyncedAt stamp), and resync counts it as an error", async () => {
     process.env.OMDB_API_KEY = "k";
-    installFetch({ omdb: "http-error", graphql: "http-403" });
+    installFetch({ omdb: "http-error" });
+    h.tmdb.mockResolvedValue({ status: "failed" });
     const stale = movie("m1", { metadata: { lastSyncedAt: "2020-01-01", metadataProvider: "IMDb seed" } });
     await expect(syncMovieFromImdb(stale)).rejects.toThrow();
     expect(h.updateOverride).not.toHaveBeenCalled();

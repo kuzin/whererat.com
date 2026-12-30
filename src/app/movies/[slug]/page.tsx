@@ -26,6 +26,7 @@ import { EditSightingForm } from "@/components/movie/edit-sighting-form";
 import {
   deleteMovie,
   deleteSighting,
+  hideReview,
   resyncMovieFromImdb,
   updateMovieInfo,
   updateSightingInfo,
@@ -162,7 +163,7 @@ function buildMovieHeader(opts: {
     actions.push({
       kind: "custom",
       key: "resync",
-      label: "Resync from IMDb",
+      label: "Refresh details",
       icon: null,
       iconNode: (
         <form action={resyncMovieFromImdb}>
@@ -271,6 +272,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+/** The query as it came in, so a redirect keeps the chosen tab. */
+export function queryString(query: Awaited<SearchParams> | undefined): string {
+  const params = new URLSearchParams(
+    Object.entries(query ?? {}).flatMap(([key, value]) => [value ?? []].flat().map((item) => [key, item])),
+  );
+  return params.size > 0 ? `?${params}` : "";
+}
 
 function single(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -398,10 +407,13 @@ export async function MoviePage({
   const cast = trimMeta(movie.metadata.cast);
   const awards = trimMeta(movie.metadata.awards);
   const ratFacts = (movie.metadata.ratFacts ?? []).filter((f) => f.trim());
-  const imdbReviews = movie.metadata.imdbReviews ?? [];
-  const imdbRelated = movie.metadata.imdbRelated ?? [];
-  const imdbVideos = movie.metadata.imdbVideos ?? [];
-  const imdbImages = movie.metadata.imdbImages ?? [];
+  const reviews = movie.metadata.imdbReviews ?? [];
+  const hiddenReviewCount = movie.metadata.hiddenReviewIds?.length ?? 0;
+  // A moderator keeps the tab when every review is hidden, to be able to bring them back.
+  const showReviews = reviews.length > 0 || (canEditSightings && hiddenReviewCount > 0);
+  const related = movie.metadata.imdbRelated ?? [];
+  const videos = movie.metadata.imdbVideos ?? [];
+  const images = movie.metadata.imdbImages ?? [];
   const youtubeTrailerKey = typeof movie.metadata.youtubeTrailerKey === "string" ? movie.metadata.youtubeTrailerKey : undefined;
   // A poster can't fill a wide header, so those titles get a plain one in the poster's color.
   const bannerIsPoster = !visuals.bannerIsWidescreen;
@@ -532,7 +544,7 @@ export async function MoviePage({
             tabs={[
               { id: "sightings", label: "Sightings" },
               ...(ratFacts.length > 0 ? [{ id: "rat-facts", label: `${rodentNoun} facts` }] : []),
-              { id: "rat-views", label: "Reviews" },
+              ...(showReviews ? [{ id: "rat-views", label: "Reviews" }] : []),
               { id: "rat-media", label: "Media" },
               { id: "ratlated", label: "Related" },
             ]}
@@ -709,21 +721,28 @@ export async function MoviePage({
               </div>
             ) : null}
 
-            {/* Panel 2 — Reviews */}
-            <MovieRatviewsTab
-              reviews={imdbReviews}
-            />
+            {/* Panel 2 — Reviews (conditional, must match tab condition) */}
+            {showReviews ? (
+              <MovieRatviewsTab
+                reviews={reviews}
+                moderation={
+                  canEditSightings
+                    ? { slug: movie.slug, hiddenCount: hiddenReviewCount, hide: hideReview, restore: resyncMovieFromImdb }
+                    : undefined
+                }
+              />
+            ) : null}
 
             {/* Panel 3 — Media */}
             <MovieRatMediaTab
-              videos={imdbVideos}
-              images={imdbImages}
+              videos={videos}
+              images={images}
               youtubeTrailerKey={youtubeTrailerKey}
             />
 
             {/* Panel 4 — Related */}
             <MovieRatlatedTab
-              titles={imdbRelated}
+              titles={related}
             />
           </MovieTabsShell>
         </section>
@@ -798,6 +817,18 @@ export async function MoviePage({
                   <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
                     Tagline
                     <input name="tagline" defaultValue={movie.metadata.tagline} className="wr-input" />
+                  </label>
+                  <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                    {rodentNoun} facts
+                    <textarea
+                      name="ratFacts"
+                      rows={5}
+                      defaultValue={ratFacts.join("\n")}
+                      className="wr-input h-auto min-h-[7rem] py-3 leading-relaxed"
+                    />
+                    <span className="text-xs font-normal text-stone-600 dark:text-stone-400">
+                      One fact per line. Leave it empty to hide the tab.
+                    </span>
                   </label>
                   <div className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
                     Accent color
@@ -950,6 +981,6 @@ export default async function MoviesRoute({
   const baseMovie = await getCatalogMovieBySlug(slug);
   if (!baseMovie) notFound();
   const type = (baseMovie.metadata.syncSnapshot as Record<string, unknown> | undefined)?.Type;
-  if (type === "series") redirect(`/shows/${slug}`);
+  if (type === "series") redirect(`/shows/${slug}${queryString(await searchParams)}`);
   return <MoviePage params={params} searchParams={searchParams} />;
 }

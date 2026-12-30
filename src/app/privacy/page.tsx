@@ -57,7 +57,7 @@ const sections: InfoPageSection[] = [
     title: "Other services",
     body: (
       <p>
-        Movie details come from TMDB and IMDb-linked providers, including OMDb, and some posters and stills load from other
+        Movie details come from TMDB and OMDb, videos play from YouTube, and some posters and stills load from other
         hosts. If you follow a link to IMDb or another site, that site&rsquo;s own terms apply.
       </p>
     ),

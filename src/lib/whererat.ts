@@ -1,27 +1,28 @@
-export type ImdbReview = {
+export type TitleReview = {
   id: string;
   author: string;
   summary: string;
   text: string;
-  /** IMDb author rating 1–10, if the reviewer left one. */
+  /** Reviewer's rating 1–10, if the reviewer left one. */
   rating?: number;
   /** ISO date string, e.g. "2003-04-12". */
   date: string;
   mentionsRat: boolean;
 };
 
-export type ImdbRelatedTitle = {
-  /** IMDb title ID, e.g. "tt0368226". */
+export type RelatedTitle = {
+  /** TMDB id. */
   id: string;
   title: string;
   year?: number;
   posterUrl?: string;
-  /** IMDb aggregate user rating (e.g. 7.4). */
+  /** Average TMDB rating (e.g. 7.4). */
   rating?: number;
+  url?: string;
 };
 
-export type ImdbVideo = {
-  /** IMDb video ID, e.g. "vi1234567890". */
+export type TitleVideo = {
+  /** YouTube key. */
   id: string;
   name: string;
   /** Human label for the content type, e.g. "Trailer", "Clip", "Featurette". */
@@ -29,10 +30,11 @@ export type ImdbVideo = {
   thumbnailUrl?: string;
   /** Duration in seconds. */
   runtimeSeconds?: number;
+  url?: string;
 };
 
-export type ImdbImage = {
-  /** IMDb image ID. */
+export type TitleImage = {
+  /** TMDB file path. */
   id: string;
   url: string;
   width?: number;
@@ -172,19 +174,18 @@ export type Movie = {
     metascore?: string;
     /** Short awards / honors line from public listings. */
     awards?: string;
-    /**
-     * IMDb trivia entries that mention rats, fetched via Just One API during resync.
-     * Plain text, HTML tags stripped, up to 3 entries.
-     */
+    /** Rodent facts, written by moderators as plain text. */
     ratFacts?: string[];
-    /** User reviews pulled from IMDb's public GraphQL API during resync (up to 20). */
-    imdbReviews?: ImdbReview[];
-    /** Titles IMDb recommends as "more like this" (up to 12). */
-    imdbRelated?: ImdbRelatedTitle[];
-    /** Trailers / clips listed on the IMDb title page (up to 10). */
-    imdbVideos?: ImdbVideo[];
-    /** Production stills / photos listed on the IMDb title page (up to 24). */
-    imdbImages?: ImdbImage[];
+    /*
+     * From TMDB. The keys are named after an earlier source and stay because
+     * `/api/v1/movies/[slug]` returns them.
+     */
+    imdbReviews?: TitleReview[];
+    /** Reviews a moderator took off the page. A refresh leaves them out. */
+    hiddenReviewIds?: string[];
+    imdbRelated?: RelatedTitle[];
+    imdbVideos?: TitleVideo[];
+    imdbImages?: TitleImage[];
     /** YouTube video key for the primary official trailer, sourced from TMDB. */
     youtubeTrailerKey?: string;
     /** Accent color palette cached during last sync (avoids per-request sharp processing). */

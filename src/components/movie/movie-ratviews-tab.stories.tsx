@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import type { ImdbReview } from "@/lib/whererat";
+import type { TitleReview } from "@/lib/whererat";
 import { MovieRatviewsTab } from "./movie-ratviews-tab";
 
 const meta: Meta<typeof MovieRatviewsTab> = {
@@ -11,7 +11,7 @@ const meta: Meta<typeof MovieRatviewsTab> = {
     docs: {
       description: {
         component:
-          "List of IMDb user reviews with optional rat-mention highlight, expandable summaries, and ratings.",
+          "List of TMDB user reviews with optional rat-mention highlight, expandable summaries, and ratings.",
       },
     },
   },
@@ -20,7 +20,7 @@ export default meta;
 
 type Story = StoryObj<typeof MovieRatviewsTab>;
 
-const reviews: ImdbReview[] = [
+const reviews: TitleReview[] = [
   {
     id: "rev-1",
     author: "ratfan42",
