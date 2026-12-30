@@ -40,6 +40,7 @@ import { sightingImageCount } from "@/lib/sighting-images-view";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MoviePoster } from "@/components/movie/movie-poster";
+import { MessageIcon } from "@/components/ui/notice";
 import { WarningIcon } from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
 import { PagingBar } from "@/components/ui/paging-bar";
@@ -405,8 +406,8 @@ export default async function ModerationPage({
 
                       {/* ── Duplicate warning ── */}
                       {catalogMovie ? (
-                        <div className="mt-3 flex items-start gap-1.5 rounded-lg border border-amber-600/60 bg-amber-100 px-3 py-2.5 text-xs font-semibold text-amber-950 dark:border-amber-400/30 dark:bg-amber-950/30 dark:text-amber-200">
-                          <WarningIcon size={16} className="mt-px shrink-0" />
+                        <div className="mt-3 flex items-center gap-4 rounded-xl border border-amber-600/60 bg-amber-100 px-4 py-3 text-sm font-semibold text-amber-950 dark:border-amber-400/30 dark:bg-amber-950/30 dark:text-amber-200">
+                          <MessageIcon icon={WarningIcon} />
                           <span>This title is already in the catalog. Check that the sighting isn&apos;t a duplicate.</span>
                         </div>
                       ) : null}
