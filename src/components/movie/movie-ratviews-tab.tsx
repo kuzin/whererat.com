@@ -86,8 +86,12 @@ function ReviewDate({ date }: { date: string }) {
   );
 }
 
+type FormAction = (formData: FormData) => Promise<void>;
+
 type Props = {
   reviews: TitleReview[];
+  /** Only for signed-in moderators. */
+  moderation?: { slug: string; hiddenCount: number; hide: FormAction; restore: FormAction };
 };
 
 function sortReviews(reviews: TitleReview[], sort: SortKey): TitleReview[] {
@@ -117,7 +121,7 @@ function sortReviews(reviews: TitleReview[], sort: SortKey): TitleReview[] {
   });
 }
 
-export function MovieRatviewsTab({ reviews }: Props) {
+export function MovieRatviewsTab({ reviews, moderation }: Props) {
   const [sort, setSort] = useState<SortKey>("latest");
   const [onlyRats, setOnlyRats] = useState(false);
   const [listFlash, setListFlash] = useState(false);
@@ -174,7 +178,11 @@ export function MovieRatviewsTab({ reviews }: Props) {
 
 
       {reviews.length === 0 ? (
-        <EmptyState title="No reviews yet">Refresh the details to fetch reviews from TMDB.</EmptyState>
+        moderation?.hiddenCount ? (
+          <EmptyState title="Every review is hidden">Visitors don’t see this tab.</EmptyState>
+        ) : (
+          <EmptyState title="No reviews yet">Refresh the details to fetch reviews from TMDB.</EmptyState>
+        )
       ) : (
         <>
           <div className={`transition-opacity duration-150 ${listFlash ? "opacity-50" : "opacity-100"}`}>
@@ -192,6 +200,17 @@ export function MovieRatviewsTab({ reviews }: Props) {
                   <ReviewCard
                     review={review}
                     className={cardClass}
+                    footer={
+                      moderation ? (
+                        <form action={moderation.hide} className="mt-3 flex justify-end">
+                          <input type="hidden" name="slug" value={moderation.slug} />
+                          <input type="hidden" name="reviewId" value={review.id} />
+                          <button type="submit" className="wr-btn-ghost" aria-label={`Hide the review by ${review.author}`}>
+                            Hide
+                          </button>
+                        </form>
+                      ) : null
+                    }
                   />
                 </div>
               </div>
@@ -199,6 +218,19 @@ export function MovieRatviewsTab({ reviews }: Props) {
           </div>
         </>
       )}
+
+      {moderation && moderation.hiddenCount > 0 ? (
+        <form action={moderation.restore} className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <input type="hidden" name="slug" value={moderation.slug} />
+          <input type="hidden" name="restoreReviews" value="1" />
+          <p className="text-sm text-stone-600 dark:text-stone-400">
+            {moderation.hiddenCount} {moderation.hiddenCount === 1 ? "review" : "reviews"} hidden by moderators
+          </p>
+          <button type="submit" className="wr-btn-ghost">
+            Bring back
+          </button>
+        </form>
+      ) : null}
     </div>
   );
 }
@@ -206,9 +238,11 @@ export function MovieRatviewsTab({ reviews }: Props) {
 function ReviewCard({
   review,
   className,
+  footer,
 }: {
   review: TitleReview;
   className: string;
+  footer?: ReactNode;
 }) {
   const isLong = review.text.length > 400;
 
@@ -279,6 +313,7 @@ function ReviewCard({
           </p>
         )
       ) : null}
+      {footer}
     </article>
   );
 }

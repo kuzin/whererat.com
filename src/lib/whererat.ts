@@ -181,6 +181,8 @@ export type Movie = {
      * `/api/v1/movies/[slug]` returns them.
      */
     imdbReviews?: TitleReview[];
+    /** Reviews a moderator took off the page. A refresh leaves them out. */
+    hiddenReviewIds?: string[];
     imdbRelated?: RelatedTitle[];
     imdbVideos?: TitleVideo[];
     imdbImages?: TitleImage[];

@@ -17,6 +17,7 @@ import {
 import {
   clearMovieOverride,
   deleteMovieById,
+  getMovieOverride,
   updateMovieOverride,
 } from "@/lib/movie-edit-store";
 import { SyncSourcesDownError, syncMovieFromImdb, type MovieSync } from "@/lib/movie-imdb-sync";
@@ -148,6 +149,30 @@ export async function updateMovieInfo(formData: FormData) {
   redirect(`${getMoviePath(movie)}?toast=movie-saved`);
 }
 
+/** Takes one review off the page, and keeps it off when the title is refreshed. */
+export async function hideReview(formData: FormData) {
+  await requireModerator();
+  const slug = String(formData.get("slug") ?? "").trim();
+  const reviewId = String(formData.get("reviewId") ?? "").trim();
+  const movie = await getCatalogMovieBySlug(slug);
+  if (!movie) redirect("/#catalog");
+
+  const reviews = movie.metadata.imdbReviews ?? [];
+  if (reviews.some((review) => review.id === reviewId)) {
+    await updateMovieOverride(movie.id, {
+      ...(await getMovieOverride(movie.id)),
+      metadata: {
+        ...movie.metadata,
+        imdbReviews: reviews.filter((review) => review.id !== reviewId),
+        hiddenReviewIds: [...(movie.metadata.hiddenReviewIds ?? []), reviewId],
+      },
+    });
+  }
+  revalidatePath(`/movies/${slug}`);
+  revalidatePath(`/shows/${slug}`);
+  redirect(`${getMoviePath(movie)}?tab=rat-views&toast=review-hidden`);
+}
+
 export async function resyncMovieFromImdb(formData: FormData) {
   await requireModerator();
   const slug = String(formData.get("slug") ?? "").trim();
@@ -166,9 +191,13 @@ export async function resyncMovieFromImdb(formData: FormData) {
     redirect(`${getMoviePath(movie)}?toast=resync-no-key`);
   }
 
+  // Hidden reviews were taken out of the saved list, so bringing them back means fetching them again.
+  const restoreReviews = formData.get("restoreReviews") === "1";
   let sync: MovieSync | undefined;
   try {
-    sync = await syncMovieFromImdb(movie);
+    sync = await syncMovieFromImdb(
+      restoreReviews ? { ...movie, metadata: { ...movie.metadata, hiddenReviewIds: [] } } : movie,
+    );
   } catch (error) {
     if (!(error instanceof SyncSourcesDownError)) throw error;
   }
@@ -176,6 +205,7 @@ export async function resyncMovieFromImdb(formData: FormData) {
 
   refreshPages();
   const params = new URLSearchParams({ toast: "resync-complete", meta: "1", tmdbbanner: sync.tmdb });
+  if (restoreReviews) params.set("tab", "rat-views");
   // The type may have changed, and with it the address.
   redirect(`/${sync.isSeries ? "shows" : "movies"}/${slug}?${params}`);
 }

@@ -99,7 +99,7 @@ describe("fetchTmdbTitle", () => {
             content: "**Loved** the _rat_.\r\n\r\n> It&#x27;s <em>fun</em>, see [this](https://x.example) snake_case",
             created_at: "2020-04-12T10:00:00.000Z",
           },
-          { id: "r2", author: " ", author_details: { rating: null }, content: "It was rated highly." },
+          { id: "r2", author: " ", author_details: { rating: null }, content: "It was rated highly by everyone who sat near me." },
           { id: "r3", content: "  " },
         ],
       },
@@ -112,6 +112,29 @@ describe("fetchTmdbTitle", () => {
         ],
       },
     });
+  });
+
+  it("leaves out reviews that are crude or too short, and tidies the rest", async () => {
+    const content = (text: string) => ({ id: text.slice(0, 8), content: text });
+    const long = "A long and thoughtful look at a man and his rats.";
+    details = {
+      reviews: {
+        results: [
+          content("Awesome"),
+          content(`${long} What the fuck.`),
+          content(`${long} It was f**k awful.`),
+          content(`1 ${long}\\\r\n\\_\\_\\_\\_\\_\\_\r\nDon\\'t miss it\\!`),
+          content(`2 ${long} Read my full review at: https://blog.example/a.b?c=1\r\n\r\nRating: A-`),
+          content(`3 ${long}\r\nFULL REVIEW @ https://www.blog.example/x`),
+        ],
+      },
+    };
+    const result = await fetchTmdbTitle("tt1");
+    expect(result.status === "ok" && result.title.reviews.map((review) => review.text)).toEqual([
+      `1 ${long} Don't miss it!`,
+      `2 ${long} Rating: A-`,
+      `3 ${long}`,
+    ]);
   });
 
   it("maps related movies and shows with a link to each", async () => {

@@ -3,6 +3,7 @@
  * release years, and the only source of reviews, related titles, photos and videos.
  * Needs `TMDB_READ_ACCESS_TOKEN`.
  */
+import { hasCoarseLanguage } from "@/lib/coarse-language";
 import { decodeEntities } from "@/lib/html-entities";
 import { tmdbImageUrl, type TmdbImageSize } from "@/lib/tmdb-image";
 import type { TitleImage, TitleReview, TitleVideo, RelatedTitle } from "@/lib/whererat";
@@ -13,6 +14,8 @@ const TMDB_API = "https://api.themoviedb.org/3";
 const MIN_HEADER_WIDTH = 1920;
 const TOP_BILLED = 6;
 const MAX_REVIEWS = 20;
+/** Shorter than this is "Awesome!", not a review. */
+const MIN_REVIEW_LENGTH = 40;
 const MAX_RELATED = 12;
 const MAX_VIDEOS = 9;
 const MAX_IMAGES = 24;
@@ -137,12 +140,18 @@ function pickTrailerKey(videos: TmdbVideo[]): string | undefined {
   )?.key;
 }
 
-/** Reviews arrive as loose Markdown with some HTML in it. The page shows plain text. */
+/**
+ * Reviews arrive as loose Markdown with some HTML in it. The page shows plain text, so a
+ * "full review at https://…" sentence goes too: its address couldn't be clicked.
+ */
 function plainText(content: string): string {
   const text = content
-    .replace(/<(?:br|\/p)\b[^>]*>/gi, " ")
+    .replace(/<(?:br|\/p)\b[^>]*>/gi, "\n")
     .replace(/<\/?[a-z][^>]*>/gi, "")
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/(?:^|(?<=[.!?…]\s+))[^.!?…\n]{0,160}https?:\/\/\S+|https?:\/\/\S+/gm, "")
+    .replace(/\\/g, "")
+    .replace(/[-_=~*]{4,}/g, " ")
     .replace(/\*{1,3}|~~|(?<!\w)_{1,3}|_{1,3}(?!\w)|^\s*(?:#{1,6}|>)\s+/gm, "")
     .replace(/\s+/g, " ")
     .trim();
@@ -155,8 +164,10 @@ const mentionsRodent = (text: string) =>
 function toReviews(reviews: TmdbReview[] = []): TitleReview[] {
   return reviews
     .flatMap((review) => {
-      const text = plainText(review.content ?? "");
-      if (!review.id || !text) return [];
+      const raw = review.content ?? "";
+      const text = plainText(raw);
+      // The raw text too, because "f**k" loses its stars as Markdown.
+      if (!review.id || text.length < MIN_REVIEW_LENGTH || hasCoarseLanguage(`${raw}\n${text}`)) return [];
       return {
         id: review.id,
         author: review.author?.trim() || "Anonymous",

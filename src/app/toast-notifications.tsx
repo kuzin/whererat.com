@@ -23,6 +23,7 @@ const toastMessages: Record<string, { title: string; body?: string; tone: ToastT
   "moderation-stale": { title: "Already handled", body: "Another tab or moderator got there first. Nothing was changed.", tone: "info" },
   "invalid-sighting": { title: "Not approved", body: "It needs a title, a time in the film and a description.", tone: "error" },
   "movie-saved": { title: "Movie saved", tone: "success" },
+  "review-hidden": { title: "Review hidden", body: "It stays hidden when the details are refreshed.", tone: "success" },
   "sighting-saved": { title: "Sighting saved", tone: "success" },
   "sighting-not-live": { title: "Sighting not saved", body: "It was denied or sent back to the queue while you were editing.", tone: "error" },
   "sighting-images-saved": { title: "Images saved", tone: "success" },

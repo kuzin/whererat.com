@@ -26,6 +26,7 @@ import { EditSightingForm } from "@/components/movie/edit-sighting-form";
 import {
   deleteMovie,
   deleteSighting,
+  hideReview,
   resyncMovieFromImdb,
   updateMovieInfo,
   updateSightingInfo,
@@ -272,6 +273,14 @@ export const dynamic = "force-dynamic";
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
+/** The query as it came in, so a redirect keeps the chosen tab. */
+export function queryString(query: Awaited<SearchParams> | undefined): string {
+  const params = new URLSearchParams(
+    Object.entries(query ?? {}).flatMap(([key, value]) => [value ?? []].flat().map((item) => [key, item])),
+  );
+  return params.size > 0 ? `?${params}` : "";
+}
+
 function single(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
@@ -399,6 +408,9 @@ export async function MoviePage({
   const awards = trimMeta(movie.metadata.awards);
   const ratFacts = (movie.metadata.ratFacts ?? []).filter((f) => f.trim());
   const reviews = movie.metadata.imdbReviews ?? [];
+  const hiddenReviewCount = movie.metadata.hiddenReviewIds?.length ?? 0;
+  // A moderator keeps the tab when every review is hidden, to be able to bring them back.
+  const showReviews = reviews.length > 0 || (canEditSightings && hiddenReviewCount > 0);
   const related = movie.metadata.imdbRelated ?? [];
   const videos = movie.metadata.imdbVideos ?? [];
   const images = movie.metadata.imdbImages ?? [];
@@ -532,7 +544,7 @@ export async function MoviePage({
             tabs={[
               { id: "sightings", label: "Sightings" },
               ...(ratFacts.length > 0 ? [{ id: "rat-facts", label: `${rodentNoun} facts` }] : []),
-              ...(reviews.length > 0 ? [{ id: "rat-views", label: "Reviews" }] : []),
+              ...(showReviews ? [{ id: "rat-views", label: "Reviews" }] : []),
               { id: "rat-media", label: "Media" },
               { id: "ratlated", label: "Related" },
             ]}
@@ -710,7 +722,16 @@ export async function MoviePage({
             ) : null}
 
             {/* Panel 2 — Reviews (conditional, must match tab condition) */}
-            {reviews.length > 0 ? <MovieRatviewsTab reviews={reviews} /> : null}
+            {showReviews ? (
+              <MovieRatviewsTab
+                reviews={reviews}
+                moderation={
+                  canEditSightings
+                    ? { slug: movie.slug, hiddenCount: hiddenReviewCount, hide: hideReview, restore: resyncMovieFromImdb }
+                    : undefined
+                }
+              />
+            ) : null}
 
             {/* Panel 3 — Media */}
             <MovieRatMediaTab
@@ -960,6 +981,6 @@ export default async function MoviesRoute({
   const baseMovie = await getCatalogMovieBySlug(slug);
   if (!baseMovie) notFound();
   const type = (baseMovie.metadata.syncSnapshot as Record<string, unknown> | undefined)?.Type;
-  if (type === "series") redirect(`/shows/${slug}`);
+  if (type === "series") redirect(`/shows/${slug}${queryString(await searchParams)}`);
   return <MoviePage params={params} searchParams={searchParams} />;
 }

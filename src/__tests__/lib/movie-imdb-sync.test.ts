@@ -291,6 +291,12 @@ describe("syncMovieFromImdb", () => {
       expect(written().metadata).toMatchObject({ imdbReviews: [], imdbRelated: [{ id: "1" }], imdbVideos: [], imdbImages: [{ id: "/a.jpg" }] });
     });
 
+    it("leaves out reviews a moderator hid", async () => {
+      h.tmdb.mockResolvedValue({ status: "ok", title: { reviews: [{ id: "a" }, { id: "b" }], related: [], videos: [], images: [] } });
+      await syncMovieFromImdb(movie("m1", { metadata: { hiddenReviewIds: ["a"] } }));
+      expect(written().metadata).toMatchObject({ imdbReviews: [{ id: "b" }], hiddenReviewIds: ["a"] });
+    });
+
     it("keeps what was stored while TMDB is out of reach", async () => {
       process.env.OMDB_API_KEY = "k";
       installFetch({ omdb: { Title: "T" } });

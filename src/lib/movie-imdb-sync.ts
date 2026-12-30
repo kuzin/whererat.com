@@ -165,6 +165,7 @@ export async function buildMovieSync(movie: Movie): Promise<MovieSync | undefine
     (apiKey ? await fetchOmdbTotalEpisodeCount({ imdbId, apiKey, totalSeasonsRaw: totalSeasons }) : undefined);
 
   const manual = new Set(movie.metadata.manualFields ?? []);
+  const hiddenReviews = new Set(movie.metadata.hiddenReviewIds ?? []);
 
   const fields = definedOnly({
     title: omdbStr(omdb?.Title),
@@ -215,7 +216,7 @@ export async function buildMovieSync(movie: Movie): Promise<MovieSync | undefine
         syncSnapshot,
         ...definedOnly({
           // An empty list is saved too, so nothing older stays behind.
-          imdbReviews: fromTmdb.reviews,
+          imdbReviews: fromTmdb.reviews?.filter((review) => !hiddenReviews.has(review.id)),
           imdbRelated: fromTmdb.related,
           imdbVideos: fromTmdb.videos,
           imdbImages: fromTmdb.images,

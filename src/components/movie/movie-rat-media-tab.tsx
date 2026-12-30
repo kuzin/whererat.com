@@ -257,7 +257,13 @@ function YoutubeModal({ videoKey, title, onClose }: { videoKey: string; title: s
 
 function YoutubeTrailerEmbed({ videoKey }: { videoKey: string }) {
   const [open, setOpen] = useState(false);
-  const thumbUrl = `https://img.youtube.com/vi/${videoKey}/maxresdefault.jpg`;
+  const [hasLargeThumb, setHasLargeThumb] = useState(true);
+  const thumbUrl = `https://img.youtube.com/vi/${videoKey}/${hasLargeThumb ? "maxresdefault" : "hqdefault"}.jpg`;
+  // Without a large thumbnail YouTube sends a 120px gray placeholder. The picture can finish
+  // before React listens for it, so it is checked when it mounts as well.
+  const checkThumb = (img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth <= 120) setHasLargeThumb(false);
+  };
   const cardBase = tabMediaCardClass();
 
   return (
@@ -272,8 +278,11 @@ function YoutubeTrailerEmbed({ videoKey }: { videoKey: string }) {
         >
           { }
           <img
+            ref={checkThumb}
             src={thumbUrl}
             alt=""
+            onLoad={(event) => checkThumb(event.currentTarget)}
+            onError={() => setHasLargeThumb(false)}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
           />
           <div className="absolute inset-0 bg-black/30 transition-opacity duration-200 group-hover:bg-black/20" />
