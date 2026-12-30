@@ -67,7 +67,7 @@ async function buildBrowseStats(): Promise<CatalogBrowseStats> {
 }
 
 /**
- * Cached reads for list views (home page, `/api/v1/catalog`). Each is a single entry in
+ * Cached reads for list views (the home page). Each is a single entry in
  * Next's data cache, tagged for {@link invalidateCatalogCache}; see `catalog-cache.ts`.
  */
 export const getCachedCatalogListMovies: () => Promise<Movie[]> = cacheCatalogRead(

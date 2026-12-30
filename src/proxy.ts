@@ -10,9 +10,6 @@ export function proxy(request: NextRequest) {
   try {
     decodeURIComponent(pathname);
   } catch {
-    if (pathname.startsWith("/api/")) {
-      return NextResponse.json({ error: "not_found", message: "Not found" }, { status: 404 });
-    }
     // Rewrite to the *other* catalog route: rewriting /movies/<bad> to another /movies/<x>
     // would keep the same dynamic segment in play and fail again. Either page renders the
     // normal 404 for a slug that doesn't exist.
@@ -24,5 +21,5 @@ export function proxy(request: NextRequest) {
 
 // Only the dynamic catalog routes are affected, so only they pay for this.
 export const config = {
-  matcher: ["/movies/:path*", "/shows/:path*", "/api/v1/movies/:path*"],
+  matcher: ["/movies/:path*", "/shows/:path*"],
 };

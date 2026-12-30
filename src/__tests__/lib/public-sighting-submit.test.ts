@@ -8,7 +8,6 @@ vi.mock("@/lib/movie-catalog", () => ({
   findCatalogMovieForSubmission: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("@/lib/media-storage", () => ({
-  persistSightingFiles: vi.fn().mockResolvedValue([]),
   parseSightingImageGalleryForm: vi.fn().mockResolvedValue([]),
   SIGHTING_GALLERY_FIELD_NAMES: {
     file: "sightingImageFile",
@@ -293,15 +292,14 @@ describe("executePublicSightingSubmit — validation", () => {
   });
 
   it("attaches uploaded images to the submission", async () => {
-    const { persistSightingFiles } = await import("@/lib/media-storage");
-    vi.mocked(persistSightingFiles).mockResolvedValueOnce([
+    const { parseSightingImageGalleryForm } = await import("@/lib/media-storage");
+    vi.mocked(parseSightingImageGalleryForm).mockResolvedValueOnce([
       { url: "https://example.com/rat.jpg", alt: "Rat" },
     ] as never);
     mockAddSubmission.mockResolvedValueOnce({ id: "sub-img" } as never);
 
     const fd = makeValidFormData();
-    const file = new File(["image data"], "rat.jpg", { type: "image/jpeg" });
-    fd.append("sightingImages", file);
+    fd.set("sightingImageListManaged", "1");
 
     const result = await executePublicSightingSubmit(fd, "1.2.3.104");
     expect(result.ok).toBe(true);

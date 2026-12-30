@@ -56,8 +56,8 @@ const sections: InfoPageSection[] = [
     body: (
       <>
         <p>
-          The website runs on Next.js, React and TypeScript. The mobile app uses React Native and Expo. Both read from
-          the same catalog.
+          WhereRat runs on Next.js, React and TypeScript. It also installs like an app: choose Add to Home Screen or
+          Install in your browser&rsquo;s menu.
         </p>
         <p>
           A lot of WhereRat was made with AI&rsquo;s help, from early ideas to code, copy and polish. A person decides
@@ -80,9 +80,7 @@ const sections: InfoPageSection[] = [
     id: "version",
     title: "Version",
     body: (
-      <p className="tabular-nums">
-        Web {versions.web} · API {versions.api}
-      </p>
+      <p className="tabular-nums">{versions.web}</p>
     ),
   },
 ];

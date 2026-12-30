@@ -405,13 +405,6 @@ describe("executePublicSightingSubmit + real gallery parsing", () => {
     expect(fsMocks.writeFile).toHaveBeenCalledTimes(5);
   });
 
-  it("legacy multi-file payload stores at most 5", async () => {
-    const fd = baseForm();
-    for (let i = 0; i < 12; i++) fd.append("sightingImages", png(`f${i}.png`));
-    await executePublicSightingSubmit(fd, nextIp());
-    expect(persistedImages()).toHaveLength(5);
-  });
-
   it("without the sentinel, gallery URL fields are ignored entirely", async () => {
     const fd = baseForm();
     fd.append(F.url, "https://evil.example/track.png");
@@ -433,7 +426,7 @@ describe("executePublicSightingSubmit + real gallery parsing", () => {
     "//evil.example/track.png",
     "../../etc/passwd",
     "/etc/passwd",
-    "/api/v1/submissions",
+    "/api/unsubscribe",
     "file:///etc/passwd",
   ];
   for (const url of hostile) {

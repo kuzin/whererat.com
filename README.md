@@ -27,7 +27,7 @@
 - 🖼️ Spoiler mode — hides title, description, and images until the viewer opts in
 - 📝 Public submission flow with image uploads
 - 🛡️ Moderator queue with edits, approvals, and audit log
-- 📱 Native mobile app (Expo Router, `apps/mobile/`)
+- 📱 Installs to a phone or desktop home screen as a web app
 
 ## Stack
 
@@ -49,7 +49,6 @@ src/components/ Shared UI components
 src/lib/        Domain helpers, DB, auth, stores
 db/             schema.sql + seed data
 scripts/        One-off DB/media scripts (run with tsx)
-apps/mobile/    Expo Router native app
 public/brand/   Logo SVGs
 ```
 

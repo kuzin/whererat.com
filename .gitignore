@@ -59,3 +59,7 @@ yarn.lock
 *.tsbuildinfo
 next-env.d.ts
 .env*.local
+
+# leftovers of the removed mobile app, which can include its signing keys
+/apps/
+*.jks

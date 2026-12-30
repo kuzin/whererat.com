@@ -64,12 +64,9 @@ test.describe("moderator URLs", () => {
 
 test.describe("API query strings", () => {
   const API = [
-    "/api/v1/catalog?page=-1", "/api/v1/catalog?page=abc&pageSize=99999", "/api/v1/catalog?pageSize=0", "/api/v1/catalog?sort=zzz", "/api/v1/catalog?q=%00",
-    `/api/v1/catalog?q=${XSS}&genre=${XSS}`, `/api/v1/catalog?q=${"a".repeat(5000)}`, "/api/v1/catalog?q=%25", "/api/v1/catalog?genre[]=a",
-    `/api/v1/movies/${MOVIES.ratatouille.slug}?x=1`, "/api/v1/movies/%00", `/api/v1/movies/${"x".repeat(5000)}`, "/api/v1/movies/..%2f..%2fetc",
     "/api/movies/search?q=", "/api/movies/search?q=a", "/api/movies/search?q=%00", `/api/movies/search?q=${"a".repeat(5000)}`, `/api/movies/search?q=${XSS}`, "/api/movies/search?q=rat&page=-1",
     "/api/movies/episodes", "/api/movies/episodes?imdbId=zzz", "/api/movies/episodes?imdbId=%00&season=-1", "/api/movies/episodes?imdbId=tt0000001&season=99999999999",
-    "/api/v1/movies/%ff%fe", "/api/v1/movies/%E0%A4%A", "/api/unsubscribe?token=%00", `/api/unsubscribe?token=${XSS}`, "/api/cron/imdb-resync?x=1",
+    "/api/unsubscribe?token=%00", `/api/unsubscribe?token=${XSS}`, "/api/cron/imdb-resync?x=1",
   ];
   for (const path of API) {
     test(`${path.slice(0, 90)}`, async ({ request }) => {
