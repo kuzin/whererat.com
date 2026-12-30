@@ -5,12 +5,12 @@ import {
   MODERATOR_SESSION_COOKIE,
   parseModeratorSession,
 } from "@/lib/auth";
-import { getCatalogMovieByImdbId } from "@/lib/movie-catalog";
+import { getCatalogMovieByImdbId, getCatalogMovieBySlug } from "@/lib/movie-catalog";
 import { submitSighting } from "./actions";
 import { SubmitForm } from "./submit-form";
+import { SubmitSuccess } from "./submit-success";
 import { RatMark } from "@/components/ui/rat-mark";
 import { PageHeader } from "@/components/layout/page-header";
-import { ErrorNotice } from "@/components/ui/notice";
 import Link from "next/link";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -61,6 +61,12 @@ export default async function SubmitPage({
 }) {
   const params = searchParams ? await searchParams : {};
   const status = single(params.status);
+
+  if (status === "queued" || status === "approved") {
+    const matchSlug = single(params.match);
+    const movie = matchSlug ? await getCatalogMovieBySlug(matchSlug) : undefined;
+    return <SubmitSuccess published={status === "approved"} movie={movie} />;
+  }
 
   const forImdbId = single(params.for)?.trim();
   const forTitle = single(params.title)?.trim();
@@ -118,16 +124,6 @@ export default async function SubmitPage({
 
         <div className="wr-card relative p-5 sm:p-8">
           <RatMark pose="sniff" size={30} facing="left" className="absolute bottom-full right-6 -mb-0.5 sm:right-10" />
-          {status === "no-imdb" ? (
-            <ErrorNotice title="Pick the movie or show from the search" className="mb-6">
-              Typing the title isn’t enough: choosing it from the results tells us exactly which one you mean.
-            </ErrorNotice>
-          ) : null}
-          {status === "rate-limited" ? (
-            <ErrorNotice title="That’s a lot of rats at once" className="mb-6">
-              You can send five sightings an hour. Please wait a while, then try again.
-            </ErrorNotice>
-          ) : null}
           <SubmitForm
             submitAction={submitSighting}
             canAutoApprove={canAutoApprove}

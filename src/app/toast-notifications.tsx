@@ -11,8 +11,6 @@ type ToastTone = "success" | "error" | "info";
  * Form problems (login, submit) are shown in the form instead, where they stay on screen.
  */
 const toastMessages: Record<string, { title: string; body?: string; tone: ToastTone }> = {
-  queued: { title: "Sighting sent", body: "Thanks! A moderator will take a look.", tone: "success" },
-  approved: { title: "Sighting published", body: "It’s live on the site now.", tone: "success" },
   missing: { title: "Missing details", body: "Fill in the required fields, then submit again.", tone: "error" },
   "profile-updated": { title: "Profile saved", tone: "success" },
   "password-updated": { title: "Password changed", tone: "success" },

@@ -7,10 +7,19 @@ import {
   MODERATOR_SESSION_COOKIE,
 } from "@/lib/auth";
 import { verifyModeratorSession } from "@/lib/moderator-session";
-import { executePublicSightingSubmit } from "@/lib/public-sighting-submit";
+import {
+  executePublicSightingSubmit,
+  type PublicSightingSubmitFailureCode,
+} from "@/lib/public-sighting-submit";
 import { reviewSubmission } from "@/lib/moderation-store";
 
-export async function submitSighting(formData: FormData) {
+/**
+ * Redirects to the confirmation once saved. A failure is returned instead, so the form
+ * stays on screen with everything the visitor typed.
+ */
+export async function submitSighting(
+  formData: FormData,
+): Promise<{ failure: PublicSightingSubmitFailureCode }> {
   const headerStore = await headers();
   const forwarded = headerStore.get("x-forwarded-for");
   const ip = forwarded ? forwarded.split(",")[0].trim() : "unknown";
@@ -27,11 +36,8 @@ export async function submitSighting(formData: FormData) {
     skipModerationNotify: shouldAutoApprove,
   });
 
-  if (!result.ok) {
-    if (result.code === "rate-limited") redirect("/submit?status=rate-limited");
-    if (result.code === "no-imdb") redirect("/submit?status=no-imdb");
-    redirect("/submit?status=missing");
-  }
+  // Only the code goes back: messages can carry internal details.
+  if (!result.ok) return { failure: result.code };
 
   const duplicateHint =
     typeof result.catalogMatchSlug === "string"
