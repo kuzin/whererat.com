@@ -10,8 +10,6 @@ type ModalShellProps = {
     role?: "dialog" | "alertdialog";
     /** Extra classes for the modal panel: include its max width and background. */
     containerClassName?: string;
-    /** Extra classes for the scrollable body. When provided, replaces the default scroll and padding classes. */
-    bodyClassName?: string;
     children?: ReactNode;
     footer: ReactNode;
 } & (
@@ -31,7 +29,6 @@ export function ModalShell({
     onClose,
     role = "dialog",
     containerClassName = "max-w-3xl bg-white dark:border-white/20 dark:bg-stone-900",
-    bodyClassName = "overflow-x-hidden overflow-y-auto px-5 sm:px-6",
     children,
     footer,
 }: ModalShellProps) {
@@ -107,7 +104,7 @@ export function ModalShell({
                     )}
                 </div>
 
-                {children ? <div className={`min-h-0 flex-1 ${bodyClassName}`}>{children}</div> : null}
+                {children ? <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 sm:px-6">{children}</div> : null}
 
                 <div className={`flex flex-col gap-3 border-t sm:flex-row sm:justify-end ${BAR}`}>{footer}</div>
             </div>
