@@ -6,18 +6,13 @@
  */
 import type { Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
-import { MOVIES, SERIES, query, seedNews, seedSeries, seedSightings } from "../support/db";
+import { MOVIES, SERIES, query, seedSeries, seedSightings } from "../support/db";
 
 async function seedRichData() {
   await seedSeries();
   await seedSightings(MOVIES.ratatouille, 7);
   await seedSightings(MOVIES.downton, 3, { spoiler: true });
   await seedSightings(SERIES, 6, { kind: "series" });
-  await seedNews([
-    { id: "n-1", title: "Welcome to WhereRat", body: "We **catalog** rats.\n\n- one\n- two", type: "announcement" },
-    { id: "n-2", title: "Community picks", body: "Great finds this week.", type: "community" },
-    { id: "n-3", title: "Unpublished draft", body: "Secret", published: false },
-  ]);
 }
 
 type Problems = string[];
@@ -51,7 +46,7 @@ async function brokenImages(page: Page): Promise<string[]> {
 }
 
 const PUBLIC_PAGES = [
-  "/", "/?q=rat", "/?genre=Drama", "/?rodent=mouse", "/news", "/about", "/guidelines", "/privacy", "/submit",
+  "/", "/?q=rat", "/?genre=Drama", "/?rodent=mouse", "/about", "/guidelines", "/privacy", "/submit",
   `/movies/${MOVIES.ratatouille.slug}`, `/movies/${MOVIES.downton.slug}`, `/shows/${SERIES.slug}`, "/login",
 ];
 
@@ -69,7 +64,7 @@ test.describe("public pages are clean", () => {
 });
 
 test.describe("moderator pages are clean", () => {
-  test("queue, history tabs, users, news and profile load without errors", async ({ page, login }) => {
+  test("queue, history tabs, users and profile load without errors", async ({ page, login }) => {
     await seedRichData();
     await query(
       `insert into submissions (id, movie_title, movie_year, imdb_id, imdb_kind, timestamp_code, title, description, spoiler, approximate_rat_count, status, submitted_by)
@@ -79,7 +74,7 @@ test.describe("moderator pages are clean", () => {
     );
     await login();
     const problems = watch(page);
-    for (const path of ["/moderation", "/moderation/users", "/moderation/news", "/profile", `/movies/${MOVIES.ratatouille.slug}`]) {
+    for (const path of ["/moderation", "/moderation/users", "/profile", `/movies/${MOVIES.ratatouille.slug}`]) {
       await page.goto(path, { waitUntil: "networkidle" });
       expect(await brokenImages(page), `broken images on ${path}`).toEqual([]);
     }
@@ -93,11 +88,11 @@ test.describe("moderator pages are clean", () => {
 });
 
 test.describe("every internal link on the main pages resolves", () => {
-  test("home, a movie, a show and news: no dead internal links", async ({ page, request }) => {
+  test("home, a movie and a show: no dead internal links", async ({ page, request }) => {
     await seedRichData();
     const seen = new Set<string>();
     const dead: string[] = [];
-    for (const start of ["/", `/movies/${MOVIES.ratatouille.slug}`, `/shows/${SERIES.slug}`, "/news", "/submit"]) {
+    for (const start of ["/", `/movies/${MOVIES.ratatouille.slug}`, `/shows/${SERIES.slug}`, "/submit"]) {
       await page.goto(start, { waitUntil: "networkidle" });
       const hrefs = await page.$$eval("a[href]", (as) => as.map((a) => (a as HTMLAnchorElement).getAttribute("href")!));
       for (const href of hrefs) {
@@ -114,7 +109,7 @@ test.describe("every internal link on the main pages resolves", () => {
 test.describe("phones: nothing overflows horizontally", () => {
   test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
 
-  for (const path of ["/", "/submit", "/news", "/login", `/movies/${MOVIES.ratatouille.slug}`, `/shows/${SERIES.slug}`]) {
+  for (const path of ["/", "/submit", "/login", `/movies/${MOVIES.ratatouille.slug}`, `/shows/${SERIES.slug}`]) {
     test(`${path} fits a 375px screen`, async ({ page }) => {
       await seedRichData();
       await page.goto(path, { waitUntil: "networkidle" });

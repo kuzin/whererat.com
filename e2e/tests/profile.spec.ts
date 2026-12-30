@@ -24,10 +24,8 @@ test.describe("profile: roles can't be self-assigned", () => {
 
     const [row] = await query<{ role: string }>(`select role from accounts where username = $1`, [MODERATOR.username]);
     expect(row!.role).toBe("moderator");
-    for (const path of ["/moderation/users", "/moderation/news"]) {
-      await page.goto(path);
-      await expect(page).toHaveURL(/\/moderation$/);
-    }
+    await page.goto("/moderation/users");
+    await expect(page).toHaveURL(/\/moderation$/);
   });
 
   test("the profile page shows the role as read-only text, not a control", async ({ page }) => {

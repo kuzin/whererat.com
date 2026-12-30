@@ -53,7 +53,7 @@ export const Default: Story = {};
 
 export const LongContent: Story = {
   args: {
-    title: "Compose newsletter digest",
+    title: "Review sightings",
     children: (
       <div className="space-y-4 py-5">
         {Array.from({ length: 8 }, (_, i) => (

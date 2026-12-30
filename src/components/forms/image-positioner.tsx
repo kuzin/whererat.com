@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Controlled drag-to-reposition + scroll-to-zoom rectangle. Used by both
- * `<ImageUploadBlock>` (single-image) and `<ImageUploadGallery>` (multi-image).
+ * Controlled drag-to-reposition + scroll-to-zoom rectangle. Used by
+ * `<ImageUploadGallery>`.
  *
  * Props are fully controlled — the parent owns x/y/zoom. The component handles
  * pointer + wheel + touch input and reports new values via the change callbacks.
@@ -28,14 +28,12 @@ export function clampZoom(v: number) {
     return Math.max(POSITIONER_MIN_ZOOM, Math.min(POSITIONER_MAX_ZOOM, v));
 }
 
-export type AspectRatio = "video" | "wide" | "square" | "news";
+export type AspectRatio = "video" | "wide" | "square";
 
 const ASPECT_CLASS: Record<AspectRatio, string> = {
     video: "aspect-video",
     wide: "aspect-[21/9]",
     square: "aspect-square",
-    // Matches `<ArticleView>` cover image: taller on mobile, banner-y on desktop.
-    news: "aspect-[5/3] sm:aspect-[5/2]",
 };
 
 export function imagePositionStyle(x: number, y: number, zoom: number): CSSProperties {

@@ -141,7 +141,7 @@ export function MovieSightingsCards({
                   {editHref ? (
                     <Link
                       href={editHref}
-                      className="wr-btn-ghost h-10.5 w-10.5 shrink-0 px-0 py-0"
+                      className="wr-btn-ghost w-11 shrink-0 px-0"
                       aria-label="Edit sighting"
                       title="Edit sighting"
                     >

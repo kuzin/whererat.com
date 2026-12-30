@@ -153,7 +153,7 @@ describe("loginModerator: post-login redirect target", () => {
     expect(url).toBe("/moderation?toast=logged-in");
   });
 
-  it.each(["/moderation/news", "/profile", "/moderation?tab=history"])("keeps a same-site next=%j", async (next) => {
+  it.each(["/moderation/users", "/profile", "/moderation?tab=history"])("keeps a same-site next=%j", async (next) => {
     mockAuth.mockResolvedValue(account);
     const url = await login({ username: "admin", password: "pw-123456", next });
     expect(url).toBe(`${next}${next.includes("?") ? "&" : "?"}toast=logged-in`);

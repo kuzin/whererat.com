@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { RatMark, type RatPose } from "@/components/ui/rat-mark";
 
-/** Centered one-message page: not found, errors, and the email subscribe/unsubscribe results. */
+/** Centered one-message page: not found, errors, and the email unsubscribe result. */
 export function StatusPage({
   title,
   children,

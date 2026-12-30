@@ -348,7 +348,7 @@ export function MovieSearchField({
             <p className="mt-1 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
               Check the spelling, or search for just one word of the title.
             </p>
-            <button type="button" onClick={clearSearch} className="wr-btn-ghost mt-3 px-3 py-1.5 text-sm">
+            <button type="button" onClick={clearSearch} className="wr-btn-ghost wr-btn-sm mt-3">
               Clear search
             </button>
           </div>
@@ -362,7 +362,7 @@ export function MovieSearchField({
             <button
               type="button"
               onClick={() => setAttempt((n) => n + 1)}
-              className="wr-btn-ghost px-3 py-1.5 text-sm"
+              className="wr-btn-ghost wr-btn-sm"
             >
               Try again
             </button>
@@ -380,7 +380,7 @@ export function MovieSearchField({
               <button
                 type="button"
                 onClick={clearSearch}
-                className="wr-btn-ghost mt-3 px-3 py-1.5 text-sm"
+                className="wr-btn-ghost wr-btn-sm mt-3"
               >
                 Change {isSeries ? "show" : "movie"}
               </button>
@@ -507,7 +507,7 @@ export function MovieSearchField({
                   <MovieSummary movie={movie} />
                   <span
                     aria-hidden
-                    className="wr-btn-ghost shrink-0 px-4 py-2 group-hover:border-transparent group-hover:bg-[var(--wr-accent-btn)] group-hover:text-white"
+                    className="wr-btn-ghost wr-btn-sm shrink-0 group-hover:border-transparent group-hover:bg-[var(--wr-accent-btn)] group-hover:text-white"
                   >
                     Select
                   </span>

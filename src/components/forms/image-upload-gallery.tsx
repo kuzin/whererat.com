@@ -4,7 +4,7 @@
  * Multi-image upload gallery with per-image drag-to-reposition + scroll-to-zoom.
  *
  * Adaptive UX:
- *   • Empty   → full drop zone, like `<ImageUploadBlock>`.
+ *   • Empty   → full drop zone.
  *   • Single  → just the active editor + alt text + "Add another" affordance.
  *   • Multi   → horizontal thumbnail strip on top, active editor below.
  *
@@ -271,7 +271,7 @@ export function ImageUploadGallery({
                     </div>
                     <p className="text-sm font-semibold text-stone-700 dark:text-stone-200">
                         Drop {maxImages > 1 ? "images" : "an image"} here, or{" "}
-                        <span className="text-orange-600 underline underline-offset-2 decoration-dashed dark:text-amber-400">
+                        <span className="text-orange-800 underline underline-offset-2 decoration-dashed dark:text-orange-300">
                             browse
                         </span>
                     </p>
@@ -284,6 +284,7 @@ export function ImageUploadGallery({
                 <input
                     ref={addInputRef}
                     type="file"
+                    aria-label="Add images"
                     accept={ACCEPTED_MIME}
                     multiple={maxImages > 1}
                     onChange={(e) => {
@@ -301,7 +302,7 @@ export function ImageUploadGallery({
 
     // The thumbnail strip is the multi-image affordance. When `maxImages > 1` we show
     // it as soon as there's a slot — the strip's Add tile is the only "add another"
-    // entry point in that mode. When `maxImages === 1` (e.g. news cover image) we
+    // entry point in that mode. When `maxImages === 1` we
     // skip the strip entirely so the single editor stands on its own.
     const showThumbStrip = maxImages > 1;
 
@@ -405,6 +406,7 @@ export function ImageUploadGallery({
                             else fileInputRefs.current.delete(slot.id);
                         }}
                         type="file"
+                        aria-label="Replacement image"
                         name={fileFieldName}
                         accept={ACCEPTED_MIME}
                         onChange={(e) => {
@@ -437,6 +439,7 @@ export function ImageUploadGallery({
             <input
                 ref={addInputRef}
                 type="file"
+                aria-label="Add images"
                 accept={ACCEPTED_MIME}
                 multiple={maxImages > 1}
                 onChange={(e) => {

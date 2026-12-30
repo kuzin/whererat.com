@@ -8,8 +8,9 @@
   --background: #fff9f1;
   --foreground: #1c1410;
   --wr-cheese: #ea580c;
-  --wr-accent-btn: #ea580c;
-  --wr-accent-btn-hover: #c2410c;
+  /** Darker than the brand orange, so white text on it passes WCAG AA. */
+  --wr-accent-btn: #c2410c;
+  --wr-accent-btn-hover: #9a3412;
   /** The one "this is selected" color: brand orange, deep enough for white text. */
   --wr-selected-bg: #c2410c;
 
@@ -53,8 +54,8 @@
   color-scheme: dark;
   --background: #1c1917;
   --foreground: #fef3c7;
-  --wr-accent-btn: #ea580c;
-  --wr-accent-btn-hover: #c2410c;
+  --wr-accent-btn: #c2410c;
+  --wr-accent-btn-hover: #9a3412;
 
   --wr-header-bg: rgb(41 37 36 / 0.94);
   --wr-header-border: rgb(255 255 255 / 0.08);
@@ -271,7 +272,7 @@ h6 {
 }
 
 @utility wr-btn-ghost {
-  @apply inline-flex items-center justify-center rounded-xl border px-5 py-2.5 text-center text-sm font-semibold text-stone-900 outline-none transition hover:shadow-none focus-visible:ring-2 focus-visible:ring-stone-950/40 focus-visible:ring-offset-2 active:brightness-[0.99] dark:text-stone-100 dark:focus-visible:ring-amber-400/55 dark:focus-visible:ring-offset-stone-900;
+  @apply inline-flex h-11 items-center justify-center rounded-xl border px-5 text-center text-sm font-bold text-stone-900 outline-none transition hover:shadow-none focus-visible:ring-2 focus-visible:ring-stone-950/40 focus-visible:ring-offset-2 active:brightness-[0.99] dark:text-stone-100 dark:focus-visible:ring-amber-400/55 dark:focus-visible:ring-offset-stone-900;
   background-color: var(--wr-btn-ghost-bg);
   border-color: var(--wr-btn-ghost-border);
   box-shadow: var(--shadow-control);
@@ -284,6 +285,19 @@ h6 {
 
 .wr-btn-ghost:active {
   background-color: var(--wr-btn-ghost-active);
+}
+
+/* The page you are on: the same tint as the phone menu. */
+.wr-btn-ghost[aria-current="page"] {
+  @apply border-orange-700/35 text-orange-900 dark:border-orange-400/35 dark:text-orange-200;
+  background-color: color-mix(in srgb, var(--wr-brand-mark) 14%, transparent);
+  box-shadow: none;
+}
+
+/* Add to a button that sits in a tight row. */
+@utility wr-btn-sm {
+  height: 2.25rem;
+  padding-inline: 0.75rem;
 }
 
 
