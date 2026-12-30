@@ -59,20 +59,26 @@ export function SwarmSignal({ count, openmojiCode = "1F400", rodentId, noun = "R
 // ─── Timestamp slider ────────────────────────────────────────────────────────
 
 export function SightingTimestampField({
-  defaultValue = 50,
+  defaultValue,
   label = "Approx. point in movie",
   errorMessage,
   runtimeMinutes,
   required = false,
 }: {
+  /** Leave out to start unset, so nobody sends a time they never chose. */
   defaultValue?: number;
   label?: string;
   errorMessage?: string;
   runtimeMinutes?: number;
   required?: boolean;
 }) {
-  const [percent, setPercent] = useState(defaultValue);
-  const calculatedTimestamp = runtimeMinutes ? formatPercentAsTimestamp(`${percent}%`, runtimeMinutes) : null;
+  const [chosen, setChosen] = useState(defaultValue);
+  const errorId = useId();
+  const isSet = chosen !== undefined;
+  const percent = chosen ?? 0;
+  /** Picking the very start doesn't move the slider, so it fires no change event. */
+  const keepStart = () => setChosen((current) => current ?? 0);
+  const calculatedTimestamp = isSet && runtimeMinutes ? formatPercentAsTimestamp(`${percent}%`, runtimeMinutes) : null;
 
   return (
     <div className="flex flex-col gap-2">
@@ -81,14 +87,18 @@ export function SightingTimestampField({
           {label}
           {required ? <span aria-hidden className="ml-1 text-red-600 dark:text-red-400">*</span> : null}
         </p>
-        <p className="text-base font-bold tabular-nums text-stone-950 dark:text-stone-50">
-          {percent}%
-          {calculatedTimestamp ? (
-            <span className="ml-2 text-sm font-medium text-stone-600 dark:text-stone-400">
-              {calculatedTimestamp}
-            </span>
-          ) : null}
-        </p>
+        {isSet ? (
+          <p className="text-base font-bold tabular-nums text-stone-950 dark:text-stone-50">
+            {percent}%
+            {calculatedTimestamp ? (
+              <span className="ml-2 text-sm font-medium text-stone-600 dark:text-stone-400">
+                {calculatedTimestamp}
+              </span>
+            ) : null}
+          </p>
+        ) : (
+          <p className="text-sm font-medium text-stone-600 dark:text-stone-400">Drag to roughly where it happens</p>
+        )}
       </div>
       <div className="py-1">
         <div className="relative">
@@ -98,29 +108,36 @@ export function SightingTimestampField({
               style={{ width: `${percent}%` }}
             />
           </div>
+          <input
+            data-field="timestamp"
+            name={isSet ? "timestamp" : undefined}
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={percent}
+            onChange={(e) => setChosen(Number.parseInt(e.currentTarget.value, 10) || 0)}
+            onClick={keepStart}
+            onKeyDown={(e) => {
+              if (["Home", "ArrowLeft", "ArrowDown"].includes(e.key)) keepStart();
+            }}
+            aria-label={label}
+            aria-valuetext={isSet ? [`${percent}%`, calculatedTimestamp].filter(Boolean).join(", ") : "Not set"}
+            aria-describedby={errorMessage ? errorId : undefined}
+            className="peer absolute inset-0 z-10 h-full w-full cursor-grab opacity-0 active:cursor-grabbing"
+          />
           {/* thumb */}
           <div
-            className="pointer-events-none absolute top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-[3px] rounded-full border-2 border-orange-600 bg-white shadow-md transition-all duration-100 dark:border-orange-500 dark:bg-stone-100"
+            className={`pointer-events-none absolute top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-[3px] rounded-full border-2 bg-white shadow-md transition-all duration-100 peer-focus-visible:ring-4 peer-focus-visible:ring-orange-500/50 dark:bg-stone-100 ${errorMessage ? "border-red-700 dark:border-red-400" : "border-orange-600 dark:border-orange-500"}`}
             style={{ left: `${percent}%` }}
           >
             <span className="block h-3 w-px rounded-full bg-orange-600 dark:bg-orange-500" />
             <span className="block h-3 w-px rounded-full bg-orange-600 dark:bg-orange-500" />
             <span className="block h-3 w-px rounded-full bg-orange-600 dark:bg-orange-500" />
           </div>
-          <input
-            name="timestamp"
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={percent}
-            onChange={(e) => setPercent(Number.parseInt(e.currentTarget.value, 10) || 0)}
-            aria-label={label}
-            className="absolute inset-0 h-full w-full cursor-grab opacity-0 active:cursor-grabbing"
-          />
         </div>
       </div>
-      <FieldError>{errorMessage}</FieldError>
+      <FieldError id={errorId}>{errorMessage}</FieldError>
     </div>
   );
 }
@@ -204,11 +221,16 @@ export function SightingDescriptionField({
   required = false,
   errorMessage,
   minRows = 6,
+  maxLength,
+  simple = false,
 }: {
   defaultValue?: string;
   required?: boolean;
   errorMessage?: string;
   minRows?: number;
+  maxLength?: number;
+  /** The public form's version: a few formatting buttons and the site's own typeface. */
+  simple?: boolean;
 }) {
   const [draft, setDraft] = useState(defaultValue);
   const [activeTab, setActiveTab] = useState<"write" | "preview">("write");
@@ -234,7 +256,7 @@ export function SightingDescriptionField({
   const borderNormal =
     "border-[var(--wr-input-border)] focus-within:border-[var(--wr-input-border-focus)] focus-within:shadow-[0_0_0_3px_var(--wr-shadow-input-focus)]";
   const tabBase =
-    "px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-none";
+    "px-4 py-2 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500";
   const tabActive =
     "border-b-2 border-orange-500 -mb-px text-stone-900 dark:text-stone-100";
   const tabInactive =
@@ -272,7 +294,7 @@ export function SightingDescriptionField({
         {/* Toolbar row — separate row so it wraps cleanly on narrow screens */}
         {activeTab === "write" && (
           <div className="flex flex-wrap items-center gap-0.5 border-b border-[var(--wr-input-border)] bg-stone-50 px-2 py-1.5 dark:bg-stone-900/50">
-            <MarkdownToolbar onAction={handleTool} />
+            <MarkdownToolbar onAction={handleTool} simple={simple} />
           </div>
         )}
 
@@ -283,13 +305,14 @@ export function SightingDescriptionField({
             name="description"
             required={required}
             rows={minRows}
+            maxLength={maxLength}
             defaultValue={defaultValue}
             onChange={(e) => setDraft(e.currentTarget.value)}
             placeholder="Describe exactly where the rat appears and what it is doing."
             aria-invalid={Boolean(errorMessage)}
             aria-describedby={errorMessage ? `${labelId}-error` : undefined}
             aria-labelledby={labelId}
-            className="h-auto w-full resize-y bg-transparent px-4 py-3 font-mono text-sm leading-relaxed text-[var(--wr-input-text)] outline-none placeholder:text-stone-400 dark:placeholder:text-stone-600"
+            className={`h-auto w-full resize-y bg-transparent px-4 py-3 leading-relaxed text-[var(--wr-input-text)] outline-none placeholder:text-[var(--wr-input-placeholder)] ${simple ? "text-base sm:text-sm" : "font-mono text-sm"}`}
             style={{ minHeight: `${minRows * 1.6}rem` }}
           />
         </div>
@@ -372,7 +395,7 @@ export function SightingContentWarningsField({
   }
 
   const pillBase =
-    "inline-flex cursor-pointer select-none items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors duration-150";
+    "inline-flex cursor-pointer select-none items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-orange-500 has-[:focus-visible]:ring-offset-2 dark:has-[:focus-visible]:ring-offset-stone-900";
   const pillOff =
     "border-stone-300/80 bg-white text-stone-600 hover:border-stone-400 hover:text-stone-800 dark:border-white/12 dark:bg-stone-800/60 dark:text-stone-400 dark:hover:border-white/25 dark:hover:text-stone-200";
   const pillOn =
@@ -488,11 +511,14 @@ export function SightingRodentTypesField({
   initialTypes,
   initialOtherLabel,
   onTypesChange,
+  errorMessage,
   required = false,
 }: {
   initialTypes?: string[];
   initialOtherLabel?: string;
   onTypesChange?: (types: string[]) => void;
+  /** Shown under the species box that "Other" opens. */
+  errorMessage?: string;
   required?: boolean;
 }) {
   const [selected, setSelected] = useState<string>(
@@ -510,7 +536,7 @@ export function SightingRodentTypesField({
   }
 
   const pillBase =
-    "inline-flex cursor-pointer select-none items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors duration-150";
+    "inline-flex cursor-pointer select-none items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-orange-500 has-[:focus-visible]:ring-offset-2 dark:has-[:focus-visible]:ring-offset-stone-900";
   const pillOff =
     "border-stone-300/80 bg-white text-stone-600 hover:border-stone-400 hover:text-stone-800 dark:border-white/12 dark:bg-stone-800/60 dark:text-stone-400 dark:hover:border-white/25 dark:hover:text-stone-200";
   const pillOn =
@@ -571,8 +597,12 @@ export function SightingRodentTypesField({
             placeholder="e.g., capybara, porcupine, vole…"
             maxLength={MAX_OTHER_RODENT_LABEL_LENGTH}
             required
-            className="wr-input w-full text-sm"
+            aria-label="Which rodent?"
+            aria-invalid={Boolean(errorMessage)}
+            aria-describedby={errorMessage ? "error-otherRodentLabel" : undefined}
+            className={`wr-input w-full text-sm ${errorMessage ? "border-red-700/70 dark:border-red-400/65" : ""}`}
           />
+          <FieldError id="error-otherRodentLabel">{errorMessage}</FieldError>
           <p className="text-xs font-medium text-stone-600 dark:text-stone-400">
             Will display as &ldquo;Rodent&rdquo; on the public site. Helps moderators verify the species.
           </p>

@@ -69,6 +69,10 @@ const TOOLBAR: ToolItem[] = [
     },
 ];
 
+/** The few that suit a couple of sentences, for the public form. */
+const SIMPLE_TITLES = ["Bold", "Italic", "Link", "Bullet list"];
+const SIMPLE_TOOLBAR = TOOLBAR.filter((item) => item.type === "button" && SIMPLE_TITLES.includes(item.title));
+
 // ── Text manipulation ─────────────────────────────────────────────────────────
 
 export function applyAction(
@@ -112,12 +116,12 @@ export function applyAction(
 // ── Component ─────────────────────────────────────────────────────────────────
 
 const BTN =
-    "rounded-lg px-2 py-1 font-mono text-xs font-semibold text-stone-600 transition-colors hover:bg-stone-200 hover:text-stone-900 active:bg-stone-300 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-100 dark:active:bg-stone-600";
+    "rounded-lg px-2 py-1 font-mono text-xs font-semibold text-stone-600 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 hover:bg-stone-200 hover:text-stone-900 active:bg-stone-300 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-100 dark:active:bg-stone-600";
 
-export function MarkdownToolbar({ onAction }: { onAction: (action: ToolAction) => void }) {
+export function MarkdownToolbar({ onAction, simple = false }: { onAction: (action: ToolAction) => void; simple?: boolean }) {
     return (
         <>
-            {TOOLBAR.map((item, i) =>
+            {(simple ? SIMPLE_TOOLBAR : TOOLBAR).map((item, i) =>
                 item.type === "sep" ? (
                     <span
                         key={i}
@@ -132,6 +136,10 @@ export function MarkdownToolbar({ onAction }: { onAction: (action: ToolAction) =
                         onMouseDown={(e) => {
                             e.preventDefault();
                             onAction(item.action);
+                        }}
+                        // Keyboard presses arrive as a click with no mouse detail.
+                        onClick={(e) => {
+                            if (e.detail === 0) onAction(item.action);
                         }}
                         className={BTN}
                     >

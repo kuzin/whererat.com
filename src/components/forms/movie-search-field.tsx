@@ -295,6 +295,10 @@ export function MovieSearchField({
                 handleSelectMovie(undefined);
                 setSearchFailed(false);
               }}
+              onKeyDown={(event) => {
+                // Results appear while typing; Enter would submit the unfinished form.
+                if (event.key === "Enter") event.preventDefault();
+              }}
               autoComplete="off"
               placeholder="Search by title"
               aria-invalid={Boolean(fieldErrors.movieSelection)}

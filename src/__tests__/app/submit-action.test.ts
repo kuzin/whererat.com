@@ -56,8 +56,7 @@ async function run(entries: Record<string, string> = {}) {
   const fd = new FormData();
   for (const [k, v] of Object.entries(entries)) fd.set(k, v);
   try {
-    await submitSighting(fd);
-    return undefined;
+    return await submitSighting(fd);
   } catch (e) {
     if (e instanceof h.RedirectSignal) return e.url;
     throw e;
@@ -103,22 +102,20 @@ describe("submitSighting: autoApprove", () => {
   it("a failed submission is never auto-approved (no id to approve)", async () => {
     h.session = MOD;
     mockExec.mockResolvedValueOnce({ ok: false, code: "missing" });
-    expect(await run({ autoApprove: "on" })).toBe("/submit?status=missing");
+    expect(await run({ autoApprove: "on" })).toEqual({ failure: "missing" });
     expect(mockReview).not.toHaveBeenCalled();
   });
 });
 
 describe("submitSighting: failure mapping and IP", () => {
   it.each([
-    [{ ok: false as const, code: "rate-limited" as const }, "/submit?status=rate-limited"],
-    [{ ok: false as const, code: "no-imdb" as const }, "/submit?status=no-imdb"],
-    [{ ok: false as const, code: "missing" as const }, "/submit?status=missing"],
-    [{ ok: false as const, code: "server-error" as const, message: "connection to server at ep-x.neon.tech failed" }, "/submit?status=missing"],
-  ])("%o -> %s (internal error text never reaches the URL)", async (result, expected) => {
+    [{ ok: false as const, code: "rate-limited" as const }, "rate-limited"],
+    [{ ok: false as const, code: "no-imdb" as const }, "no-imdb"],
+    [{ ok: false as const, code: "missing" as const }, "missing"],
+    [{ ok: false as const, code: "server-error" as const, message: "connection to server at ep-x.neon.tech failed" }, "server-error"],
+  ])("%o -> %s, returned so the form keeps its fields (internal error text never leaves the server)", async (result, expected) => {
     mockExec.mockResolvedValueOnce(result);
-    const url = await run();
-    expect(url).toBe(expected);
-    expect(url).not.toMatch(/neon|connection/);
+    expect(await run()).toEqual({ failure: expected });
   });
 
   it("uses the first x-forwarded-for hop, 'unknown' when absent", async () => {

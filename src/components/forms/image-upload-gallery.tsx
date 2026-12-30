@@ -28,6 +28,8 @@ import {
     imagePositionStyle,
     type AspectRatio,
 } from "@/components/forms/image-positioner";
+import { FieldError } from "@/components/ui/notice";
+import { MAX_IMAGE_PAYLOAD_BYTES, shrinkImage } from "@/lib/shrink-image";
 
 const ACCEPTED_MIME = "image/jpeg,image/png,image/webp,image/gif";
 
@@ -70,7 +72,45 @@ type Props = {
 
     label?: string;
     hintSuffix?: string;
+    /** True while picked photos are being shrunk, when a submit would miss them. */
+    onBusyChange?: (busy: boolean) => void;
 };
+
+/** Puts a file in a file input, which can't be done through `value`. */
+function setInputFile(input: HTMLInputElement, file: File | null) {
+    const dt = new DataTransfer();
+    if (file) dt.items.add(file);
+    input.files = dt.files;
+}
+
+/** Splits picked files into ones the site can store and a sentence about each it can't. */
+async function prepareFiles(incoming: File[], room: number, usedBytes: number) {
+    const problems: string[] = [];
+    const supported = incoming.filter((f) => ACCEPTED_MIME.split(",").includes(f.type));
+    for (const file of incoming) {
+        if (!supported.includes(file)) problems.push(`“${file.name}” isn’t a JPEG, PNG, WebP or GIF.`);
+    }
+    const leftOut = supported.length - room;
+    if (leftOut > 0) {
+        problems.push(`There wasn’t room for ${leftOut} more ${leftOut === 1 ? "image" : "images"}.`);
+    }
+
+    const files: File[] = [];
+    let total = usedBytes;
+    // One at a time: decoding several phone photos at once can exhaust a phone's memory.
+    for (const original of supported.slice(0, room)) {
+        const file = await shrinkImage(original);
+        if (total + file.size > MAX_IMAGE_PAYLOAD_BYTES) {
+            problems.push(`“${original.name}” is too large to send. Try a smaller version.`);
+            continue;
+        }
+        total += file.size;
+        files.push(file);
+    }
+    return { files, problems };
+}
+
+const totalBytes = (slots: Slot[]) => slots.reduce((sum, s) => sum + (s.file?.size ?? 0), 0);
 
 // IDs come from a per-component counter (see `idCounterRef`) instead of `Math.random()`,
 // because `useState` initializers and state-updater callbacks run twice in dev under
@@ -116,6 +156,7 @@ export function ImageUploadGallery({
     sentinelFieldName,
     label,
     hintSuffix,
+    onBusyChange,
 }: Props) {
     // Stable, monotonic ID generator (see comment above makeSlotFromInitial).
     // Initial slots use index-based IDs ("init-N") so the useState initializer
@@ -131,6 +172,8 @@ export function ImageUploadGallery({
     );
     const [activeId, setActiveId] = useState<string | null>(() => slots[0]?.id ?? null);
     const [isFileDragging, setIsFileDragging] = useState(false);
+    const [isPreparing, setIsPreparing] = useState(false);
+    const [problems, setProblems] = useState<string[]>([]);
 
     // Per-slot file input refs (so we can stuff File objects in via DataTransfer)
     const fileInputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
@@ -140,7 +183,7 @@ export function ImageUploadGallery({
     // create new slots and update active state outside of setState updaters.
     const slotsRef = useRef(slots);
 
-    const canAddMore = slots.length < maxImages;
+    const canAddMore = slots.length < maxImages && !isPreparing;
 
     const activeSlot = useMemo(
         () => slots.find((s) => s.id === activeId) ?? null,
@@ -157,9 +200,7 @@ export function ImageUploadGallery({
             if (!input) continue;
             const currentFile = input.files?.[0];
             if (slot.file && currentFile !== slot.file) {
-                const dt = new DataTransfer();
-                dt.items.add(slot.file);
-                input.files = dt.files;
+                setInputFile(input, slot.file);
             } else if (!slot.file && input.files && input.files.length > 0) {
                 input.value = "";
             }
@@ -177,21 +218,56 @@ export function ImageUploadGallery({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    const prepare = useCallback(
+        async (incoming: File[], room: number, usedBytes: number) => {
+            setIsPreparing(true);
+            onBusyChange?.(true);
+            setProblems([]);
+            try {
+                const result = await prepareFiles(incoming, room, usedBytes);
+                setProblems(result.problems);
+                return result.files;
+            } finally {
+                setIsPreparing(false);
+                onBusyChange?.(false);
+            }
+        },
+        [onBusyChange],
+    );
+
+    const replaceFile = async (slot: Slot, input: HTMLInputElement) => {
+        const picked = input.files?.[0];
+        if (!picked) return;
+        const others = slotsRef.current.filter((s) => s.id !== slot.id);
+        const [file] = await prepare([picked], 1, totalBytes(others));
+        if (!file) {
+            // Keep the old image: the input must not go on holding the refused one.
+            setInputFile(input, slot.file);
+            return;
+        }
+        // Create the blob URL outside the setState updater — strict
+        // mode would otherwise double-invoke and leak a blob.
+        const blobPreview = URL.createObjectURL(file);
+        if (slot.blobPreview) URL.revokeObjectURL(slot.blobPreview);
+        setSlots((prev) =>
+            prev.map((s) =>
+                s.id === slot.id ? { ...s, file, blobPreview, persistedUrl: "", x: 50, y: 50, zoom: 1 } : s,
+            ),
+        );
+    };
+
     const addFiles = useCallback(
-        (incoming: File[]) => {
-            const valid = incoming.filter((f) => ACCEPTED_MIME.split(",").includes(f.type));
-            if (valid.length === 0) return;
+        async (incoming: File[]) => {
+            if (incoming.length === 0) return;
+            const current = slotsRef.current;
+            const files = await prepare(incoming, maxImages - current.length, totalBytes(current));
             // Compute everything outside the updater so strict-mode double-invoke can't
             // produce orphaned IDs or duplicate blob URLs.
-            const room = maxImages - slotsRef.current.length;
-            if (room <= 0) return;
-            const newSlots = valid
-                .slice(0, room)
-                .map((file) => makeSlotFromFile(file, nextSlotId()));
+            const newSlots = files.map((file) => makeSlotFromFile(file, nextSlotId()));
             setSlots((prev) => [...prev, ...newSlots]);
             if (newSlots[0]) setActiveId(newSlots[0].id);
         },
-        [maxImages, nextSlotId],
+        [maxImages, nextSlotId, prepare],
     );
 
     const removeSlot = useCallback(
@@ -228,7 +304,7 @@ export function ImageUploadGallery({
         e.preventDefault();
         setIsFileDragging(false);
         if (!canAddMore) return;
-        addFiles(Array.from(e.dataTransfer.files));
+        void addFiles(Array.from(e.dataTransfer.files));
     };
 
     const triggerAddPicker = () => addInputRef.current?.click();
@@ -241,11 +317,24 @@ export function ImageUploadGallery({
             {hintSuffix ? (
                 <span className="text-xs font-medium text-stone-600 dark:text-stone-400">{hintSuffix}</span>
             ) : null}
-            <span className="ml-auto text-xs font-medium tabular-nums text-stone-600 dark:text-stone-400">
-                {slots.length} / {maxImages}
-            </span>
+            {slots.length > 0 ? (
+                <span className="ml-auto text-xs font-medium tabular-nums text-stone-600 dark:text-stone-400">
+                    {slots.length} / {maxImages}
+                </span>
+            ) : null}
         </span>
     ) : null;
+
+    const feedback = (
+        <div role="status" className="flex flex-col gap-1 empty:hidden">
+            {isPreparing ? (
+                <span className="text-sm font-medium text-stone-600 dark:text-stone-300">Getting your images ready…</span>
+            ) : null}
+            {problems.map((problem) => (
+                <FieldError key={problem}>{problem}</FieldError>
+            ))}
+        </div>
+    );
 
     // ── Empty state ──────────────────────────────────────────────────────────
     if (slots.length === 0) {
@@ -257,7 +346,7 @@ export function ImageUploadGallery({
                     onDragLeave={onDragLeave}
                     onDrop={onDrop}
                     onClick={triggerAddPicker}
-                    className={`cursor-pointer rounded-xl border border-dashed px-6 py-8 text-center transition-colors ${isFileDragging
+                    className={`relative cursor-pointer rounded-xl border border-dashed px-6 py-8 has-[+input:focus-visible]:ring-2 has-[+input:focus-visible]:ring-orange-500 text-center transition-colors ${isFileDragging
                         ? "border-amber-500 bg-amber-100/80 dark:border-amber-400 dark:bg-amber-900/35"
                         : "border-stone-950/18 bg-stone-50/60 hover:border-[var(--wr-card-border)] hover:bg-stone-50 dark:bg-stone-900/40 dark:hover:border-white/25 dark:hover:bg-stone-900/60"
                         }`}
@@ -276,8 +365,8 @@ export function ImageUploadGallery({
                         </span>
                     </p>
                     <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">
-                        JPEG, PNG, WebP or GIF · up to 8 MB
-                        {maxImages > 1 ? <> · up to {maxImages} images</> : null}
+                        {maxImages > 1 ? <>Up to {maxImages} images · </> : null}
+                        JPEG, PNG, WebP or GIF
                     </p>
                 </div>
                 {/* Add picker (multi when maxImages > 1) */}
@@ -288,11 +377,12 @@ export function ImageUploadGallery({
                     accept={ACCEPTED_MIME}
                     multiple={maxImages > 1}
                     onChange={(e) => {
-                        addFiles(Array.from(e.target.files ?? []));
+                        void addFiles(Array.from(e.target.files ?? []));
                         e.currentTarget.value = "";
                     }}
                     className="sr-only"
                 />
+                {feedback}
                 {sentinelFieldName ? (
                     <input type="hidden" name={sentinelFieldName} value="1" />
                 ) : null}
@@ -364,6 +454,8 @@ export function ImageUploadGallery({
                 </div>
             ) : null}
 
+            {feedback}
+
             {/* Active image editor */}
             {activeSlot ? (
                 <ImagePositioner
@@ -410,20 +502,7 @@ export function ImageUploadGallery({
                         name={fileFieldName}
                         accept={ACCEPTED_MIME}
                         onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (!f) return;
-                            // Create the blob URL outside the setState updater — strict
-                            // mode would otherwise double-invoke and leak a blob.
-                            const blobPreview = URL.createObjectURL(f);
-                            const previousBlob = slotsRef.current.find((s) => s.id === slot.id)?.blobPreview;
-                            if (previousBlob) URL.revokeObjectURL(previousBlob);
-                            setSlots((prev) =>
-                                prev.map((s) =>
-                                    s.id === slot.id
-                                        ? { ...s, file: f, blobPreview, persistedUrl: "", x: 50, y: 50, zoom: 1 }
-                                        : s,
-                                ),
-                            );
+                            void replaceFile(slot, e.currentTarget);
                         }}
                         className="sr-only"
                     />
@@ -443,7 +522,7 @@ export function ImageUploadGallery({
                 accept={ACCEPTED_MIME}
                 multiple={maxImages > 1}
                 onChange={(e) => {
-                    addFiles(Array.from(e.target.files ?? []));
+                    void addFiles(Array.from(e.target.files ?? []));
                     e.currentTarget.value = "";
                 }}
                 className="sr-only"

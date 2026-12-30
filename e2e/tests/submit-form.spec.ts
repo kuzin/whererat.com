@@ -1,5 +1,6 @@
-import { rm } from "node:fs/promises";
+import { rm, stat } from "node:fs/promises";
 import path from "node:path";
+import sharp from "sharp";
 import { test, expect } from "../fixtures";
 import { MOVIES, query } from "../support/db";
 import { PNG_1x1, PREFILL, fillSubmitForm, submitForm } from "../support/submit";
@@ -34,6 +35,79 @@ test.describe("submitting a sighting", () => {
     await expect(page.getByText("Add your name so we can credit you.").first()).toBeVisible();
     await expect(page).not.toHaveURL(/status=/);
     expect(await query(`select 1 from submissions`)).toHaveLength(0);
+  });
+
+  test("the time has to be chosen; nothing is assumed", async ({ page }) => {
+    await page.goto(PREFILL);
+    await fillSubmitForm(page);
+    await page.reload();
+    await submitForm(page);
+    await expect(page.getByText("Set roughly when it happens.").first()).toBeVisible();
+    const slider = page.getByRole("slider", { name: /^When in the/ });
+    await slider.press("Home"); // the very start is a real answer
+    await expect(page.locator('input[name="timestamp"]')).toHaveValue("0");
+    await slider.press("ArrowRight");
+    await expect(page.getByText("Set roughly when it happens.")).toHaveCount(0);
+  });
+
+  test("choosing Other asks which rodent before sending", async ({ page }) => {
+    await page.goto(PREFILL);
+    await fillSubmitForm(page);
+    await page.getByRole("radio", { name: "Other" }).check({ force: true });
+    await submitForm(page);
+    await expect(page.locator("#error-otherRodentLabel")).toBeVisible();
+    await page.getByLabel("Which rodent?").fill("capybara");
+    await submitForm(page);
+    await expect(page).toHaveURL(/status=queued/);
+  });
+
+  test("when sending fails everything typed is kept, and trying again works", async ({ page }) => {
+    await page.goto(PREFILL);
+    await fillSubmitForm(page, { moment: "Kept title", description: "Kept words", when: "73" });
+    await page.locator('input[type="file"]').setInputFiles({ name: "rat.png", mimeType: "image/png", buffer: PNG_1x1 });
+    await page.route("**/submit**", (route) => (route.request().method() === "POST" ? route.abort() : route.fallback()));
+    await submitForm(page);
+    await expect(page.getByText("We couldn’t send your sighting")).toBeVisible();
+    await expect(page.getByLabel(/Name this moment/)).toHaveValue("Kept title");
+    await page.unroute("**/submit**");
+    await submitForm(page);
+    await expect(page).toHaveURL(/status=queued/);
+    const [row] = await query<Record<string, unknown>>(`select * from submissions`);
+    expect(row).toMatchObject({ title: "Kept title", description: "Kept words", timestamp_code: "73%" });
+    const [image] = await query<{ image_url: string }>(`select image_url from submission_images`);
+    await rm(path.join(process.cwd(), "public", image!.image_url), { force: true });
+  });
+
+  test("the confirmation stays on screen and offers another from the same title", async ({ page }) => {
+    await page.goto(`/submit?for=${MOVIES.ratatouille.imdbId}`);
+    await fillSubmitForm(page);
+    await submitForm(page);
+    await expect(page.getByRole("heading", { name: "Sighting sent" })).toBeVisible();
+    await expect(page.getByLabel(/Name this moment/)).toHaveCount(0);
+    await page.getByRole("link", { name: "Another from this title" }).click();
+    await expect(page.getByLabel(/Name this moment/)).toHaveValue("");
+    await expect(page.locator('input[name="imdbId"]')).toHaveValue(MOVIES.ratatouille.imdbId);
+  });
+
+  test("a huge photo is shrunk to fit; a file that isn't an image is named", async ({ page }) => {
+    const photo = await sharp({ create: { width: 3600, height: 2700, channels: 3, background: "#777", noise: { type: "gaussian", mean: 128, sigma: 40 } } })
+      .jpeg({ quality: 95 })
+      .toBuffer();
+    expect(photo.length).toBeGreaterThan(4_500_000); // over Vercel's request limit
+    await page.goto(PREFILL);
+    await fillSubmitForm(page);
+    await page.locator('input[type="file"]').setInputFiles([
+      { name: "phone.jpg", mimeType: "image/jpeg", buffer: photo },
+      { name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") },
+    ]);
+    await expect(page.getByText("“notes.pdf” isn’t a JPEG, PNG, WebP or GIF.")).toBeVisible();
+    await submitForm(page);
+    await expect(page).toHaveURL(/status=queued/);
+    const images = await query<{ image_url: string }>(`select image_url from submission_images`);
+    expect(images).toHaveLength(1);
+    const saved = path.join(process.cwd(), "public", images[0]!.image_url);
+    expect((await stat(saved)).size).toBeLessThan(4_000_000);
+    await rm(saved, { force: true });
   });
 
   test("a malformed email address is rejected inline", async ({ page }) => {
@@ -148,7 +222,8 @@ test.describe("rate limiting", () => {
     await page.goto("/submit?for=tt7210009&title=Limit%20Movie%206&year=2003");
     await fillSubmitForm(page, { moment: "Rate test 6" });
     await submitForm(page);
-    await expect(page).toHaveURL(/status=rate-limited/);
+    await expect(page.getByText("You can send five sightings an hour.")).toBeVisible();
+    await expect(page.getByLabel(/Name this moment/)).toHaveValue("Rate test 6");
     expect(await query(`select 1 from submissions`)).toHaveLength(5);
     const [bucket] = await query<{ count: number }>(`select count from rate_limits where key like 'submit:%'`);
     expect(bucket!.count).toBe(6);

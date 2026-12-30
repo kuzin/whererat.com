@@ -4,6 +4,8 @@ export const PREFILL = "/submit?for=tt7200001&title=Form%20Test%20Movie&year=200
 
 export type SubmitFields = {
   moment?: string;
+  /** Percent of the way in. */
+  when?: string;
   description?: string;
   name?: string;
   email?: string;
@@ -14,6 +16,7 @@ export type SubmitFields = {
 export async function fillSubmitForm(page: Page, f: SubmitFields = {}) {
   await page.getByLabel(/Name this moment/).fill(f.moment ?? "A rat on the shelf");
   await page.getByPlaceholder("Describe exactly where the rat appears and what it is doing.").fill(f.description ?? "A rat sprints across the top shelf.");
+  await page.getByRole("slider", { name: /^When in the/ }).fill(f.when ?? "42");
   await page.getByLabel(/Your name/).fill(f.name ?? "E2E Visitor");
   if (f.email !== undefined) await page.locator('input[name="submitterEmail"]').fill(f.email);
   if (f.spoiler) await page.locator('input[name="spoiler"]').check({ force: true });
