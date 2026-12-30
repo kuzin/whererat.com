@@ -168,6 +168,26 @@ test.describe("movie pages", () => {
     await expect(page.getByRole("tabpanel", { name: "Media" })).toBeVisible();
   });
 
+  test("a moderator writes the rat facts, and their tab comes and goes with them", async ({ page, login }) => {
+    const path = `/movies/${MOVIES.ratatouille.slug}`;
+    await login();
+    const saveFacts = async (facts: string) => {
+      await page.goto(`${path}?editMovie=1`);
+      await page.getByRole("textbox", { name: /facts/ }).fill(facts);
+      await page.getByRole("button", { name: "Save" }).click();
+      await expect(page).toHaveURL(/toast=movie-saved/);
+      await page.goto(path);
+    };
+    await saveFacts("Remy is blue.\n\nHe has 1.1 million hairs.");
+    await page.getByRole("tab", { name: "Rat facts" }).click();
+    await expect(page.getByRole("tabpanel", { name: "Rat facts" })).toContainText("He has 1.1 million hairs.");
+    // No reviews are stored for it, so there is no empty tab.
+    await expect(page.getByRole("tab", { name: "Reviews" })).toHaveCount(0);
+
+    await saveFacts("");
+    await expect(page.getByRole("tab", { name: "Rat facts" })).toHaveCount(0);
+  });
+
   test("an unknown movie is a 404", async ({ page }) => {
     const response = await page.goto("/movies/this-movie-does-not-exist");
     expect(response?.status()).toBe(404);
