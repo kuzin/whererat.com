@@ -271,7 +271,7 @@ export function ImageUploadGallery({
                     </div>
                     <p className="text-sm font-semibold text-stone-700 dark:text-stone-200">
                         Drop {maxImages > 1 ? "images" : "an image"} here, or{" "}
-                        <span className="text-orange-600 underline underline-offset-2 decoration-dashed dark:text-amber-400">
+                        <span className="text-orange-800 underline underline-offset-2 decoration-dashed dark:text-orange-300">
                             browse
                         </span>
                     </p>
@@ -284,6 +284,7 @@ export function ImageUploadGallery({
                 <input
                     ref={addInputRef}
                     type="file"
+                    aria-label="Add images"
                     accept={ACCEPTED_MIME}
                     multiple={maxImages > 1}
                     onChange={(e) => {
@@ -405,6 +406,7 @@ export function ImageUploadGallery({
                             else fileInputRefs.current.delete(slot.id);
                         }}
                         type="file"
+                        aria-label="Replacement image"
                         name={fileFieldName}
                         accept={ACCEPTED_MIME}
                         onChange={(e) => {
@@ -437,6 +439,7 @@ export function ImageUploadGallery({
             <input
                 ref={addInputRef}
                 type="file"
+                aria-label="Add images"
                 accept={ACCEPTED_MIME}
                 multiple={maxImages > 1}
                 onChange={(e) => {
