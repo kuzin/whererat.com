@@ -30,6 +30,14 @@ export const MaxRats: Story = {
   args: { estimatedCount: 20 },
 };
 
+export const MixedTypes: Story = {
+  args: { estimatedCount: 3, rodentTypes: ["squirrel", "chipmunk", "guinea-pig"] },
+};
+
+export const OtherRodent: Story = {
+  args: { estimatedCount: 4, rodentTypes: ["other"] },
+};
+
 export const AllCounts: Story = {
   render: () => (
     <div className="flex flex-wrap items-center gap-4">

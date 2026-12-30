@@ -12,28 +12,18 @@ import {
   formatSightingStartingTimeDisplay,
   getSightingCardHeadline,
   getSightingImageRefs,
-  CONTENT_WARNING_OPTIONS,
+  OTHER_RODENT_ID,
   RODENT_TYPE_OPTIONS,
   type Sighting,
 } from "@/lib/whererat";
 import { SightingMarkdown } from "@/components/ui/sighting-markdown";
 import { SightingImageCarousel } from "@/components/movie/sighting-image-carousel";
 import { SightingRatPresenceVisual } from "@/components/movie/rat-presence-visual";
-import { RodentTypeIcon } from "@/components/ui/rodent-type-icon";
+import { ContentWarningIcon } from "@/components/ui/content-warning-icon";
 import { SwitchFilter } from "@/components/ui/switch";
 
 function trimNote(value: string | undefined): string {
   return value?.trim() ?? "";
-}
-
-/** Icon plus a word, for the facts that aren't on every sighting. */
-function MetaFact({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      {icon}
-      {children}
-    </span>
-  );
 }
 
 export function MovieSightingsCards({
@@ -90,7 +80,15 @@ export function MovieSightingsCards({
           const submitterCredit = trimNote(sighting.submitterName);
           const rodentTypes = sighting.rodentTypes ?? [];
           // The count already says "rats" or "mice"; name the animals only when it can't.
-          const namedTypes = rodentTypes.length > 1 || rodentTypes[0] === "other" ? rodentTypes : [];
+          const typeNames = (rodentTypes.length > 1 || rodentTypes[0] === OTHER_RODENT_ID ? rodentTypes : [])
+            .map((id) =>
+              id === OTHER_RODENT_ID
+                ? sighting.otherRodentLabel?.trim().toLowerCase()
+                : RODENT_TYPE_OPTIONS.find((option) => option.id === id)?.label.toLowerCase(),
+            )
+            .filter(Boolean)
+            .join(", ");
+          const contentWarnings = sighting.contentWarnings ?? [];
           const editHref =
             canEditSightings && editBasePath
               ? `${editBasePath}${editBasePath.includes("?") ? "&" : "?"}editSighting=${encodeURIComponent(sighting.id)}`
@@ -150,43 +148,43 @@ export function MovieSightingsCards({
                   </div>
                 ) : null}
 
-                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-[var(--wr-divider)] pt-3 text-sm font-semibold text-stone-800 dark:text-stone-200">
-                  <span className="tabular-nums">
-                    {episodeContext ? `${episodeContext} · ` : null}
-                    {startingTimeLabel} into {isSeries ? "episode" : "film"}
-                  </span>
-                  <span className="inline-flex items-center gap-1 tabular-nums">
-                    <SightingRatPresenceVisual estimatedCount={ratEstimate} className="-ml-2" />
-                    {formatApproximateRatLine(ratEstimate, sighting.rodentTypes)}
-                  </span>
-                  {namedTypes.map((id) => {
-                    const opt = RODENT_TYPE_OPTIONS.find((o) => o.id === id);
-                    const label = id === "other" ? sighting.otherRodentLabel?.trim() : opt?.label;
-                    return label ? (
-                      <MetaFact key={id} icon={<RodentTypeIcon type={id} size={20} />}>{label}</MetaFact>
-                    ) : null;
-                  })}
-                  {(sighting.contentWarnings ?? []).map((id) => (
-                    <MetaFact
-                      key={id}
-                      icon={
-                        <img
-                          src={`/openmoji/color/svg/${CONTENT_WARNING_OPTIONS.find((o) => o.id === id)?.openmojiCode ?? "26A0"}.svg`}
-                          alt=""
-                          width={20}
-                          height={20}
-                          aria-hidden
-                        />
-                      }
-                    >
-                      {formatContentWarningLabel(id, sighting.rodentTypes)}
-                    </MetaFact>
-                  ))}
-                  {submitterCredit ? (
-                    <span className="font-medium text-stone-600 sm:ml-auto dark:text-stone-400">
-                      Spotted by {submitterCredit}
+                {contentWarnings.length > 0 ? (
+                  <ul
+                    aria-label="Content warnings"
+                    className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-stone-800 dark:text-stone-200"
+                  >
+                    {contentWarnings.map((id) => (
+                      <li key={id} className="inline-flex items-center gap-1.5">
+                        <ContentWarningIcon warning={id} size={18} />
+                        {formatContentWarningLabel(id, sighting.rodentTypes)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-[var(--wr-divider)] pt-3 text-sm font-medium tabular-nums text-stone-600 dark:text-stone-400">
+                  <div className="flex flex-wrap items-center gap-x-1">
+                    <SightingRatPresenceVisual
+                      estimatedCount={ratEstimate}
+                      rodentTypes={sighting.rodentTypes}
+                      className="-ml-2"
+                    />
+                    <span>
+                      <strong className="font-semibold text-stone-800 dark:text-stone-200">
+                        {formatApproximateRatLine(ratEstimate, sighting.rodentTypes)}
+                      </strong>
+                      {typeNames ? ` (${typeNames})` : null}
                     </span>
-                  ) : null}
+                  </div>
+                  <p>
+                    {[
+                      episodeContext,
+                      `${startingTimeLabel} into ${isSeries ? "episode" : "film"}`,
+                      submitterCredit && `Spotted by ${submitterCredit}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
                 </div>
               </div>
             </article>
