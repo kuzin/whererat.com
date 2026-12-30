@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { StatusPage } from "@/components/layout/status-page";
 import { MoviePoster } from "@/components/movie/movie-poster";
-import { RatMark } from "@/components/ui/rat-mark";
 import { readReceipt, type SubmissionReceipt } from "./submission-receipt";
 
 const noChanges = () => () => {};
@@ -56,8 +55,7 @@ export function SubmitSuccess({
 
   return (
     <main className="wr-page-shell flex flex-1 flex-col justify-center py-16">
-      <div className="wr-card relative mx-auto w-full max-w-3xl">
-        <RatMark pose="stand" size={48} className="absolute bottom-full right-8 -mb-0.5 sm:right-12" />
+      <div className="wr-card mx-auto w-full max-w-3xl">
         <div className="grid grid-cols-[6rem_1fr] gap-x-5 gap-y-6 p-5 sm:grid-cols-[15rem_1fr] sm:gap-x-10 sm:p-6">
           <MoviePoster
             src={receipt.posterUrl}

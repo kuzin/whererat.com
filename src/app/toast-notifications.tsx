@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircleIcon, CloseIcon, InfoIcon, WarningIcon } from "@/components/ui/icons";
+import { MessageIcon } from "@/components/ui/notice";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 type ToastTone = "success" | "error" | "info";
@@ -147,9 +148,9 @@ export function ToastNotifications() {
       <div
         role="status"
         aria-live="polite"
-        className="wr-toast pointer-events-auto flex w-full gap-3 rounded-xl border border-[var(--wr-input-border)] bg-[var(--wr-card-bg)] py-3 pl-4 pr-2 shadow-overlay sm:w-auto sm:min-w-64 sm:max-w-sm"
+        className="wr-toast pointer-events-auto flex w-full items-center gap-4 rounded-xl border border-[var(--wr-input-border)] bg-[var(--wr-card-bg)] py-3 pl-4 pr-2 shadow-overlay sm:w-auto sm:min-w-64 sm:max-w-sm"
       >
-        <Icon size={20} className={`mt-1.5 shrink-0 ${iconClass}`} />
+        <MessageIcon icon={Icon} className={iconClass} />
         <div className="min-w-0 flex-1 py-1.5 text-sm leading-5">
           <p className="font-bold text-stone-950 dark:text-stone-50">{toast.title}</p>
           {lines.map((line) => (
@@ -159,7 +160,7 @@ export function ToastNotifications() {
         <button
           type="button"
           onClick={dismiss}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-[var(--wr-inset-bg)] hover:text-stone-950 dark:text-stone-400 dark:hover:text-white"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-lg text-stone-500 transition-colors hover:bg-[var(--wr-inset-bg)] hover:text-stone-950 dark:text-stone-400 dark:hover:text-white"
           aria-label="Dismiss notification"
         >
           <CloseIcon size={16} />
