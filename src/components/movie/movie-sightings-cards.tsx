@@ -19,6 +19,7 @@ import {
 import { SightingMarkdown } from "@/components/ui/sighting-markdown";
 import { SightingImageCarousel } from "@/components/movie/sighting-image-carousel";
 import { SightingRatPresenceVisual } from "@/components/movie/rat-presence-visual";
+import { SwitchFilter } from "@/components/ui/switch";
 
 function trimNote(value: string | undefined): string {
   return value?.trim() ?? "";
@@ -64,28 +65,14 @@ export function MovieSightingsCards({
       {spoilerCountMovie > 0 || sortControl ? (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           {spoilerCountMovie > 0 ? (
-            <button
-              type="button"
-              role="switch"
-              aria-checked={showSpoilers}
-              onClick={toggleAll}
-              className="group inline-flex min-h-11 items-center gap-3 rounded-lg text-sm font-bold text-stone-800 outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-4 focus-visible:ring-offset-transparent dark:text-stone-200"
-            >
-              <span
-                aria-hidden
-                className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 ${showSpoilers ? "bg-orange-600" : "bg-stone-500 dark:bg-stone-600"}`}
-              >
-                <span
-                  className={`absolute left-1 top-1 size-5 rounded-full bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none ${showSpoilers ? "translate-x-5" : ""}`}
-                />
-              </span>
-              <span>
-                Show spoilers{" "}
-                <span className="font-medium tabular-nums text-stone-600 dark:text-stone-400">({spoilerCountMovie})</span>
-              </span>
-            </button>
+            <SwitchFilter
+              label="Show spoilers"
+              count={spoilerCountMovie}
+              checked={showSpoilers}
+              onChange={toggleAll}
+            />
           ) : (
-            <span aria-hidden />
+            <span aria-hidden className="max-sm:hidden" />
           )}
           <div className="contents">{sortControl}</div>
         </div>

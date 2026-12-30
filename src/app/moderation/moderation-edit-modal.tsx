@@ -21,6 +21,7 @@ import {
   rodentSwarmNoun,
   type Submission,
 } from "@/lib/whererat";
+import { SwitchRow } from "@/components/ui/switch";
 
 export function ModerationEditModal({
   submission,
@@ -156,19 +157,7 @@ export function ModerationEditModal({
 
         {/* Spoiler + content warnings */}
         <div className="overflow-hidden rounded-xl border border-stone-900/12 bg-stone-50 dark:border-white/10 dark:bg-stone-900/50">
-          <label className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100 dark:text-stone-100 dark:hover:bg-white/5">
-            <span>Contains plot spoilers</span>
-            <span className="relative inline-flex shrink-0 items-center">
-              <input
-                name="spoiler"
-                type="checkbox"
-                defaultChecked={submission.spoiler}
-                className="peer sr-only"
-              />
-              <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-[var(--wr-selected-bg)] dark:bg-stone-600 dark:peer-checked:bg-[var(--wr-selected-bg)]" />
-              <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
-            </span>
-          </label>
+          <SwitchRow name="spoiler" defaultChecked={submission.spoiler} label="Contains plot spoilers" />
           <SightingContentWarningsField
             embedded
             initialWarnings={submission.contentWarnings}

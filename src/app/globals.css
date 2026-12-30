@@ -53,7 +53,7 @@
 .dark {
   color-scheme: dark;
   --background: #1c1917;
-  --foreground: #fef3c7;
+  --foreground: #f5f5f4;
   --wr-accent-btn: #c2410c;
   --wr-accent-btn-hover: #9a3412;
 
@@ -86,7 +86,7 @@
   --wr-input-bg: #1c1917;
   --wr-input-border: rgb(254 243 199 / 0.18);
   --wr-input-border-focus: #f97316;
-  --wr-input-text: #fef3c7;
+  --wr-input-text: #f5f5f4;
   --wr-input-placeholder: #a8a29e;
   --wr-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%23d6d3d1' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
 }

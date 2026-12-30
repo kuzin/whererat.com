@@ -18,6 +18,7 @@ import {
   rodentSwarmNoun,
   type Sighting,
 } from "@/lib/whererat";
+import { SwitchRow } from "@/components/ui/switch";
 
 type EditSightingFormProps = {
   sighting: Sighting;
@@ -143,24 +144,13 @@ export function EditSightingForm({
       <SightingContentWarningsField initialWarnings={sighting.contentWarnings} rodentTypes={selectedRodentTypes} />
 
       {/* Spoiler toggle */}
-      <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-stone-900/12 bg-stone-50 px-4 py-3 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100 dark:border-white/10 dark:bg-stone-900/50 dark:text-stone-100 dark:hover:bg-white/5">
-        <div>
-          <p>Contains spoilers</p>
-          <p className="mt-0.5 text-xs font-normal text-stone-600 dark:text-stone-400">
-            Hides the title, description, and images until the viewer opts in.
-          </p>
-        </div>
-        <span className="relative inline-flex shrink-0 items-center">
-          <input
-            name="spoiler"
-            type="checkbox"
-            defaultChecked={sighting.spoiler}
-            className="peer sr-only"
-          />
-          <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-[var(--wr-selected-bg)] dark:bg-stone-600 dark:peer-checked:bg-[var(--wr-selected-bg)]" />
-          <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
-        </span>
-      </label>
+      <SwitchRow
+        name="spoiler"
+        defaultChecked={sighting.spoiler}
+        label="Contains spoilers"
+        hint="Hides the title, description, and images until the viewer opts in."
+        className="rounded-xl border border-stone-900/12 bg-stone-50 dark:border-white/10 dark:bg-stone-900/50"
+      />
     </form>
   );
 }

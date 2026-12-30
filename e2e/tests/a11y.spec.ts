@@ -19,36 +19,42 @@ async function seed() {
   await seedSightings(SERIES, 3, { kind: "series" });
 }
 
-for (const [name, path] of [
-  ["home", "/"],
-  ["movie page", `/movies/${MOVIES.ratatouille.slug}`],
-  ["show page", `/shows/${SERIES.slug}`],
-  ["submit form", "/submit?for=tt7200001&title=Form%20Test%20Movie&year=2003"],
-  ["login", "/login"],
-  ["about", "/about"],
-  ["guidelines", "/guidelines"],
-  ["privacy", "/privacy"],
-] as const) {
-  test(`${name} has no WCAG A/AA violations`, async ({ page }) => {
-    await seed();
-    await page.goto(path, { waitUntil: "networkidle" });
-    expect(await scan(page)).toEqual([]);
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`${colorScheme} mode`, () => {
+    test.use({ colorScheme });
+
+    for (const [name, path] of [
+      ["home", "/"],
+      ["movie page", `/movies/${MOVIES.ratatouille.slug}`],
+      ["show page", `/shows/${SERIES.slug}`],
+      ["submit form", "/submit?for=tt7200001&title=Form%20Test%20Movie&year=2003"],
+      ["login", "/login"],
+      ["about", "/about"],
+      ["guidelines", "/guidelines"],
+      ["privacy", "/privacy"],
+    ] as const) {
+      test(`${name} has no WCAG A/AA violations`, async ({ page }) => {
+        await seed();
+        await page.goto(path, { waitUntil: "networkidle" });
+        expect(await scan(page)).toEqual([]);
+      });
+    }
+
+    test("moderation queue and edit modal have no WCAG A/AA violations", async ({ page, login }) => {
+      await seed();
+      await query(
+        `insert into submissions (id, movie_title, movie_year, imdb_id, imdb_kind, timestamp_code, title, description, spoiler, approximate_rat_count, status, submitted_by)
+         values ('p1','Ratatouille',2007,$1,'movie','10%','Pending one','Seen in the kitchen.',false,1,'pending','t')`,
+        [MOVIES.ratatouille.imdbId],
+      );
+      await login();
+      await page.goto("/moderation", { waitUntil: "networkidle" });
+      expect(await scan(page)).toEqual([]);
+      await page.goto("/moderation?edit=p1", { waitUntil: "networkidle" });
+      expect(await scan(page)).toEqual([]);
+    });
   });
 }
-
-test("moderation queue and edit modal have no WCAG A/AA violations", async ({ page, login }) => {
-  await seed();
-  await query(
-    `insert into submissions (id, movie_title, movie_year, imdb_id, imdb_kind, timestamp_code, title, description, spoiler, approximate_rat_count, status, submitted_by)
-     values ('p1','Ratatouille',2007,$1,'movie','10%','Pending one','Seen in the kitchen.',false,1,'pending','t')`,
-    [MOVIES.ratatouille.imdbId],
-  );
-  await login();
-  await page.goto("/moderation", { waitUntil: "networkidle" });
-  expect(await scan(page)).toEqual([]);
-  await page.goto("/moderation?edit=p1", { waitUntil: "networkidle" });
-  expect(await scan(page)).toEqual([]);
-});
 
 test("the form is operable by keyboard alone (tab order reaches submit)", async ({ page }) => {
   await page.goto("/submit?for=tt7200001&title=Form%20Test%20Movie&year=2003");

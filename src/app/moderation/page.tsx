@@ -40,6 +40,8 @@ import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MoviePoster } from "@/components/movie/movie-poster";
 import { WarningIcon } from "@/components/ui/icons";
+import { Badge } from "@/components/ui/badge";
+import { PagingBar } from "@/components/ui/paging-bar";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -499,24 +501,22 @@ export default async function ModerationPage({
                                       : (opt?.label ?? id);
                                     const code = isOther ? "270F" : (opt?.openmojiCode ?? "26A0");
                                     return (
-                                      <span key={id} className="inline-flex items-center gap-1 rounded-lg border border-amber-700/35 bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-950 dark:border-amber-400/25 dark:bg-amber-950/35 dark:text-amber-200">
+                                      <Badge key={id}>
                                         <img src={`/openmoji/color/svg/${code}.svg`} alt="" width={18} height={18} aria-hidden />
                                         {display}
-                                      </span>
+                                      </Badge>
                                     );
                                   })}
                                   {submission.spoiler ? (
-                                    <span className="inline-flex items-center rounded-lg border border-red-700/35 bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-950 dark:border-red-400/30 dark:bg-red-950/35 dark:text-red-200">
-                                      Spoiler
-                                    </span>
+                                    <Badge tone="red">Spoiler</Badge>
                                   ) : null}
                                   {warnings.map((id) => {
                                     const opt = CONTENT_WARNING_OPTIONS.find((o) => o.id === id);
                                     return (
-                                      <span key={id} className="inline-flex items-center gap-1 rounded-lg border border-yellow-700/35 bg-yellow-100 px-2 py-0.5 text-xs font-semibold text-yellow-950 dark:border-yellow-400/25 dark:bg-yellow-950/35 dark:text-yellow-200">
+                                      <Badge key={id} tone="amber">
                                         <img src={`/openmoji/color/svg/${opt?.openmojiCode ?? "26A0"}.svg`} alt="" width={18} height={18} aria-hidden />
                                         {formatContentWarningLabel(id, submission.rodentTypes)}
-                                      </span>
+                                      </Badge>
                                     );
                                   })}
                                 </div>
@@ -553,27 +553,13 @@ export default async function ModerationPage({
               })}
                 </div>
 
-                {pendingPageCount > 1 ? (
-                  <div className="mt-8 flex items-center justify-between gap-3">
-                    <Link
-                      href={pendingPath(safePendingPage - 1)}
-                      className={`wr-btn-ghost ${safePendingPage === 1 ? "pointer-events-none cursor-not-allowed opacity-40" : ""}`}
-                      aria-disabled={safePendingPage === 1}
-                    >
-                      ← Previous
-                    </Link>
-                    <p className="text-sm font-semibold text-stone-600 dark:text-stone-300">
-                      Showing {pendingStart + 1}–{pendingStart + pendingSlice.length} of {pendingSubmissions.length}
-                    </p>
-                    <Link
-                      href={pendingPath(safePendingPage + 1)}
-                      className={`wr-btn-ghost ${safePendingPage === pendingPageCount ? "pointer-events-none cursor-not-allowed opacity-40" : ""}`}
-                      aria-disabled={safePendingPage === pendingPageCount}
-                    >
-                      Next →
-                    </Link>
-                  </div>
-                ) : null}
+                <PagingBar
+                  label="Pending pages"
+                  page={safePendingPage}
+                  pageSize={HISTORY_PAGE_SIZE}
+                  total={pendingSubmissions.length}
+                  hrefFor={pendingPath}
+                />
               </>
             }
             approvedContent={

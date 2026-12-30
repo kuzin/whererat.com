@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { MODERATOR_SESSION_COOKIE } from "@/lib/auth";
 import { verifyModeratorSession } from "@/lib/moderator-session";
@@ -23,12 +23,15 @@ import {
   parseSightingImagesQuery,
   sightingImagesPath,
   type SightingImagesListState,
+  SIGHTING_IMAGES_PAGE_SIZE,
 } from "@/lib/sighting-images-view";
 import { PageHeader } from "@/components/layout/page-header";
 import { SightingMarkdown } from "@/components/ui/sighting-markdown";
 import { SightingImagesModal } from "./sighting-images-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MoviePoster } from "@/components/movie/movie-poster";
+import { Badge } from "@/components/ui/badge";
+import { PagingBar } from "@/components/ui/paging-bar";
 
 export const metadata: Metadata = {
   title: "Sighting Images",
@@ -53,19 +56,6 @@ function thumbStyle(slot: SightingImageSlot): CSSProperties {
     transform: zoom !== 1 ? `scale(${zoom})` : undefined,
     transformOrigin: `${x}% ${y}%`,
   };
-}
-
-/** A pagination step; with no page to go to it is plain text, so keyboards can't land on it. */
-function PageLink({ href, children }: { href?: string; children: ReactNode }) {
-  return href ? (
-    <Link href={href} className="wr-btn-ghost">
-      {children}
-    </Link>
-  ) : (
-    <span aria-disabled="true" className="wr-btn-ghost cursor-not-allowed opacity-40">
-      {children}
-    </span>
-  );
 }
 
 function sightingDetails(sighting: Sighting, movie: Movie): string {
@@ -99,7 +89,6 @@ export default async function SightingImagesPage({
   const view = buildSightingImagesView(await getAllMergedSightings(), { ...list, edit });
   // Paths from here on keep the page actually shown, so closing the editor returns to it.
   const shown: SightingImagesListState = { ...list, page: view.page };
-  const pagePath = (page: number) => sightingImagesPath({ ...shown, page });
 
   const emptyMessage = list.q
     ? `No sightings match “${list.q}”.`
@@ -195,13 +184,11 @@ export default async function SightingImagesPage({
                     </p>
                     <p className="mt-2">
                       {images.length > 0 ? (
-                        <span className="inline-flex rounded-lg border border-[var(--wr-card-border)] bg-[var(--wr-inset-bg)] px-2.5 py-1 text-xs font-semibold leading-none text-stone-700 dark:text-stone-300">
+                        <Badge>
                           {images.length} {images.length === 1 ? "image" : "images"}
-                        </span>
+                        </Badge>
                       ) : (
-                        <span className="inline-flex rounded-lg border border-amber-700/35 bg-amber-100 px-2.5 py-1 text-xs font-semibold leading-none text-amber-950 dark:border-amber-400/25 dark:bg-amber-950/35 dark:text-amber-200">
-                          No images
-                        </span>
+                        <Badge tone="amber">No images</Badge>
                       )}
                     </p>
                   </div>
@@ -248,15 +235,13 @@ export default async function SightingImagesPage({
         </ul>
       )}
 
-      {view.pageCount > 1 ? (
-        <div className="mt-6 flex items-center justify-between gap-3">
-          <PageLink href={view.page > 1 ? pagePath(view.page - 1) : undefined}>← Previous</PageLink>
-          <p className="text-sm font-semibold text-stone-600 dark:text-stone-300">
-            Showing {view.start + 1}–{view.start + view.pageItems.length} of {view.total}
-          </p>
-          <PageLink href={view.page < view.pageCount ? pagePath(view.page + 1) : undefined}>Next →</PageLink>
-        </div>
-      ) : null}
+      <PagingBar
+        label="Sightings pages"
+        page={view.page}
+        pageSize={SIGHTING_IMAGES_PAGE_SIZE}
+        total={view.total}
+        hrefFor={(page) => sightingImagesPath({ ...shown, page })}
+      />
 
       {editing ? (
         // Keyed per sighting so "Save & next" remounts with a fresh gallery.

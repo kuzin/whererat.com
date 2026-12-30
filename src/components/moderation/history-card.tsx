@@ -5,6 +5,7 @@ import Link from "next/link";
 import { SightingMarkdown } from "@/components/ui/sighting-markdown";
 import { ConfirmSubmitButton } from "@/components/forms/confirm-submit-button";
 import type { Submission } from "@/lib/whererat";
+import { Badge } from "@/components/ui/badge";
 
 export function HistoryCard({
   submission,
@@ -24,11 +25,6 @@ export function HistoryCard({
   removeAction: (formData: FormData) => void | Promise<void>;
 }) {
   const [expanded, setExpanded] = useState(false);
-
-  const statusClass =
-    historyTab === "approved"
-      ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/45 dark:text-emerald-100"
-      : "bg-red-100 text-red-900 dark:bg-red-900/45 dark:text-red-100";
 
   const title =
     submission.title?.trim() ||
@@ -56,9 +52,9 @@ export function HistoryCard({
           </p>
           <p className="truncate text-xs text-stone-600 dark:text-stone-400">{subtitle}</p>
         </div>
-        <span className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold capitalize transition-colors duration-150 ${statusClass}`}>
+        <Badge tone={historyTab === "approved" ? "green" : "red"} className="capitalize">
           {submission.status}
-        </span>
+        </Badge>
         <svg
           viewBox="0 0 16 16"
           fill="currentColor"

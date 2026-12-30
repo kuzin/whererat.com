@@ -7,6 +7,7 @@ import { ImageUploadGallery, type InitialGalleryImage } from "@/components/forms
 import type { SightingImagesListState } from "@/lib/sighting-images-view";
 import { saveSightingImages } from "./actions";
 import { MoviePoster } from "@/components/movie/movie-poster";
+import { Badge } from "@/components/ui/badge";
 
 const FORM_ID = "sighting-images-form";
 
@@ -115,9 +116,9 @@ export function SightingImagesModal({
             <p className="mt-0.5 text-xs text-stone-600 dark:text-stone-400">
               {details}
               {spoiler ? (
-                <span className="ml-2 inline-flex rounded-lg border border-red-700/35 bg-red-100 px-1.5 py-0.5 text-xs font-semibold text-red-950 dark:border-red-400/30 dark:bg-red-950/35 dark:text-red-200">
+                <Badge tone="red" className="ml-2">
                   Spoiler
-                </span>
+                </Badge>
               ) : null}
             </p>
             <div className="mt-2 max-h-28 overflow-y-auto text-sm text-stone-700 dark:text-stone-200">

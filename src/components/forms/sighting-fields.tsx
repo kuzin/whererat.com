@@ -14,6 +14,7 @@ import { CONTENT_WARNING_OPTIONS, RODENT_TYPE_OPTIONS, MAX_OTHER_RODENT_LABEL_LE
 import { RatMark } from "@/components/ui/rat-mark";
 import { PencilIcon } from "@/components/ui/icons";
 import { FieldError } from "@/components/ui/notice";
+import { SwitchRow } from "@/components/ui/switch";
 
 // ─── Swarm signal ────────────────────────────────────────────────────────────
 
@@ -378,34 +379,20 @@ export function SightingContentWarningsField({
     "wr-selected";
 
   const toggleRow = (
-    <label
-      className={`flex cursor-pointer items-center justify-between gap-4 px-4 py-3 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100 dark:text-stone-100 dark:hover:bg-white/5 ${embedded ? "border-t border-stone-900/8 dark:border-white/8" : ""
-        }`}
-    >
-      <div className="min-w-0">
-        <span className="block">Contains content warnings</span>
-        <span className="mt-0.5 block text-xs font-medium text-stone-600 dark:text-stone-400">
-          e.g. rat dies, harmed, or other disturbing content
-        </span>
-      </div>
-      <span className="relative inline-flex shrink-0 items-center">
-        <input
-          type="checkbox"
-          className="peer sr-only"
-          checked={enabled}
-          onChange={(e) => {
-            setEnabled(e.target.checked);
-            if (!e.target.checked) {
-              setChecked(new Set());
-              setOtherOn(false);
-              setOtherText("");
-            }
-          }}
-        />
-        <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-[var(--wr-selected-bg)] dark:bg-stone-600 dark:peer-checked:bg-[var(--wr-selected-bg)]" />
-        <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
-      </span>
-    </label>
+    <SwitchRow
+      label="Contains content warnings"
+      hint="e.g. rat dies, harmed, or other disturbing content"
+      className={embedded ? "border-t border-stone-900/8 dark:border-white/8" : ""}
+      checked={enabled}
+      onChange={(e) => {
+        setEnabled(e.target.checked);
+        if (!e.target.checked) {
+          setChecked(new Set());
+          setOtherOn(false);
+          setOtherText("");
+        }
+      }}
+    />
   );
 
   const picker = enabled ? (

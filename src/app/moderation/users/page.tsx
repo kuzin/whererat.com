@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { createUserAction, updateUserAction, deleteUserAction } from "./actions";
 import { ErrorNotice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Badge } from "@/components/ui/badge";
 
 export const metadata: Metadata = {
     title: "Manage users",
@@ -90,19 +91,6 @@ const ERROR_MESSAGES: Record<string, string> = {
 /** Own-property lookup: a URL value like `__proto__` must not resolve to Object.prototype. */
 function errorMessage(code: string): string {
     return Object.hasOwn(ERROR_MESSAGES, code) ? ERROR_MESSAGES[code]! : "Something went wrong.";
-}
-
-function RoleBadge({ role }: { role: StoredAccount["role"] }) {
-    return (
-        <span
-            className={`inline-flex rounded-lg border px-2 py-0.5 text-xs font-bold ${role === "owner"
-                    ? "border-amber-600/70 bg-amber-100 text-amber-900 dark:border-amber-500/40 dark:bg-amber-900/40 dark:text-amber-300"
-                    : "border-stone-300 bg-stone-100 text-stone-600 dark:border-white/20 dark:bg-stone-800 dark:text-stone-300"
-                }`}
-        >
-            {role === "owner" ? "Owner" : "Moderator"}
-        </span>
-    );
 }
 
 function UserCreateFields() {
@@ -246,7 +234,9 @@ export default async function ManageUsersPage({
                                         @{account.username}
                                     </p>
                                     <div className="mt-1.5">
-                                        <RoleBadge role={account.role} />
+                                        <Badge tone={account.role === "owner" ? "amber" : "neutral"}>
+                                            {account.role === "owner" ? "Owner" : "Moderator"}
+                                        </Badge>
                                     </div>
                                 </div>
 
@@ -277,11 +267,7 @@ export default async function ManageUsersPage({
                     }
                 >
                     <form id="user-create-form" action={createUserAction} className="py-5 grid gap-4">
-                        {errorCode && (
-                            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-800 dark:bg-red-950/40 dark:text-red-300">
-                                {errorMessage(errorCode)}
-                            </p>
-                        )}
+                        {errorCode && <ErrorNotice title={errorMessage(errorCode)} />}
                         <UserCreateFields />
                     </form>
                 </ModalShell>
@@ -304,11 +290,7 @@ export default async function ManageUsersPage({
                     }
                 >
                     <form id="user-edit-form" action={updateUserAction} className="py-5 grid gap-4">
-                        {errorCode && (
-                            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-800 dark:bg-red-950/40 dark:text-red-300">
-                                {errorMessage(errorCode)}
-                            </p>
-                        )}
+                        {errorCode && <ErrorNotice title={errorMessage(errorCode)} />}
                         <UserEditFields account={editingAccount} />
                     </form>
                 </ModalShell>
