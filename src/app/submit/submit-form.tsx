@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { normalizeImdbId, OTHER_RODENT_ID, RODENT_TYPE_OPTIONS, rodentCountFieldLabel, rodentSwarmNoun } from "@/lib/whererat";
 import {
@@ -13,6 +13,7 @@ import {
 import { MovieSearchField } from "@/components/forms/movie-search-field";
 import { ImageUploadGallery } from "@/components/forms/image-upload-gallery";
 import { ErrorNotice, FieldError } from "@/components/ui/notice";
+import { buildReceipt, saveReceipt } from "./submission-receipt";
 import { SwitchRow } from "@/components/ui/switch";
 import { SUBMISSION_LIMITS } from "@/lib/submission-input";
 import type { PublicSightingSubmitFailureCode } from "@/lib/public-sighting-submit";
@@ -90,6 +91,14 @@ export function SubmitForm({
   const [imagesBusy, setImagesBusy] = useState(false);
   const [isSending, startSending] = useTransition();
 
+  const runtimeMinutes = Number.parseInt(selectedMovie?.runtime ?? "", 10) || undefined;
+  const submitButton = (
+    <SubmitButton
+      label={failure ? "Try again" : "Submit for review"}
+      busyLabel={isSending ? "Submitting…" : imagesBusy ? "Getting images ready…" : undefined}
+    />
+  );
+
   const inputErrorClass =
     "border-red-700/70 focus-visible:border-red-700 dark:border-red-400/65 dark:focus-visible:border-red-400";
 
@@ -112,6 +121,7 @@ export function SubmitForm({
   // when sending failed. The `action` is only for a submit made before the page is interactive.
   const send = (data: FormData) =>
     startSending(async () => {
+      saveReceipt(buildReceipt(data, runtimeMinutes));
       try {
         const result = await submitAction(data);
         setFailure(result.failure);
@@ -127,7 +137,6 @@ export function SubmitForm({
     const form = event.currentTarget;
     const data = new FormData(form);
     const nextFieldErrors: Record<string, string> = {};
-    setFailure(undefined);
 
     const movieTitle = String(data.get("movieTitle") ?? "").trim();
     const timestamp = String(data.get("timestamp") ?? "").trim();
@@ -176,6 +185,7 @@ export function SubmitForm({
     }
 
     if (Object.keys(nextFieldErrors).length > 0) {
+      setFailure(undefined);
       setFieldErrors(nextFieldErrors);
       const first = FIELD_ORDER.find((f) => nextFieldErrors[f]);
       if (first) requestAnimationFrame(() => focusField(first!));
@@ -277,7 +287,7 @@ export function SubmitForm({
           required
           label={`When in the ${selectedImdbKind === "series" ? "episode" : "movie"}?`}
           errorMessage={errorFor("timestamp")}
-          runtimeMinutes={selectedMovie?.runtime ? Number.parseInt(selectedMovie.runtime, 10) : undefined}
+          runtimeMinutes={runtimeMinutes}
         />
 
         {/* Rat count */}
@@ -394,13 +404,14 @@ export function SubmitForm({
         </div>
       ) : null}
 
-      <div className="grid gap-4">
-        {/* Next to the button, where the visitor is looking when sending fails. */}
-        {failure ? <ErrorNotice title={FAILURES[failure].title}>{FAILURES[failure].body}</ErrorNotice> : null}
-        <div>
-          <SubmitButton busyLabel={isSending ? "Submitting…" : imagesBusy ? "Getting images ready…" : undefined} />
-        </div>
-      </div>
+      {/* A failure takes over the button's row: the reason and the way out, together. */}
+      {failure ? (
+        <ErrorNotice title={FAILURES[failure].title} action={submitButton} actionBeside>
+          {FAILURES[failure].body}
+        </ErrorNotice>
+      ) : (
+        <div>{submitButton}</div>
+      )}
     </form>
   );
 }
@@ -423,7 +434,7 @@ function SectionHeader({ title }: { title: string }) {
   );
 }
 
-function SubmitButton({ busyLabel }: { busyLabel?: ReactNode }) {
+function SubmitButton({ label, busyLabel }: { label: string; busyLabel?: string }) {
   return (
     <button type="submit" disabled={Boolean(busyLabel)} className="wr-btn-primary w-full sm:w-auto">
       {busyLabel ? (
@@ -435,7 +446,7 @@ function SubmitButton({ busyLabel }: { busyLabel?: ReactNode }) {
           {busyLabel}
         </span>
       ) : (
-        "Submit for review"
+        label
       )}
     </button>
   );
