@@ -75,14 +75,14 @@ export const OTHER_RODENT_ID = "other";
 export const MAX_OTHER_RODENT_LABEL_LENGTH = 60;
 
 export const CONTENT_WARNING_OPTIONS = [
-  { id: "rat-dies", emoji: "💀", openmojiCode: "1F480", label: "Rat dies" },
-  { id: "rat-harmed", emoji: "🩹", openmojiCode: "1FA79", label: "Rat is harmed" },
-  { id: "rat-eaten", emoji: "🐍", openmojiCode: "1F40D", label: "Eaten by predator" },
-  { id: "rat-poison", emoji: "☠️", openmojiCode: "2620", label: "Rat is poisoned" },
-  { id: "rat-trap", emoji: "🪤", openmojiCode: "1FAA4", label: "Caught in trap" },
-  { id: "rat-experiment", emoji: "🔬", openmojiCode: "1F52C", label: "Lab / experiment" },
-  { id: "graphic", emoji: "🩸", openmojiCode: "1FA78", label: "Graphic / disturbing" },
-  { id: "jump-scare", emoji: "😱", openmojiCode: "1F631", label: "Jump scare" },
+  { id: "rat-dies", label: "Rat dies" },
+  { id: "rat-harmed", label: "Rat is harmed" },
+  { id: "rat-eaten", label: "Eaten by predator" },
+  { id: "rat-poison", label: "Rat is poisoned" },
+  { id: "rat-trap", label: "Caught in trap" },
+  { id: "rat-experiment", label: "Lab / experiment" },
+  { id: "graphic", label: "Graphic / disturbing" },
+  { id: "jump-scare", label: "Jump scare" },
 ] as const;
 export type ContentWarningId = (typeof CONTENT_WARNING_OPTIONS)[number]["id"];
 
@@ -986,8 +986,8 @@ export type RatPresenceCaption =
   | "Small pack"
   | "Merry mischief"
   | "Growing colony"
-  | "Rat Swarm"
-  | "Rat apocalypse";
+  | `${string} Swarm`
+  | `${string} apocalypse`;
 
 export type RatPresenceScale = {
   slotsFilled: 1 | 2 | 3 | 4 | 5 | 6;
@@ -995,16 +995,16 @@ export type RatPresenceScale = {
   sublabel: string;
 };
 
-export function getRatPresenceScale(estimatedCount: number): RatPresenceScale {
+export function getRatPresenceScale(estimatedCount: number, noun = "Rat"): RatPresenceScale {
   let n = Math.floor(Number(estimatedCount));
   if (!Number.isFinite(n) || n < 1) n = 1;
   n = Math.min(999, n);
-  if (n === 1) return { slotsFilled: 1, caption: "Lone scout", sublabel: "A solitary rat. Brave." };
+  if (n === 1) return { slotsFilled: 1, caption: "Lone scout", sublabel: `A solitary ${noun.toLowerCase()}. Brave.` };
   if (n <= 3) return { slotsFilled: 2, caption: "Small pack", sublabel: "A couple of friends." };
   if (n <= 6) return { slotsFilled: 3, caption: "Merry mischief", sublabel: "The proper collective noun." };
   if (n <= 15) return { slotsFilled: 4, caption: "Growing colony", sublabel: "Things are getting ratty." };
-  if (n <= 40) return { slotsFilled: 5, caption: "Rat Swarm", sublabel: "Someone call an exterminator." };
-  return { slotsFilled: 6, caption: "Rat apocalypse", sublabel: "We bow to our new overlords." };
+  if (n <= 40) return { slotsFilled: 5, caption: `${noun} Swarm`, sublabel: "Someone call an exterminator." };
+  return { slotsFilled: 6, caption: `${noun} apocalypse`, sublabel: "We bow to our new overlords." };
 }
 
 /**

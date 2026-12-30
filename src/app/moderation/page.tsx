@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { ContentWarningIcon } from "@/components/ui/content-warning-icon";
 import { RodentTypeIcon } from "@/components/ui/rodent-type-icon";
 import { ExternalLinkIcon } from "@/components/ui/external-link-icon";
 import {
@@ -15,7 +16,6 @@ import {
   getMoviePath,
   getSubmissionImageRefs,
   getSubmissionSightingTitle,
-  CONTENT_WARNING_OPTIONS,
   RODENT_TYPE_OPTIONS,
 } from "@/lib/whererat";
 import { ModerationEditModal } from "./moderation-edit-modal";
@@ -512,10 +512,9 @@ export default async function ModerationPage({
                                     <Badge tone="red">Spoiler</Badge>
                                   ) : null}
                                   {warnings.map((id) => {
-                                    const opt = CONTENT_WARNING_OPTIONS.find((o) => o.id === id);
                                     return (
                                       <Badge key={id} tone="amber">
-                                        <img src={`/openmoji/color/svg/${opt?.openmojiCode ?? "26A0"}.svg`} alt="" width={18} height={18} aria-hidden />
+                                        <ContentWarningIcon warning={id} size={18} />
                                         {formatContentWarningLabel(id, submission.rodentTypes)}
                                       </Badge>
                                     );

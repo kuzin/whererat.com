@@ -8,20 +8,21 @@ import {
 import {
   formatApproximateRatLine,
   getRatPresenceScale,
+  rodentSwarmNoun,
 } from "@/lib/whererat";
-import { RatMark } from "@/components/ui/rat-mark";
-
-const MAX_SLOTS = 6;
+import { RodentMeter } from "@/components/ui/rodent-meter";
 
 export function SightingRatPresenceVisual({
   estimatedCount,
+  rodentTypes,
   className = "",
 }: {
   estimatedCount: number;
+  rodentTypes?: string[];
   className?: string;
 }) {
-  const scale = getRatPresenceScale(estimatedCount);
-  const line = formatApproximateRatLine(estimatedCount);
+  const scale = getRatPresenceScale(estimatedCount, rodentSwarmNoun(rodentTypes));
+  const line = formatApproximateRatLine(estimatedCount, rodentTypes);
 
   return (
     <div className={`inline-flex shrink-0 items-center ${className}`}>
@@ -30,17 +31,9 @@ export function SightingRatPresenceVisual({
           <button
             type="button"
             aria-label={`On-screen presence: ${scale.caption}. ${line}.`}
-            className="inline-flex h-9 cursor-help touch-manipulation items-end pb-2.5 gap-1 rounded-lg border border-transparent bg-transparent px-2 text-base leading-none outline-none hover:border-stone-400/30 focus-visible:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500/35 dark:hover:border-white/15"
+            className="inline-flex h-9 cursor-help touch-manipulation items-end pb-2 rounded-lg border border-transparent bg-transparent px-2 text-base leading-none outline-none hover:border-stone-400/30 focus-visible:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500/35 dark:hover:border-white/15"
           >
-            {Array.from({ length: MAX_SLOTS }).map((_, i) => (
-              <span
-                key={i}
-                aria-hidden
-                className={`transition-all duration-200 ${i < scale.slotsFilled ? "opacity-100" : "opacity-20 [--wr-brand-mark:currentColor]"}`}
-              >
-                <RatMark pose={i % 2 ? "stand" : "sit"} size={13} facing={i % 4 > 1 ? "left" : "right"} />
-              </span>
-            ))}
+            <RodentMeter types={rodentTypes} filled={scale.slotsFilled} size={16} />
           </button>
         </TooltipTrigger>
         <TooltipContent
