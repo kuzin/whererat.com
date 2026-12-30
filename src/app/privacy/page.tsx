@@ -3,7 +3,7 @@ import { InfoPageShell, type InfoPageSection } from "@/components/layout/info-pa
 
 export const metadata: Metadata = {
   title: "Privacy",
-  description: "How WhereRat handles data in the catalog, website, and native app.",
+  description: "How WhereRat handles data in the catalog and on the website.",
   alternates: {
     canonical: "/privacy",
   },
@@ -40,16 +40,6 @@ const sections: InfoPageSection[] = [
           </li>
         </ul>
       </>
-    ),
-  },
-  {
-    id: "app",
-    title: "The mobile app",
-    body: (
-      <p>
-        The app only reads the public catalog. It has no sign-in and no submissions, and keeps just a temporary cache
-        on your device. Apple or Google may collect crash and diagnostic data under their own policies.
-      </p>
     ),
   },
   {

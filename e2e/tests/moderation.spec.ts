@@ -165,17 +165,18 @@ test.describe("editing a title", () => {
 test.describe("editing a live sighting from its movie page", () => {
   const ORIGINAL_APPROVAL = "2026-01-15T12:00:00.000Z";
 
-  async function seedApprovedByModerator(id: string, title: string) {
+  async function seedApprovedByModerator(id: string, title: string, approvedAt = ORIGINAL_APPROVAL) {
     await seedSubmission({ id, movieTitle: "Ratatouille", imdbId: MOVIES.ratatouille.imdbId, title, status: "approved" });
     await query(
       `insert into review_actions (id, submission_id, movie_title, action, moderator_id, moderator_name, reviewed_at, note)
        values ($1, $2, 'Ratatouille', 'approved', 'acct-mod', $3, $4, 'Approved.')`,
-      [`review-${id}`, id, MODERATOR.name, ORIGINAL_APPROVAL],
+      [`review-${id}`, id, MODERATOR.name, approvedAt],
     );
   }
 
   test("a typo fix is saved as an edit, not a second approval", async ({ page, login }) => {
     await seedApprovedByModerator("sub-typo", "Rat on teh counter");
+    await seedApprovedByModerator("sub-newer", "A newer rat", "2026-02-15T12:00:00.000Z");
     await login();
     await page.goto(`/movies/${MOVIES.ratatouille.slug}?editSighting=queue-sub-typo`);
     await page.getByLabel("Sighting title").fill("Rat on the counter");
@@ -194,14 +195,14 @@ test.describe("editing a live sighting from its movie page", () => {
     ]);
 
     // Still approved at the original time, so it doesn't float to the top as a new sighting.
-    const res = await page.request.get(`/api/v1/movies/${MOVIES.ratatouille.slug}`);
-    expect(await res.text()).toContain(`"submissionReviewedAtISO":"${ORIGINAL_APPROVAL}"`);
+    await page.goto(`/movies/${MOVIES.ratatouille.slug}`);
+    await expect(page.getByRole("heading", { name: /^(A newer rat|Rat on the counter)$/ })).toHaveText(["A newer rat", "Rat on the counter"]);
 
-    // The edit isn't a review: the editor's count stays 0, the approver's stays 1.
+    // The edit isn't a review: the editor's count stays 0, the approver's stays 2.
     await page.goto("/moderation");
     const trust = page.getByRole("heading", { name: "User trust signals" }).locator("xpath=..");
     await expect(trust.locator(".py-3", { hasText: ADMIN.name })).toContainText(/0\s*reviews?/);
-    await expect(trust.locator(".py-3", { hasText: MODERATOR.name })).toContainText(/1\s*reviews?/);
+    await expect(trust.locator(".py-3", { hasText: MODERATOR.name })).toContainText(/2\s*reviews?/);
   });
 
   test("a sighting denied while its edit form was open is not re-published", async ({ page, login }) => {

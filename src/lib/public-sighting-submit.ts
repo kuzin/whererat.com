@@ -1,7 +1,4 @@
-/**
- * Shared public sighting submission path for the web submit server action and
- * `POST /api/v1/submissions` (native clients). No moderator auto-approve here.
- */
+/** Public sighting submission, behind the submit form's server action. No moderator auto-approve here. */
 
 import {
   MAX_OTHER_RODENT_LABEL_LENGTH,
@@ -14,7 +11,6 @@ import {
 import { addSubmission } from "@/lib/moderation-store";
 import { findCatalogMovieForSubmission } from "@/lib/movie-catalog";
 import {
-  persistSightingFiles,
   parseSightingImageGalleryForm,
   SIGHTING_GALLERY_FIELD_NAMES,
   SIGHTING_GALLERY_SENTINEL,
@@ -51,20 +47,12 @@ function normalizeOptionalSubmitterEmail(value: unknown): string | undefined {
 }
 
 async function persistSightingUploadsFromForm(formData: FormData): Promise<SightingImageSlot[]> {
-  // New gallery payload: per-slot fields with positioning
-  if (formData.get(SIGHTING_GALLERY_SENTINEL)) {
-    return parseSightingImageGalleryForm(formData, SIGHTING_GALLERY_FIELD_NAMES, {
-      maxBytes: MAX_SIGHTING_UPLOAD_BYTES,
-      // Visitors only ever send files; a pre-existing URL must be one we stored.
-      allowPersistedUrl: isOwnStorageUrl,
-    });
-  }
-  // Legacy multi-file payload (still used by the native API client)
-  const raw = formData.getAll("sightingImages");
-  const files = raw.filter((e): e is File => e instanceof File && e.size > 0);
-  const capped = files.slice(0, 5);
-  if (!capped.length) return [];
-  return persistSightingFiles(capped, MAX_SIGHTING_UPLOAD_BYTES);
+  if (!formData.get(SIGHTING_GALLERY_SENTINEL)) return [];
+  return parseSightingImageGalleryForm(formData, SIGHTING_GALLERY_FIELD_NAMES, {
+    maxBytes: MAX_SIGHTING_UPLOAD_BYTES,
+    // Visitors only ever send files; a pre-existing URL must be one we stored.
+    allowPersistedUrl: isOwnStorageUrl,
+  });
 }
 
 /** Side effects after the row is saved (emails) must never change the response. */

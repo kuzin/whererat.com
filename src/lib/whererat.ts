@@ -178,7 +178,7 @@ export type Movie = {
     ratFacts?: string[];
     /*
      * From TMDB. The keys are named after an earlier source and stay because
-     * `/api/v1/movies/[slug]` returns them.
+     * stored titles use them.
      */
     imdbReviews?: TitleReview[];
     /** Reviews a moderator took off the page. A refresh leaves them out. */

@@ -18,7 +18,6 @@ vi.mock("@/lib/movie-catalog", () => ({
   findCatalogMovieForSubmission: vi.fn(),
 }));
 vi.mock("@/lib/media-storage", () => ({
-  persistSightingFiles: vi.fn(),
   parseSightingImageGalleryForm: vi.fn(),
   SIGHTING_GALLERY_FIELD_NAMES: {
     file: "sightingImageFile",
@@ -40,14 +39,13 @@ vi.mock("@/lib/submitter-notify", () => ({
 import { executePublicSightingSubmit } from "@/lib/public-sighting-submit";
 import { addSubmission } from "@/lib/moderation-store";
 import { findCatalogMovieForSubmission } from "@/lib/movie-catalog";
-import { persistSightingFiles, parseSightingImageGalleryForm } from "@/lib/media-storage";
+import { parseSightingImageGalleryForm } from "@/lib/media-storage";
 import { notifyOwnerOfNewSubmission } from "@/lib/moderation-notify";
 import { notifySubmitterOfReceipt } from "@/lib/submitter-notify";
 import { MAX_OTHER_RODENT_LABEL_LENGTH, RODENT_TYPE_OPTIONS } from "@/lib/whererat";
 
 const mockAdd = vi.mocked(addSubmission);
 const mockFind = vi.mocked(findCatalogMovieForSubmission);
-const mockPersist = vi.mocked(persistSightingFiles);
 const mockGallery = vi.mocked(parseSightingImageGalleryForm);
 const mockNotifyOwner = vi.mocked(notifyOwnerOfNewSubmission);
 const mockNotifySubmitter = vi.mocked(notifySubmitterOfReceipt);
@@ -88,7 +86,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockAdd.mockReset().mockResolvedValue({ id: "sub-1" } as never);
   mockFind.mockReset().mockResolvedValue(undefined);
-  mockPersist.mockReset().mockResolvedValue([]);
   mockGallery.mockReset().mockResolvedValue([]);
   mockNotifyOwner.mockReset().mockResolvedValue(undefined);
   mockNotifySubmitter.mockReset().mockResolvedValue(undefined);

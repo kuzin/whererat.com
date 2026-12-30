@@ -4,7 +4,5 @@
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
 
-Native mobile (`apps/mobile`): Expo Router + Expo SDK — read `.vscode/` tasks/launch configs and [`apps/mobile/README.md`](apps/mobile/README.md) before editing; root `tsconfig.json` excludes `apps/mobile`.
-
-Env split: **`ENVIRONMENT.md`** (root `.env.local` vs `apps/mobile/.env`).
+Env: **`ENVIRONMENT.md`**.
 
