@@ -56,6 +56,7 @@ test.describe("stale moderation tabs", () => {
     await staleTab.getByRole("button", { name: "Delete sighting" }).click();
     await staleTab.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(staleTab).toHaveURL(/toast=moderation-stale/);
+    await expect(staleTab.getByText("Already handled").first()).toBeVisible();
   });
 
   test("an edit saved from a stale tab after approval doesn't send the sighting back to pending", async ({ page, login, context }) => {
