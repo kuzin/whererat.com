@@ -19,6 +19,7 @@ import { ConfirmSubmitButton } from "@/components/forms/confirm-submit-button";
 import { AccentColorField } from "@/components/forms/accent-color-field";
 import { ResyncButton, ResyncMenuButton } from "@/components/forms/resync-button";
 import { PageHeader } from "@/components/layout/page-header";
+import { ModalShell } from "@/components/ui/modal-shell";
 import type { Action } from "@/components/ui/action-menu-row";
 import { EditSightingForm } from "@/components/movie/edit-sighting-form";
 import {
@@ -196,7 +197,8 @@ function buildMovieHeader(opts: {
       icon: TrashIcon,
       formAction: deleteMovie,
       hidden: { slug },
-      confirmMessage: "Delete this movie? This cannot be undone.",
+      confirmMessage: "Delete this movie?",
+      confirmDetail: "This cannot be undone.",
       danger: true,
     });
   }
@@ -729,237 +731,205 @@ export async function MoviePage({
         </section>
 
         {editMovie && canEditMovie ? (
-          <div className="fixed inset-0 z-[220] flex items-center justify-center bg-black/55 p-6">
-            <div className={`flex flex-col w-full max-w-3xl overflow-hidden rounded-2xl border border-[var(--wr-card-border)] shadow-overlay bg-white dark:border-white/20 dark:bg-stone-900`} style={{ maxHeight: "min(92dvh, calc(100dvh - 3rem))" }}>
-              {/* Sticky header */}
-              <div className={`shrink-0 flex items-center gap-3 border-b px-5 py-4 sm:px-6 sm:py-5 border-stone-900/10 dark:border-white/10`}>
-                <h2 className="min-w-0 flex-1 truncate wr-title-sm text-stone-950 dark:text-stone-100">
-                  Edit movie
-                </h2>
-                <Link
-                  href={moviePath}
-                  aria-label="Close"
-                  title="Close"
-                  className="wr-btn-ghost inline-flex h-9 w-9 shrink-0 items-center justify-center px-0 py-0"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="size-4" aria-hidden="true">
-                    <path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z" />
-                  </svg>
+          <ModalShell
+            title="Edit movie"
+            closeHref={moviePath}
+            footer={
+              <>
+                <Link href={moviePath} className="wr-btn-ghost">
+                  Cancel
                 </Link>
-              </div>
-
-              {/* Scrollable body */}
-              <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-5 sm:px-6">
-                {(() => {
-                  const syncSnapshot = movie.metadata.syncSnapshot as Record<string, unknown> | undefined;
-                  return (
-                    <form id="edit-movie-form" action={updateMovieInfo} className="py-5 grid gap-4">
-                      <input type="hidden" name="slug" value={slug} />
-                      <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                        Title
-                        <input name="title" required defaultValue={movie.title} className="wr-input" />
-                      </label>
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                          Release year
-                          <input name="releaseYear" type="number" defaultValue={movie.releaseYear} className="wr-input" />
-                        </label>
-                        <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                          Runtime (minutes)
-                          <input name="runtimeMinutes" type="number" defaultValue={movie.runtimeMinutes} className="wr-input" />
-                          {(() => {
-                            const syncedVal = String(syncSnapshot?.runtimeMinutes ?? "").trim();
-                            const currentVal = String(movie.runtimeMinutes ?? "");
-                            return syncedVal && syncedVal !== currentVal ? (
-                              <span className="text-xs text-stone-600 dark:text-stone-400">Synced: {syncedVal}</span>
-                            ) : null;
-                          })()}
-                        </label>
-                      </div>
-                      <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                        Genres (comma-separated)
-                        <input name="genres" defaultValue={movie.genres.join(", ")} className="wr-input" />
-                      </label>
-                      <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                        Summary
-                        <textarea name="summary" rows={4} defaultValue={movie.summary} className="wr-input h-auto min-h-[7rem] py-3 leading-relaxed" />
-                      </label>
-                      <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                        Poster image URL
-                        <input name="posterUrl" defaultValue={movie.posterUrl} className="wr-input" />
-                      </label>
-                      <div className="flex flex-col gap-1 text-sm font-bold text-stone-700 dark:text-stone-200">
-                        Current hero banner URL
-                        <p className="break-all rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-normal text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300">
-                          {visuals.bannerUrl}
-                        </p>
-                        <span className="text-xs font-normal text-stone-600 dark:text-stone-400">
-                          Resynced {movie.metadata.lastSyncedAt ?? "never"}
-                        </span>
-                      </div>
-                      <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                        Tagline
-                        <input name="tagline" defaultValue={movie.metadata.tagline} className="wr-input" />
-                      </label>
-                      <div className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                        Accent color
-                        <AccentColorField
-                          autoAccent={visuals.syncedPalette?.accent ?? "#b45309"}
-                          currentOverride={movie.metadata.overrideAccent ?? ""}
-                        />
-                      </div>
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                          Certificate
-                          <input name="rating" defaultValue={movie.metadata.rating} className="wr-input" />
-                          {(() => {
-                            const syncedVal = String(syncSnapshot?.rating ?? "").trim();
-                            const currentVal = String(movie.metadata.rating ?? "").trim();
-                            return syncedVal && syncedVal !== currentVal ? (
-                              <span className="text-xs text-stone-600 dark:text-stone-400">Synced: {syncedVal}</span>
-                            ) : null;
-                          })()}
-                        </label>
-                        <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                          Director
-                          <input name="director" defaultValue={movie.metadata.director} className="wr-input" />
-                          {(() => {
-                            const syncedVal = String(syncSnapshot?.director ?? "").trim();
-                            const currentVal = String(movie.metadata.director ?? "").trim();
-                            return syncedVal && syncedVal !== currentVal ? (
-                              <span className="text-xs text-stone-600 dark:text-stone-400">Synced: {syncedVal}</span>
-                            ) : null;
-                          })()}
-                        </label>
-                      </div>
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                          Writers
-                          <input name="writers" defaultValue={movie.metadata.writers} className="wr-input" />
-                          {(() => {
-                            const syncedVal = String(syncSnapshot?.writers ?? "").trim();
-                            const currentVal = String(movie.metadata.writers ?? "").trim();
-                            return syncedVal && syncedVal !== currentVal ? (
-                              <span className="text-xs text-stone-600 dark:text-stone-400">Synced: {syncedVal}</span>
-                            ) : null;
-                          })()}
-                        </label>
-                        <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                          Cast (top billed)
-                          <input name="cast" defaultValue={movie.metadata.cast} className="wr-input" />
-                          {(() => {
-                            const syncedVal = String(syncSnapshot?.cast ?? "").trim();
-                            const currentVal = String(movie.metadata.cast ?? "").trim();
-                            return syncedVal && syncedVal !== currentVal ? (
-                              <span className="text-xs text-stone-600 dark:text-stone-400">Synced: {syncedVal}</span>
-                            ) : null;
-                          })()}
-                        </label>
-                      </div>
-                      <div className="grid gap-4 sm:grid-cols-3">
-                        <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                          IMDb score
-                          <input name="imdbRating" defaultValue={movie.metadata.imdbRating} className="wr-input" />
-                          {(() => {
-                            const syncedVal = String(syncSnapshot?.imdbRating ?? "").trim();
-                            const currentVal = String(movie.metadata.imdbRating ?? "").trim();
-                            return syncedVal && syncedVal !== currentVal ? (
-                              <span className="text-xs text-stone-600 dark:text-stone-400">Synced: {syncedVal}</span>
-                            ) : null;
-                          })()}
-                        </label>
-                        <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                          IMDb votes
-                          <input name="imdbVotes" defaultValue={movie.metadata.imdbVotes} className="wr-input" />
-                        </label>
-                        <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                          Metascore
-                          <input name="metascore" defaultValue={movie.metadata.metascore} className="wr-input" />
-                        </label>
-                      </div>
-                      <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                        Awards / honors
-                        <input name="awards" defaultValue={movie.metadata.awards} className="wr-input" />
-                      </label>
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                          Language
-                          <input name="originalLanguage" defaultValue={movie.metadata.originalLanguage} className="wr-input" />
-                        </label>
-                        <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
-                          Countries (comma-separated)
-                          <input name="countries" defaultValue={movie.metadata.productionCountries.join(", ")} className="wr-input" />
-                        </label>
-                      </div>
-                    </form>
-                  );
-                })()}
-              </div>
-
-              {/* Sticky footer */}
-              <div className={`shrink-0 flex flex-col gap-3 border-t px-5 py-4 sm:flex-row sm:justify-end sm:px-6 border-stone-900/10 dark:border-white/10`}>
                 <button form="edit-movie-form" type="submit" className="wr-btn-primary">
                   Save movie info
                 </button>
-              </div>
-            </div>
-          </div>
+              </>
+            }
+          >
+            {(() => {
+              const syncSnapshot = movie.metadata.syncSnapshot as Record<string, unknown> | undefined;
+              return (
+                <form id="edit-movie-form" action={updateMovieInfo} className="py-5 grid gap-4">
+                  <input type="hidden" name="slug" value={slug} />
+                  <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                    Title
+                    <input name="title" required defaultValue={movie.title} className="wr-input" />
+                  </label>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                      Release year
+                      <input name="releaseYear" type="number" defaultValue={movie.releaseYear} className="wr-input" />
+                    </label>
+                    <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                      Runtime (minutes)
+                      <input name="runtimeMinutes" type="number" defaultValue={movie.runtimeMinutes} className="wr-input" />
+                      {(() => {
+                        const syncedVal = String(syncSnapshot?.runtimeMinutes ?? "").trim();
+                        const currentVal = String(movie.runtimeMinutes ?? "");
+                        return syncedVal && syncedVal !== currentVal ? (
+                          <span className="text-xs text-stone-600 dark:text-stone-400">Synced: {syncedVal}</span>
+                        ) : null;
+                      })()}
+                    </label>
+                  </div>
+                  <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                    Genres (comma-separated)
+                    <input name="genres" defaultValue={movie.genres.join(", ")} className="wr-input" />
+                  </label>
+                  <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                    Summary
+                    <textarea name="summary" rows={4} defaultValue={movie.summary} className="wr-input h-auto min-h-[7rem] py-3 leading-relaxed" />
+                  </label>
+                  <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                    Poster image URL
+                    <input name="posterUrl" defaultValue={movie.posterUrl} className="wr-input" />
+                  </label>
+                  <div className="flex flex-col gap-1 text-sm font-bold text-stone-700 dark:text-stone-200">
+                    Current hero banner URL
+                    <p className="break-all rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-normal text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300">
+                      {visuals.bannerUrl}
+                    </p>
+                    <span className="text-xs font-normal text-stone-600 dark:text-stone-400">
+                      Resynced {movie.metadata.lastSyncedAt ?? "never"}
+                    </span>
+                  </div>
+                  <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                    Tagline
+                    <input name="tagline" defaultValue={movie.metadata.tagline} className="wr-input" />
+                  </label>
+                  <div className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                    Accent color
+                    <AccentColorField
+                      autoAccent={visuals.syncedPalette?.accent ?? "#b45309"}
+                      currentOverride={movie.metadata.overrideAccent ?? ""}
+                    />
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                      Certificate
+                      <input name="rating" defaultValue={movie.metadata.rating} className="wr-input" />
+                      {(() => {
+                        const syncedVal = String(syncSnapshot?.rating ?? "").trim();
+                        const currentVal = String(movie.metadata.rating ?? "").trim();
+                        return syncedVal && syncedVal !== currentVal ? (
+                          <span className="text-xs text-stone-600 dark:text-stone-400">Synced: {syncedVal}</span>
+                        ) : null;
+                      })()}
+                    </label>
+                    <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                      Director
+                      <input name="director" defaultValue={movie.metadata.director} className="wr-input" />
+                      {(() => {
+                        const syncedVal = String(syncSnapshot?.director ?? "").trim();
+                        const currentVal = String(movie.metadata.director ?? "").trim();
+                        return syncedVal && syncedVal !== currentVal ? (
+                          <span className="text-xs text-stone-600 dark:text-stone-400">Synced: {syncedVal}</span>
+                        ) : null;
+                      })()}
+                    </label>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                      Writers
+                      <input name="writers" defaultValue={movie.metadata.writers} className="wr-input" />
+                      {(() => {
+                        const syncedVal = String(syncSnapshot?.writers ?? "").trim();
+                        const currentVal = String(movie.metadata.writers ?? "").trim();
+                        return syncedVal && syncedVal !== currentVal ? (
+                          <span className="text-xs text-stone-600 dark:text-stone-400">Synced: {syncedVal}</span>
+                        ) : null;
+                      })()}
+                    </label>
+                    <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                      Cast (top billed)
+                      <input name="cast" defaultValue={movie.metadata.cast} className="wr-input" />
+                      {(() => {
+                        const syncedVal = String(syncSnapshot?.cast ?? "").trim();
+                        const currentVal = String(movie.metadata.cast ?? "").trim();
+                        return syncedVal && syncedVal !== currentVal ? (
+                          <span className="text-xs text-stone-600 dark:text-stone-400">Synced: {syncedVal}</span>
+                        ) : null;
+                      })()}
+                    </label>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                      IMDb score
+                      <input name="imdbRating" defaultValue={movie.metadata.imdbRating} className="wr-input" />
+                      {(() => {
+                        const syncedVal = String(syncSnapshot?.imdbRating ?? "").trim();
+                        const currentVal = String(movie.metadata.imdbRating ?? "").trim();
+                        return syncedVal && syncedVal !== currentVal ? (
+                          <span className="text-xs text-stone-600 dark:text-stone-400">Synced: {syncedVal}</span>
+                        ) : null;
+                      })()}
+                    </label>
+                    <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                      IMDb votes
+                      <input name="imdbVotes" defaultValue={movie.metadata.imdbVotes} className="wr-input" />
+                    </label>
+                    <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                      Metascore
+                      <input name="metascore" defaultValue={movie.metadata.metascore} className="wr-input" />
+                    </label>
+                  </div>
+                  <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                    Awards / honors
+                    <input name="awards" defaultValue={movie.metadata.awards} className="wr-input" />
+                  </label>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                      Language
+                      <input name="originalLanguage" defaultValue={movie.metadata.originalLanguage} className="wr-input" />
+                    </label>
+                    <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                      Countries (comma-separated)
+                      <input name="countries" defaultValue={movie.metadata.productionCountries.join(", ")} className="wr-input" />
+                    </label>
+                  </div>
+                </form>
+              );
+            })()}
+          </ModalShell>
         ) : null}
         {editingSighting && canEditSightings ? (
-          <div className="fixed inset-0 z-[220] flex items-center justify-center bg-black/55 p-6">
-            <div className={`flex flex-col w-full max-w-3xl overflow-hidden rounded-2xl border border-[var(--wr-card-border)] shadow-overlay bg-white dark:border-white/20 dark:bg-stone-900`} style={{ maxHeight: "min(92dvh, 92vh)" }}>
-              {/* Sticky header */}
-              <div className={`shrink-0 flex items-center gap-3 border-b px-5 py-4 sm:px-6 sm:py-5 border-stone-900/10 dark:border-white/10`}>
-                <h2 className="min-w-0 flex-1 truncate wr-title-sm text-stone-950 dark:text-stone-100">
-                  Edit sighting
-                </h2>
-                <Link
-                  href={sightingsBasePath}
-                  className="wr-btn-ghost inline-flex h-9 w-9 shrink-0 items-center justify-center px-0 py-0"
-                  aria-label="Close"
-                  title="Close"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="size-4" aria-hidden="true">
-                    <path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z" />
-                  </svg>
-                </Link>
-              </div>
-
-              {/* Scrollable body */}
-              <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-5 sm:px-6">
-                <EditSightingForm
-                  formId="edit-sighting-form"
-                  sighting={editingSighting}
-                  slug={slug}
-                  returnTo={sightingsBasePath}
-                  isSeriesTitle={isSeriesTitle}
-                  updateAction={updateSightingInfo}
-                  deleteAction={deleteSighting}
-                  movieIdentity={
-                    editingSighting.id.startsWith("queue-")
-                      ? { movieTitle: movie.title, imdbId: movie.externalIds.imdb }
-                      : undefined
-                  }
-                />
-              </div>
-
-              {/* Sticky footer */}
-              <div className={`shrink-0 flex flex-col gap-3 border-t px-5 py-4 sm:flex-row sm:justify-end sm:px-6 border-stone-900/10 dark:border-white/10`}>
+          <ModalShell
+            title="Edit sighting"
+            closeHref={sightingsBasePath}
+            footer={
+              <>
                 <ConfirmSubmitButton
-                  confirmMessage="Delete this sighting? This cannot be undone."
+                  confirmMessage="Delete this sighting?"
+                  confirmDetail="This cannot be undone."
                   type="submit"
                   form="edit-sighting-form"
                   formAction={deleteSighting}
-                  className="wr-btn bg-red-100 text-red-900 dark:border-red-400/20 dark:bg-red-950/40 dark:text-red-100"
+                  className="wr-btn-danger sm:mr-auto"
                 >
                   Delete sighting
                 </ConfirmSubmitButton>
+                <Link href={sightingsBasePath} className="wr-btn-ghost">
+                  Cancel
+                </Link>
                 <button form="edit-sighting-form" type="submit" className="wr-btn-primary">
                   Save sighting
                 </button>
-              </div>
-            </div>
-          </div>
+              </>
+            }
+          >
+            <EditSightingForm
+              formId="edit-sighting-form"
+              sighting={editingSighting}
+              slug={slug}
+              returnTo={sightingsBasePath}
+              isSeriesTitle={isSeriesTitle}
+              updateAction={updateSightingInfo}
+              movieIdentity={
+                editingSighting.id.startsWith("queue-")
+                  ? { movieTitle: movie.title, imdbId: movie.externalIds.imdb }
+                  : undefined
+              }
+            />
+          </ModalShell>
         ) : null}
       </main>
     </>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ModalShell } from "@/components/ui/modal-shell";
 import {
@@ -43,6 +44,9 @@ export function ModerationEditModal({
       closeHref="/moderation"
       footer={
         <>
+          <Link href="/moderation" className="wr-btn-ghost">
+            Cancel
+          </Link>
           <button
             form="moderation-edit-form"
             type="submit"

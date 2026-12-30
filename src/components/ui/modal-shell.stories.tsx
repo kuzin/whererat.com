@@ -85,7 +85,7 @@ export const Narrow: Story = {
         <a href="#" className="wr-btn-ghost px-5">
           Cancel
         </a>
-        <button className="wr-btn bg-red-100 text-red-900 dark:border-red-400/20 dark:bg-red-950/40 dark:text-red-100 px-5">
+        <button className="wr-btn-danger">
           Delete
         </button>
       </>

@@ -14,7 +14,8 @@ const meta: Meta<typeof ConfirmSubmitButton> = {
     },
   },
   args: {
-    confirmMessage: "Are you sure you want to delete this sighting? This action cannot be undone.",
+    confirmMessage: "Delete this sighting?",
+    confirmDetail: "This cannot be undone.",
     children: "Delete sighting",
   },
 };
@@ -24,7 +25,7 @@ type Story = StoryObj<typeof ConfirmSubmitButton>;
 
 export const Default: Story = {
   args: {
-    className: "wr-btn bg-red-100 text-red-900 dark:border-red-400/20 dark:bg-red-950/40 dark:text-red-100 px-5",
+    className: "wr-btn-danger",
   },
   render: (args) => (
     <form action={() => alert("Submitted!")}>

@@ -11,7 +11,7 @@ const meta: Meta<typeof EditSightingForm> = {
     docs: {
       description: {
         component:
-          "Edit form for an existing approved sighting. Accepts server actions as props for update + delete.",
+          "Edit form for an existing approved sighting. The modal around it supplies the buttons.",
       },
     },
   },
@@ -20,7 +20,7 @@ const meta: Meta<typeof EditSightingForm> = {
     returnTo: "/movies/ratatouille",
     isSeriesTitle: false,
     updateAction: async () => {},
-    deleteAction: async () => {},
+    formId: "edit-sighting-form",
   },
 };
 export default meta;
@@ -75,12 +75,5 @@ export const SwarmSighting: Story = {
       contentWarnings: ["swarm"],
       title: "Rats pour out of the walls",
     },
-  },
-};
-
-export const EmbeddedInModal: Story = {
-  args: {
-    sighting: baseSighting,
-    formId: "edit-form-modal",
   },
 };

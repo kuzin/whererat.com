@@ -1,13 +1,17 @@
 "use client";
 
 import { useRef, useState, type ButtonHTMLAttributes, type MouseEvent } from "react";
+import { ModalShell } from "@/components/ui/modal-shell";
 
 type ConfirmSubmitButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  /** The question, shown as the title. */
   confirmMessage: string;
+  confirmDetail?: string;
 };
 
 export function ConfirmSubmitButton({
   confirmMessage,
+  confirmDetail,
   className,
   children,
   onClick,
@@ -48,29 +52,26 @@ export function ConfirmSubmitButton({
         {children}
       </button>
       {open ? (
-        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/55 p-6">
-          <div className="w-full max-w-md rounded-2xl border border-[var(--wr-card-border)] bg-[var(--wr-surface-cream)] p-6 shadow-overlay dark:bg-stone-900">
-            <p className="text-sm font-semibold leading-relaxed text-stone-800 dark:text-stone-100">
-              {confirmMessage}
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="wr-btn-ghost"
-              >
+        <ModalShell
+          role="alertdialog"
+          title={confirmMessage}
+          onClose={() => setOpen(false)}
+          containerClassName="max-w-md bg-white text-left dark:border-white/20 dark:bg-stone-900"
+          footer={
+            <>
+              <button type="button" autoFocus onClick={() => setOpen(false)} className="wr-btn-ghost">
                 Cancel
               </button>
-              <button
-                type="button"
-                onClick={handleConfirm}
-                className="wr-btn bg-red-100 text-red-900 dark:border-red-400/20 dark:bg-red-950/40 dark:text-red-100"
-              >
+              <button type="button" onClick={handleConfirm} className="wr-btn-danger">
                 Delete
               </button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        >
+          {confirmDetail ? (
+            <p className="py-5 text-sm leading-relaxed text-stone-700 dark:text-stone-300">{confirmDetail}</p>
+          ) : null}
+        </ModalShell>
       ) : null}
     </>
   );
