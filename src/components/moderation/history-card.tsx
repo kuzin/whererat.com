@@ -86,19 +86,19 @@ export function HistoryCard({
                 viewHref ? (
                   <Link
                     href={viewHref}
-                    className="wr-btn-ghost px-3 py-1.5 text-sm font-semibold"
+                    className="wr-btn-ghost wr-btn-sm"
                   >
                     View
                   </Link>
                 ) : (
-                  <span className="rounded-lg border border-stone-400/40 px-3 py-1.5 text-sm font-semibold text-stone-500 dark:border-white/18 dark:text-stone-400">
+                  <span className="inline-flex h-9 items-center rounded-xl border border-stone-400/40 px-3 text-sm font-bold text-stone-500 dark:border-white/18 dark:text-stone-400">
                     View unavailable
                   </span>
                 )
               ) : null}
               <Link
                 href={`/moderation?edit=${submission.id}`}
-                className="wr-btn-ghost px-3 py-1.5 text-sm font-semibold"
+                className="wr-btn-ghost wr-btn-sm"
               >
                 Edit
               </Link>
@@ -107,7 +107,7 @@ export function HistoryCard({
                 <input type="hidden" name="returnTo" value={returnTo} />
                 <button
                   type="submit"
-                  className="wr-btn-ghost border-emerald-700/35 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-400/30 dark:bg-emerald-950/35 dark:text-emerald-200 dark:hover:bg-emerald-950/45"
+                  className="wr-btn-ghost border-emerald-700/35 bg-emerald-50 wr-btn-sm text-emerald-800 hover:bg-emerald-100 dark:border-emerald-400/30 dark:bg-emerald-950/35 dark:text-emerald-200 dark:hover:bg-emerald-950/45"
                 >
                   Re-review
                 </button>
@@ -118,7 +118,7 @@ export function HistoryCard({
                 <ConfirmSubmitButton
                   confirmMessage="Delete this submission permanently?"
                   type="submit"
-                  className="wr-btn-ghost border-red-700/35 bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-800 hover:bg-red-100 dark:border-red-400/30 dark:bg-red-950/35 dark:text-red-200 dark:hover:bg-red-950/45"
+                  className="wr-btn-ghost border-red-700/35 bg-red-50 wr-btn-sm text-red-800 hover:bg-red-100 dark:border-red-400/30 dark:bg-red-950/35 dark:text-red-200 dark:hover:bg-red-950/45"
                 >
                   Delete
                 </ConfirmSubmitButton>
