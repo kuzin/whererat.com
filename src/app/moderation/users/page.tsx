@@ -68,7 +68,8 @@ function buildUserRowActions(account: StoredAccount, canDelete: boolean): Action
             icon: TrashIcon,
             formAction: deleteUserAction,
             hidden: { userId: account.id },
-            confirmMessage: `Permanently delete user "${account.name}"? This cannot be undone.`,
+            confirmMessage: `Permanently delete user "${account.name}"?`,
+            confirmDetail: "This cannot be undone.",
             danger: true,
         });
     }

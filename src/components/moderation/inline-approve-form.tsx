@@ -42,7 +42,7 @@ export function InlineApproveForm({
           type="submit"
           name="decision"
           value="rejected"
-          className="wr-btn flex-1 bg-red-100 text-red-900 hover:bg-red-200 dark:bg-red-950/60 dark:text-red-100 dark:hover:bg-red-950"
+          className="wr-btn-danger flex-1"
         >
           Deny
         </button>

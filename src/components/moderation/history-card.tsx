@@ -116,7 +116,8 @@ export function HistoryCard({
                 <input type="hidden" name="submissionId" value={submission.id} />
                 <input type="hidden" name="returnTo" value={returnTo} />
                 <ConfirmSubmitButton
-                  confirmMessage="Delete this submission permanently?"
+                  confirmMessage="Delete this submission?"
+                  confirmDetail="This cannot be undone."
                   type="submit"
                   className="wr-btn-ghost border-red-700/35 bg-red-50 wr-btn-sm text-red-800 hover:bg-red-100 dark:border-red-400/30 dark:bg-red-950/35 dark:text-red-200 dark:hover:bg-red-950/45"
                 >

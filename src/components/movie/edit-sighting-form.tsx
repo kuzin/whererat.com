@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
   SightingTimestampField,
   SightingRatCountField,
@@ -11,7 +10,6 @@ import {
 } from "@/components/forms/sighting-fields";
 import { MovieIdentityFields } from "@/components/forms/movie-identity-fields";
 import { ImageUploadGallery, type InitialGalleryImage } from "@/components/forms/image-upload-gallery";
-import { ConfirmSubmitButton } from "@/components/forms/confirm-submit-button";
 import {
   getSightingTimestampPercent,
   getSightingImageRefs,
@@ -27,9 +25,8 @@ type EditSightingFormProps = {
   returnTo: string;
   isSeriesTitle: boolean;
   updateAction: (formData: FormData) => void | Promise<void>;
-  deleteAction: (formData: FormData) => void | Promise<void>;
-  /** When set, the form gets this id and footer buttons are suppressed — parent renders them externally. */
-  formId?: string;
+  /** The modal footer holds the buttons and points them at this id. */
+  formId: string;
   /** Current title this sighting is filed under. Only passed for sightings backed by a submission. */
   movieIdentity?: { movieTitle: string; imdbId?: string };
 };
@@ -40,7 +37,6 @@ export function EditSightingForm({
   returnTo,
   isSeriesTitle,
   updateAction,
-  deleteAction,
   formId,
   movieIdentity,
 }: EditSightingFormProps) {
@@ -51,7 +47,7 @@ export function EditSightingForm({
   const rodentOption = RODENT_TYPE_OPTIONS.find((o) => o.id === selectedRodentTypes[0]);
 
   return (
-    <form id={formId} action={updateAction} className={`${formId ? "py-5" : "mt-6"} grid gap-5`}>
+    <form id={formId} action={updateAction} className="grid gap-5 py-5">
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="sightingId" value={sighting.id} />
       <input type="hidden" name="returnTo" value={returnTo} />
@@ -165,29 +161,6 @@ export function EditSightingForm({
           <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
         </span>
       </label>
-
-      {/* Actions — only rendered when not using external footer (formId prop) */}
-      {!formId && (
-        <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:justify-end">
-          <ConfirmSubmitButton
-            confirmMessage="Delete this sighting? This cannot be undone."
-            type="submit"
-            formAction={deleteAction}
-            className="wr-btn bg-red-100 text-red-900 dark:border-red-400/20 dark:bg-red-950/40 dark:text-red-100"
-          >
-            Delete sighting
-          </ConfirmSubmitButton>
-          <Link
-            href={returnTo}
-            className="wr-btn-ghost"
-          >
-            Cancel
-          </Link>
-          <button type="submit" className="wr-btn-primary">
-            Save sighting
-          </button>
-        </div>
-      )}
     </form>
   );
 }

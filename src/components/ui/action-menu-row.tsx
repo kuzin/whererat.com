@@ -35,6 +35,7 @@ export type Action =
         formAction: (formData: FormData) => void | Promise<void>;
         hidden?: Record<string, string>;
         confirmMessage: string;
+        confirmDetail?: string;
     })
     | (Common & { kind: "copy"; url: string })
     | (Common & {
@@ -129,6 +130,7 @@ function ActionIcon({ action }: { action: Action }) {
                         className={btnCls}
                         title={action.label}
                         confirmMessage={action.confirmMessage}
+                        confirmDetail={action.confirmDetail}
                     >
                         {action.icon}
                         <span className="sr-only">{action.label}</span>
@@ -269,6 +271,7 @@ function ActionMenuItem({ action, onClose }: { action: Action; onClose: () => vo
                         type="submit"
                         className={cls}
                         confirmMessage={action.confirmMessage}
+                        confirmDetail={action.confirmDetail}
                     >
                         {action.icon}
                         {action.label}
