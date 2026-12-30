@@ -70,7 +70,7 @@ test.describe("submitting a sighting", () => {
     await expect(page.getByText("We couldn’t send your sighting")).toBeVisible();
     await expect(page.getByLabel(/Name this moment/)).toHaveValue("Kept title");
     await page.unroute("**/submit**");
-    await submitForm(page);
+    await page.getByRole("button", { name: "Try again" }).click();
     await expect(page).toHaveURL(/status=queued/);
     const [row] = await query<Record<string, unknown>>(`select * from submissions`);
     expect(row).toMatchObject({ title: "Kept title", description: "Kept words", timestamp_code: "73%" });
@@ -83,6 +83,10 @@ test.describe("submitting a sighting", () => {
     await fillSubmitForm(page);
     await submitForm(page);
     await expect(page.getByRole("heading", { name: "Sighting sent" })).toBeVisible();
+    await expect(page.getByText("A rat on the shelf")).toBeVisible();
+    await expect(page.getByText(/ in · 1 rat$/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("A rat on the shelf")).toBeVisible();
     await expect(page.getByLabel(/Name this moment/)).toHaveCount(0);
     await page.getByRole("link", { name: "Another from this title" }).click();
     await expect(page.getByLabel(/Name this moment/)).toHaveValue("");
