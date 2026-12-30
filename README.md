@@ -27,7 +27,6 @@
 - 🖼️ Spoiler mode — hides title, description, and images until the viewer opts in
 - 📝 Public submission flow with image uploads
 - 🛡️ Moderator queue with edits, approvals, and audit log
-- 📰 News/updates page
 - 📱 Native mobile app (Expo Router, `apps/mobile/`)
 
 ## Stack

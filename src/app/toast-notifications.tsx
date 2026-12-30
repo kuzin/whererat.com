@@ -39,15 +39,6 @@ const toastMessages: Record<string, { title: string; body?: string; tone: ToastT
   "user-created": { title: "User created", body: "Send them their username and password yourself.", tone: "success" },
   "user-updated": { title: "User saved", tone: "success" },
   "user-deleted": { title: "User deleted", tone: "info" },
-  "news-created": { title: "Post created", tone: "success" },
-  "news-updated": { title: "Post saved", tone: "success" },
-  "news-published": { title: "Post published", tone: "success" },
-  "news-unpublished": { title: "Post unpublished", body: "It’s a draft again.", tone: "info" },
-  "news-deleted": { title: "Post deleted", tone: "info" },
-  "newsletter-sent": { title: "Newsletter sent", body: "It’s on its way to subscribers.", tone: "success" },
-  "newsletter-empty": { title: "No posts selected", body: "Pick at least one published post.", tone: "info" },
-  "newsletter-no-subscribers": { title: "No subscribers yet", body: "Nobody has signed up for the newsletter.", tone: "info" },
-  "newsletter-test-sent": { title: "Test sent", body: "Check your inbox.", tone: "success" },
   error: { title: "Something went wrong", body: "Please try again.", tone: "error" },
 };
 

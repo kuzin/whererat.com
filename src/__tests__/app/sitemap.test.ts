@@ -19,7 +19,7 @@ const entry = async (suffix: string) => (await sitemap()).find((e) => e.url.ends
 describe("sitemap", () => {
   it("lists the public pages, films and shows", async () => {
     const urls = (await sitemap()).map((e) => e.url);
-    for (const path of ["", "/news", "/about", "/movies/film-2001", "/shows/show-2002"]) {
+    for (const path of ["", "/about", "/movies/film-2001", "/shows/show-2002"]) {
       expect(urls).toContain(`https://whererat.com${path}`);
     }
   });
@@ -38,6 +38,6 @@ describe("sitemap", () => {
 
   it("still serves the static pages when the database is unavailable", async () => {
     h.movies.mockRejectedValue(new Error("no db"));
-    expect((await sitemap()).length).toBe(6);
+    expect((await sitemap()).length).toBe(5);
   });
 });

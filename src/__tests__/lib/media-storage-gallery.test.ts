@@ -25,7 +25,6 @@ vi.mock("@/lib/movie-catalog", () => ({
 }));
 vi.mock("@/lib/moderation-notify", () => ({ notifyOwnerOfNewSubmission: vi.fn() }));
 vi.mock("@/lib/submitter-notify", () => ({ notifySubmitterOfReceipt: vi.fn() }));
-vi.mock("@/lib/email-preferences-store", () => ({ upsertMarketingOptIn: vi.fn() }));
 
 import {
   parseSightingImageGalleryForm,

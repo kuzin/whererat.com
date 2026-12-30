@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { StatusPage } from "@/components/layout/status-page";
 
 export const metadata: Metadata = {
@@ -8,11 +9,15 @@ export const metadata: Metadata = {
 };
 
 type Props = {
-    searchParams: Promise<{ status?: string }>;
+    searchParams: Promise<{ status?: string; token?: string | string[] }>;
 };
 
 export default async function UnsubscribedPage({ searchParams }: Props) {
-    const { status } = await searchParams;
+    const { status, token } = await searchParams;
+    // Footers of past submission e-mails link here with the token, not to the route that uses it.
+    if (!status && typeof token === "string") {
+        redirect(`/api/unsubscribe?token=${encodeURIComponent(token)}`);
+    }
     const isOk = status === "ok";
 
     return (

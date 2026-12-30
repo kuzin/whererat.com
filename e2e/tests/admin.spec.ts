@@ -1,6 +1,6 @@
 import { test, expect, loginThroughForm } from "../fixtures";
 import { ADMIN, MODERATOR } from "../config";
-import { query, seedNews } from "../support/db";
+import { query } from "../support/db";
 
 const ownerCount = async () => Number((await query<{ n: string }>(`select count(*)::text as n from accounts where role = 'owner'`))[0]!.n);
 
@@ -109,7 +109,7 @@ test.describe("user management", () => {
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(/error=last_owner/);
     await expect(page.getByText("There must always be at least one owner").first()).toBeVisible();
-    expect(await ownerCount(), "no owner left: nobody can manage users or news").toBe(1);
+    expect(await ownerCount(), "no owner left: nobody can manage users").toBe(1);
   });
 
   test("the last owner can't be deleted (there is no delete control for your own row)", async ({ page, login }) => {
@@ -155,80 +155,3 @@ test.describe("user management", () => {
   });
 });
 
-test.describe("news", () => {
-  test("a published post appears on /news (markdown rendered); unpublishing hides it", async ({ page, login }) => {
-    await login();
-    await page.goto("/moderation/news?create=1");
-    await page.getByLabel("Title").fill("Big announcement");
-    await page.locator('textarea[name="body"]').fill("We **now** do this.\n\n- one\n- two");
-    await page.getByLabel("Publish immediately").check({ force: true });
-    await page.getByRole("button", { name: "Create post" }).click();
-    await expect(page).toHaveURL(/toast=news-created/);
-
-    await page.goto("/news");
-    await expect(page.locator("text=Big announcement >> visible=true").first()).toBeVisible();
-    await expect(page.locator("strong:visible", { hasText: "now" }).first()).toBeVisible();
-    await expect(page.locator("li:visible", { hasText: "two" }).first()).toBeVisible();
-
-    await query(`update news_items set published_at = null`);
-    await page.goto("/news");
-    await expect(page.locator("text=Big announcement")).toHaveCount(0);
-  });
-
-  test("an unpublished draft is never shown publicly", async ({ page }) => {
-    await seedNews([{ id: "draft", title: "Secret draft", body: "nope", published: false }]);
-    await page.goto("/news");
-    await expect(page.getByText("Secret draft")).toHaveCount(0);
-    const res = await page.goto("/news?post=draft");
-    expect(res?.status()).toBeLessThan(500);
-    await expect(page.getByText("Secret draft")).toHaveCount(0);
-  });
-
-  test("markup in a post title/body is escaped on the public page", async ({ page }) => {
-    await seedNews([{ id: "x1", title: "<script>window.__pwned=1</script>Title", body: "<img src=x onerror=\"window.__pwned=2\"> [c](javascript:window.__pwned=3)" }]);
-    await page.goto("/news", { waitUntil: "networkidle" });
-    expect(await page.evaluate(() => (window as unknown as { __pwned?: number }).__pwned)).toBeUndefined();
-    await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);
-  });
-
-  test("a tampered post type is coerced rather than crashing", async ({ page, login }) => {
-    await login();
-    await page.goto("/moderation/news?create=1");
-    await page.getByLabel("Title").fill("Typed post");
-    await page.locator('textarea[name="body"]').fill("body");
-    await page.evaluate(() => {
-      (document.querySelector('input[name="type"]') as HTMLInputElement).value = "bogus";
-    });
-    await page.getByRole("button", { name: "Create post" }).click();
-    await expect(page).toHaveURL(/toast=news-created/);
-    const [row] = await query<{ type: string }>(`select type from news_items`);
-    expect(["announcement", "product-news", "community", "update"]).toContain(row!.type);
-  });
-
-  test("an empty title or body creates nothing", async ({ page, login }) => {
-    await login();
-    await page.goto("/moderation/news?create=1");
-    await page.evaluate(() => ((document.querySelector("form") as HTMLFormElement).noValidate = true));
-    await page.getByRole("button", { name: "Create post" }).click();
-    await page.waitForLoadState("networkidle");
-    expect(await query(`select 1 from news_items`)).toHaveLength(0);
-  });
-
-  test("editing a post saves the changes", async ({ page, login }) => {
-    await seedNews([{ id: "e1", title: "Before", body: "old body" }]);
-    await login();
-    await page.goto("/moderation/news?edit=e1");
-    await page.getByLabel("Title").fill("After");
-    await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page).toHaveURL(/toast=news-updated/);
-    const [row] = await query<{ title: string }>(`select title from news_items where id = 'e1'`);
-    expect(row!.title).toBe("After");
-  });
-
-  test("a moderator (not owner) can't reach news management", async ({ page }) => {
-    await loginThroughForm(page, MODERATOR.username, MODERATOR.password);
-    await page.waitForURL(/toast=logged-in/);
-    await page.goto("/moderation/news?create=1");
-    await expect(page).toHaveURL(/\/moderation$/);
-  });
-});

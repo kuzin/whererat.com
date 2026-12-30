@@ -205,20 +205,8 @@ export default async function ModerationPage({
               Users
             </Link>
             <Link
-              href="/moderation/news"
-              className="wr-btn-ghost gap-2 px-4"
-            >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
-                <path d="M18 14h-8" />
-                <path d="M15 18h-5" />
-                <path d="M10 6h8v4h-8V6Z" />
-              </svg>
-              News
-            </Link>
-            <Link
-              href="/email-preview/newsletter"
-              className="wr-btn-ghost gap-2 whitespace-nowrap px-4 max-sm:px-2"
+              href="/email-preview/moderation"
+              className="wr-btn-ghost gap-2 whitespace-nowrap px-4 max-sm:col-span-2"
             >
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden>
                 <rect width="20" height="16" x="2" y="4" rx="2" />

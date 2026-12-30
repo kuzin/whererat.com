@@ -19,7 +19,7 @@ const PUBLIC = [
   `/shows/${SERIES.slug}?page=-1&sort=zzz`, `/shows/${MOVIES.ratatouille.slug}`, `/movies/${SERIES.slug}`,
   "/movies/%2e%2e%2f%2e%2e%2fetc%2fpasswd", "/movies/%00", "/movies/%ff%fe", "/movies/%ff", "/movies/%E0%A4%A", "/shows/%ff%fe", "/shows/%E0%A4%A", "/movies/ok/%ff", `/movies/${"x".repeat(5000)}`, "/movies/", "/movies/<script>",
   `/submit?for=${XSS}&title=${XSS}&year=abc&poster=javascript:alert(1)&status=${XSS}&match=${XSS}`, "/submit?for=tt0000000&title=&year=-1", "/submit?status=__proto__",
-  `/login?next=${XSS}&error=${XSS}`, `/login?toast=${XSS}`, `/unsubscribed?status=${XSS}`, `/confirm-subscription?status=${XSS}&token=${XSS}`, `/news?post=${XSS}`, "/news?post=%00",
+  `/login?next=${XSS}&error=${XSS}`, `/login?toast=${XSS}`, `/unsubscribed?status=${XSS}`, `/unsubscribed?token=${XSS}`, "/unsubscribed?token=%00", `/news?post=${XSS}`, "/news?post=%00",
   "/_next/image?url=%2Fetc%2Fpasswd&w=64&q=75", "/_next/image?url=https%3A%2F%2Fevil.example%2Fx.png&w=64&q=75", "/_next/image?url=%2Ffavicon.svg&w=999999&q=75",
   "/api/health/db?x=" + XSS, "/robots.txt", "/manifest.webmanifest", "/favicon.ico",
 ];
@@ -48,7 +48,6 @@ test.describe("moderator URLs", () => {
     "/moderation?edit=nonexistent", "/moderation?edit=%00", `/moderation?edit=${XSS}`, "/moderation?page=-1", "/moderation?page=abc&tab=zzz",
     `/moderation?toast=${XSS}`, "/moderation?toast=__proto__", "/moderation?addUser=zzz&editUser=zzz",
     "/moderation/users?edit=nonexistent", `/moderation/users?edit=${XSS}`, "/moderation/users?create=1&error=__proto__", `/moderation/users?error=${XSS}`,
-    "/moderation/news?edit=zzz", "/moderation/news?compose=1", `/moderation/news?edit=${XSS}`, "/moderation/news?create=1&toast=__proto__",
     "/profile?status=__proto__", `/profile?status=${XSS}`,
   ];
   for (const path of MOD) {
