@@ -29,6 +29,7 @@ const toastMessages: Record<string, { title: string; body?: string; tone: ToastT
   "sighting-not-live": { title: "Sighting not saved", body: "It was denied or sent back to the queue while you were editing.", tone: "error" },
   "sighting-images-saved": { title: "Images saved", tone: "success" },
   "sighting-images-missing": { title: "Images not saved", body: "The sighting may have been deleted or sent back to the queue.", tone: "error" },
+  deleted: { title: "Deleted", tone: "info" },
   "resync-success": { title: "Refreshed from IMDb", tone: "success" },
   "resync-complete": { title: "Refreshed from IMDb", tone: "success" }, // body and tone filled in below
   "resync-all-complete": { title: "All titles refreshed", tone: "success" }, // body filled in below

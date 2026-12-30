@@ -322,6 +322,14 @@ describe("searchCatalogMovies", () => {
   });
 
   describe("full-text search", () => {
+    it("puts an exact title first even when another title outranks it", async () => {
+      const [first] = await searchCatalogMovies({ query: "" });
+      h.searchRows = [{ id: "m1", rank: 0.1 }, { id: "m2", rank: 9 }, { id: "m3", rank: 5 }];
+      const out = await searchCatalogMovies({ query: ` ${first!.title.toUpperCase()} ` });
+      expect(first!.id).toBe("m1");
+      expect(out.map((m) => m.id)).toEqual(["m1", "m2", "m3"]);
+    });
+
     it("orders by SQL rank descending and drops movies SQL did not return", async () => {
       h.searchRows = [
         { id: "m3", rank: "0.2" },

@@ -46,6 +46,19 @@ test.describe("stale moderation tabs", () => {
     await expect(page.getByText("Published then denied?").first()).toBeVisible();
   });
 
+  test("deleting a live sighting from a stale tab says it was already handled", async ({ login, context }) => {
+    await seedSubmission({ id: "sub-del-stale", movieTitle: "Ratatouille", imdbId: MOVIES.ratatouille.imdbId, title: "Deleted twice", status: "approved" });
+    await login();
+    const staleTab = await context.newPage();
+    await staleTab.goto(`/movies/${MOVIES.ratatouille.slug}?editSighting=queue-sub-del-stale`);
+    await query(`update submissions set status = 'rejected' where id = 'sub-del-stale'`);
+
+    await staleTab.getByRole("button", { name: "Delete sighting" }).click();
+    await staleTab.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(staleTab).toHaveURL(/toast=moderation-stale/);
+    await expect(staleTab.getByText("Already handled").first()).toBeVisible();
+  });
+
   test("an edit saved from a stale tab after approval doesn't send the sighting back to pending", async ({ page, login, context }) => {
     await seedSubmission({ id: "sub-edit-stale", movieTitle: "Ratatouille", imdbId: MOVIES.ratatouille.imdbId, title: "Edited from a stale tab" });
     await login();

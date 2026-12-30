@@ -1,27 +1,21 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SearchIcon, SortIcon } from "@/components/ui/icons";
 import { RodentTypeIcon } from "@/components/ui/rodent-type-icon";
 import { SelectMenu } from "@/components/ui/select-menu";
+import {
+  catalogSortLabels,
+  catalogSortOptionsFor,
+  defaultCatalogSort,
+  resolveCatalogSort,
+  type CatalogSortKey,
+} from "@/lib/catalog-sort";
 import { RODENT_TYPE_OPTIONS } from "@/lib/whererat";
 
-export const catalogSortOptions = [
-  "latest-added-title",
-  "latest-sighting",
-  "most-rats-logged",
-  "total-sightings",
-] as const;
-export type CatalogSortOption = (typeof catalogSortOptions)[number];
 export type CatalogView = "list" | "card";
-
-export const catalogSortLabels: Record<CatalogSortOption, string> = {
-  "latest-added-title": "Latest added",
-  "latest-sighting": "Latest sighting",
-  "most-rats-logged": "Most rodents",
-  "total-sightings": "Most sightings",
-};
 
 // Shared pending state so CatalogResultsWrapper can dim results while CatalogFilters navigates.
 type PendingCtx = { isPending: boolean; startTransition: React.TransitionStartFunction };
@@ -74,21 +68,21 @@ export function CatalogFilters({
   // Derive filter values from URL — reactive to back/forward navigation, no effects needed.
   const genre = searchParams.get("genre") ?? "all";
   const rodentType = searchParams.get("rodent") ?? "all";
-  const rawSort = searchParams.get("sort");
-  const sort: CatalogSortOption = (catalogSortOptions as readonly string[]).includes(rawSort ?? "")
-    ? (rawSort as CatalogSortOption)
-    : "latest-added-title";
+  // `sortParam` is the visitor's explicit choice; without one, the default depends on the query.
+  const sortParam = searchParams.get("sort");
+  const sort = resolveCatalogSort(sortParam, defaultQuery);
   const view: CatalogView = searchParams.get("view") === "card" ? "card" : "list";
 
   // Sync query from URL on back/forward navigation (skip when user is mid-type).
   useEffect(() => { if (!debounceRef.current) setQuery(defaultQuery); }, [defaultQuery]);
 
-  const navigate = (q: string, g: string, r: string, s: CatalogSortOption, v: CatalogView) => {
+  const navigate = (q: string, g: string, r: string, s: string | null, v: CatalogView) => {
     const urlParams = new URLSearchParams();
     if (q.trim()) urlParams.set("q", q.trim());
     if (g !== "all") urlParams.set("genre", g);
     if (r !== "all") urlParams.set("rodent", r);
-    if (s !== "latest-added-title") urlParams.set("sort", s);
+    const nextSort = resolveCatalogSort(s, q);
+    if (nextSort !== defaultCatalogSort(q)) urlParams.set("sort", nextSort);
     if (v !== "list") urlParams.set("view", v);
     const search = urlParams.toString();
     const href = search ? `/?${search}#catalog` : "/#catalog";
@@ -98,41 +92,41 @@ export function CatalogFilters({
   const handleQueryChange = (value: string) => {
     setQuery(value);
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => navigate(value, genre, rodentType, sort, view), 350);
+    debounceRef.current = setTimeout(() => navigate(value, genre, rodentType, sortParam, view), 350);
   };
 
   const handleGenreChange = (value: string) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    navigate(query, value, rodentType, sort, view);
+    navigate(query, value, rodentType, sortParam, view);
   };
 
   const handleRodentTypeChange = (value: string) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    navigate(query, genre, value, sort, view);
+    navigate(query, genre, value, sortParam, view);
   };
 
-  const handleSortChange = (value: CatalogSortOption) => {
+  const handleSortChange = (value: CatalogSortKey) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     navigate(query, genre, rodentType, value, view);
   };
 
   const handleViewChange = (value: CatalogView) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    navigate(query, genre, rodentType, sort, value);
+    navigate(query, genre, rodentType, sortParam, value);
   };
 
   const clearQuery = () => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = null;
     setQuery("");
-    navigate("", genre, rodentType, sort, view);
+    navigate("", genre, rodentType, sortParam, view);
   };
 
   const clearAll = () => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = null;
     setQuery("");
-    navigate("", "all", "all", sort, view);
+    navigate("", "all", "all", sortParam, view);
   };
 
   const filtered = genre !== "all" || rodentType !== "all" || defaultQuery.trim() !== "";
@@ -158,7 +152,7 @@ export function CatalogFilters({
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 if (debounceRef.current) clearTimeout(debounceRef.current);
-                navigate(query, genre, rodentType, sort, view);
+                navigate(query, genre, rodentType, sortParam, view);
               }
             }}
             placeholder="Title or IMDb ID"
@@ -201,8 +195,8 @@ export function CatalogFilters({
             </>
           }
           value={sort}
-          onChange={(next) => handleSortChange(next as CatalogSortOption)}
-          options={catalogSortOptions.map((option) => ({ value: option, label: catalogSortLabels[option] }))}
+          onChange={(next) => handleSortChange(next as CatalogSortKey)}
+          options={catalogSortOptionsFor(defaultQuery).map((option) => ({ value: option, label: catalogSortLabels[option] }))}
           className="col-span-4 w-full min-w-0 sm:col-span-1"
         />
         <div className="col-span-2 flex h-11 items-stretch gap-1 rounded-xl border border-[var(--wr-input-border)] bg-[var(--wr-input-bg)] p-1 sm:col-span-1">
@@ -314,9 +308,7 @@ type PaginationProps = {
 };
 
 export function CatalogPagination({ totalResults, currentPage, pageSize }: PaginationProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
 
   if (totalResults <= pageSize) return null;
 
@@ -326,43 +318,50 @@ export function CatalogPagination({ totalResults, currentPage, pageSize }: Pagin
   const rangeStart = (currentPage - 1) * pageSize + 1;
   const rangeEnd = Math.min(currentPage * pageSize, totalResults);
 
-  const navigatePage = (page: number) => {
+  const hrefFor = (page: number) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (page === 1) {
-      params.delete("page");
-    } else {
-      params.set("page", String(page));
-    }
+    if (page === 1) params.delete("page");
+    else params.set("page", String(page));
     const search = params.toString();
-    const href = search ? `/?${search}#catalog` : "/#catalog";
-    startTransition(() => router.push(href, { scroll: false }));
+    return search ? `/?${search}#catalog` : "/#catalog";
   };
 
   return (
     <div className="mt-8 flex items-center justify-between gap-4 border-t border-[var(--wr-divider)] pt-6">
-      <button
-        type="button"
-        onClick={() => navigatePage(currentPage - 1)}
-        disabled={!hasPrev || isPending}
-        className="wr-btn-ghost px-5 py-2.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40"
-        aria-label="Previous page"
-      >
+      <PageLink href={hasPrev ? hrefFor(currentPage - 1) : undefined} label="Previous page">
         ← Previous
-      </button>
+      </PageLink>
 
       <p className="text-center text-sm font-semibold tabular-nums text-stone-600 dark:text-stone-400">
         Showing {rangeStart}–{rangeEnd} of {totalResults} movies
       </p>
 
-      <button
-        type="button"
-        onClick={() => navigatePage(currentPage + 1)}
-        disabled={!hasNext || isPending}
-        className="wr-btn-ghost px-5 py-2.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40"
-        aria-label="Next page"
-      >
+      <PageLink href={hasNext ? hrefFor(currentPage + 1) : undefined} label="Next page">
         Next →
-      </button>
+      </PageLink>
     </div>
+  );
+}
+
+/** A real link, so crawlers and visitors without JavaScript can reach every page; inert at the ends. */
+function PageLink({
+  href,
+  label,
+  children,
+}: {
+  href: string | undefined;
+  label: string;
+  children: React.ReactNode;
+}) {
+  const className =
+    "wr-btn-ghost px-5 py-2.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40";
+  return href ? (
+    <Link href={href} scroll={false} aria-label={label} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <button type="button" disabled aria-label={label} className={className}>
+      {children}
+    </button>
   );
 }

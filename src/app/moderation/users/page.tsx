@@ -13,6 +13,7 @@ import { AvatarUploadField } from "@/components/forms/avatar-upload-field";
 import { ActionMenuRow, type Action } from "@/components/ui/action-menu-row";
 import { PageHeader } from "@/components/layout/page-header";
 import { createUserAction, updateUserAction, deleteUserAction } from "./actions";
+import { ErrorNotice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata: Metadata = {
@@ -208,6 +209,11 @@ export default async function ManageUsersPage({
                     icon: PlusIcon,
                 }}
             />
+
+            {/* Create/edit errors show inside their modal; this is for a refused delete. */}
+            {errorCode && !isCreating && !editingAccount && (
+                <ErrorNotice title={errorMessage(errorCode)} className="mb-6" />
+            )}
 
             {/* Users list */}
             <section>

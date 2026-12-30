@@ -891,6 +891,33 @@ describe("reviewSubmission: expectedStatus (stale tabs, double clicks, simultane
     expect(mockEnsure).not.toHaveBeenCalled();
   });
 
+  it("an approval that loses the race to a denial never creates a catalog movie", async () => {
+    mockFind.mockResolvedValue(undefined);
+    const [denied, approved] = await Promise.all([
+      reviewSubmission({ submissionId: "sub-1", decision: "rejected", moderator, expectedStatus: "pending" }),
+      reviewSubmission({ submissionId: "sub-1", decision: "approved", moderator, expectedStatus: "pending" }),
+    ]);
+    expect(denied).toEqual({ applied: true });
+    expect(approved).toMatchObject({ applied: false, reason: "stale", currentStatus: "rejected" });
+    expect(mockEnsure).not.toHaveBeenCalled();
+  });
+
+  it("holds the new movie's follow-up work until the commit, and drops it on rollback", async () => {
+    mockFind.mockResolvedValue(undefined);
+    const followUp = vi.fn(() => expect(pool.calls.at(-1)!.sql).toBe("commit"));
+    mockEnsure.mockImplementation(async (_submission, _db, afterCommit) => {
+      afterCommit!(followUp);
+      return undefined;
+    });
+    await reviewSubmission({ submissionId: "sub-1", decision: "approved", moderator });
+    expect(followUp).toHaveBeenCalledOnce();
+
+    use({ fail: (s) => (s.startsWith("insert into review_actions") ? new Error("connection reset") : undefined) });
+    await expect(reviewSubmission({ submissionId: "sub-1", decision: "approved", moderator })).rejects.toThrow("connection reset");
+    expect(followUp).toHaveBeenCalledOnce();
+    mockEnsure.mockReset();
+  });
+
   it("accepts a list of allowed statuses (re-review works from approved OR rejected)", async () => {
     for (const current of ["approved", "rejected"] as const) {
       use({ sub: { status: current } });

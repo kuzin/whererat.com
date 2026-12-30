@@ -370,10 +370,17 @@ export async function searchCatalogMovies({
   }
 
   const rankByMovieId = new Map(rows.map((r) => [r.id, Number(r.rank)]));
+  // An exact title always wins: text rank alone can tie it with its sequels.
+  const exactTitle = normalizedQuery.toLowerCase();
+  const isExact = (m: Movie) => Number(m.title.trim().toLowerCase() === exactTitle);
 
   return rodentFiltered
     .filter((m) => rankByMovieId.has(m.id))
-    .sort((a, b) => (rankByMovieId.get(b.id) ?? 0) - (rankByMovieId.get(a.id) ?? 0));
+    .sort(
+      (a, b) =>
+        isExact(b) - isExact(a) ||
+        (rankByMovieId.get(b.id) ?? 0) - (rankByMovieId.get(a.id) ?? 0),
+    );
 }
 
 export async function getCatalogGenres(movies?: readonly Movie[]) {
