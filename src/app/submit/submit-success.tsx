@@ -56,28 +56,30 @@ export function SubmitSuccess({
   return (
     <main className="wr-page-shell flex flex-1 flex-col justify-center py-16">
       <div className="wr-card mx-auto w-full max-w-3xl">
-        <div className="grid grid-cols-[6rem_1fr] gap-x-5 gap-y-6 p-5 sm:grid-cols-[15rem_1fr] sm:gap-x-10 sm:p-6">
-          <MoviePoster
-            src={receipt.posterUrl}
-            alt=""
-            width={480}
-            height={720}
-            sizes="(min-width: 640px) 240px, 96px"
-            className="aspect-[2/3] w-full rounded-xl object-cover"
-          />
-          <div className="contents sm:flex sm:min-w-0 sm:flex-col sm:justify-between sm:gap-8 sm:py-4 sm:pr-4">
-            <div className="min-w-0 self-center sm:self-auto">
+        <div className="p-5 sm:grid sm:grid-cols-[15rem_1fr] sm:gap-x-10 sm:p-6">
+          <div className="hidden sm:block">
+            <MoviePoster
+              src={receipt.posterUrl}
+              alt=""
+              width={480}
+              height={720}
+              sizes="240px"
+              className="aspect-[2/3] w-full rounded-xl object-cover"
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-6 sm:justify-between sm:gap-8 sm:py-4 sm:pr-4">
+            <div>
               <h1 className="wr-title-page text-stone-950 dark:text-stone-50">{title}</h1>
               <p className="mt-2 leading-relaxed text-stone-700 sm:mt-3 dark:text-stone-300">{message}</p>
             </div>
-            <div className="col-span-2 min-w-0 border-t border-[var(--wr-divider)] pt-5">
+            <div className="border-t border-[var(--wr-divider)] pt-5">
               <p className="wr-title-card break-words text-stone-950 dark:text-stone-50">{receipt.sightingTitle}</p>
               <p className="mt-1.5 text-sm font-medium leading-relaxed text-stone-600 dark:text-stone-300">
                 <span className="block font-bold text-stone-800 dark:text-stone-100">{receipt.movieTitle}</span>
                 {receipt.facts}
               </p>
             </div>
-            <div className="col-span-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap">{actions}</div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">{actions}</div>
           </div>
         </div>
       </div>
