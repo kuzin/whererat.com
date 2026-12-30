@@ -72,7 +72,6 @@ vi.mock("@/lib/media-storage", () => ({
   SIGHTING_GALLERY_SENTINEL: "sightingImageListManaged",
 }));
 vi.mock("@/lib/movie-page-visuals", () => ({ getSyncedMoviePageVisuals: vi.fn() }));
-vi.mock("@/lib/tmdb-banner", () => ({ getTmdbBackdropUrl: vi.fn() }));
 
 import { updateSightingInfo, deleteSighting, deleteMovie } from "@/app/movies/[slug]/actions";
 import { revalidatePath } from "next/cache";

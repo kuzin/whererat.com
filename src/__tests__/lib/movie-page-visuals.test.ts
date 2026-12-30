@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const h = vi.hoisted(() => ({ backdrop: vi.fn(), extract: vi.fn() }));
-vi.mock("@/lib/tmdb-banner", () => ({ getTmdbBackdropUrl: h.backdrop }));
+vi.mock("@/lib/tmdb", () => ({
+  fetchTmdbTitle: async (id: string) => ({ status: "ok", title: { backdropUrl: (await h.backdrop(id)) ?? undefined } }),
+}));
 vi.mock("@/lib/movie-page-palette", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/movie-page-palette")>();
   return { ...actual, extractMoviePagePalette: h.extract };
@@ -53,7 +55,7 @@ describe("getSyncedMoviePageVisuals", () => {
     const out = await getSyncedMoviePageVisuals(movie({ tmdb: "42" }));
     expect(out.bannerUrl).toBe("https://tmdb/backdrop.jpg");
     expect(out.bannerIsWidescreen).toBe(true);
-    expect(h.backdrop).toHaveBeenCalledWith({ tmdbId: "42", imdbId: "tt0382932", forceRefresh: undefined });
+    expect(h.backdrop).toHaveBeenCalledWith("tt0382932");
     expect(h.extract).toHaveBeenCalledWith("https://tmdb/backdrop.jpg");
   });
 
@@ -61,7 +63,7 @@ describe("getSyncedMoviePageVisuals", () => {
     const poster = "https://m.media-amazon.com/images/M/abc._V1_SX300.jpg";
     const out = await getSyncedMoviePageVisuals(movie({ poster }));
     expect(out.bannerIsWidescreen).toBe(false);
-    expect(out.bannerUrl).toContain("_SX1280");
+    expect(out.bannerUrl).toContain("_V1_UX1000.jpg");
   });
 
   it("falls back to a title placeholder when there is no poster either (title is URL-encoded)", async () => {
@@ -132,16 +134,6 @@ describe("getSyncedMoviePageVisuals", () => {
         expect(h.extract).toHaveBeenCalled();
       }
     });
-
-    it("forceRefresh ignores the cache, re-extracts, and tells TMDB to refresh", async () => {
-      const out = await getSyncedMoviePageVisuals(
-        movie({ metadata: { syncedPalette: { ...P, accent: "#000000" } } }),
-        { forceRefresh: true },
-      );
-      expect(h.extract).toHaveBeenCalled();
-      expect(out.palette).toEqual(P);
-      expect(h.backdrop).toHaveBeenCalledWith(expect.objectContaining({ forceRefresh: true }));
-    });
   });
 
   it("BUG: when banner and poster are the same URL, a failing extraction is retried 3x on the identical URL (up to 3x14s)", async () => {
@@ -162,18 +154,16 @@ describe("getMoviePageVisuals", () => {
       usingManualPaletteDark: false,
       usingOverrideAccent: false,
       bannerUrl: "https://img.example/poster.jpg",
-      syncedBannerUrl: "https://img.example/poster.jpg",
       bannerIsWidescreen: false,
     });
   });
 
-  it("a stored synced banner wins and is treated as widescreen (and TMDB's pick is still reported as synced)", async () => {
+  it("a stored header wins, counts as widescreen, and spares the page a TMDB request", async () => {
     h.backdrop.mockResolvedValue("https://tmdb/new.jpg");
     const out = await getMoviePageVisuals(movie({ metadata: { syncedHeaderBannerUrl: "https://stored/banner.jpg" } }));
     expect(out.bannerUrl).toBe("https://stored/banner.jpg");
     expect(out.bannerIsWidescreen).toBe(true);
-    expect(out.syncedBannerUrl).toBe("https://tmdb/new.jpg");
-    expect(out.syncedBannerIsWidescreen).toBe(true);
+    expect(h.backdrop).not.toHaveBeenCalled();
   });
 
   it("ignores a blank / non-string stored banner", async () => {

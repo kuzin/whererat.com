@@ -27,7 +27,7 @@ This will include `VERCEL_OIDC_TOKEN` noise from Vercel — you can delete that 
 | `MODERATOR_ADMIN_PASSWORD` | Production, Preview | ✅ | Login password for `/login` (username: `admin`). |
 | `CRON_SECRET` | Production, Preview | ✅ | Bearer token for `/api/cron/imdb-resync`. |
 | `OMDB_API_KEY` | Production, Preview | Recommended | Movie search + metadata sync. Free at omdbapi.com. |
-| `TMDB_READ_ACCESS_TOKEN` | Production, Preview | Recommended | Backdrop images. Free at themoviedb.org. |
+| `TMDB_READ_ACCESS_TOKEN` | Production, Preview | Recommended | Covers, header images, plots and cast. Free at themoviedb.org. |
 | `BLOB_READ_WRITE_TOKEN` | Production, Preview | For uploads | Vercel Blob token. Without it, images write to local disk and are lost on deploy. |
 | `RESEND_API_KEY` | Production, Preview | Optional | When set, emails the owner account on each new public submission. |
 | `MODERATION_NOTIFY_FROM` | Production, Preview | Optional | Override the From address used for moderation emails. Default `WhereRat <no-reply@whererat.com>` — requires a verified sender domain in Resend. |

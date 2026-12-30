@@ -8,12 +8,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 const h = vi.hoisted(() => ({
   updateOverride: vi.fn(),
   getCatalogMovies: vi.fn(),
-  trailer: vi.fn(),
+  tmdb: vi.fn(),
   extract: vi.fn(),
 }));
 vi.mock("@/lib/movie-edit-store", () => ({ updateMovieOverride: h.updateOverride }));
 vi.mock("@/lib/movie-catalog", () => ({ getCatalogMovies: h.getCatalogMovies }));
-vi.mock("@/lib/tmdb-banner", () => ({ fetchTmdbYoutubeTrailerKey: h.trailer }));
+vi.mock("@/lib/tmdb", () => ({ fetchTmdbTitle: h.tmdb }));
 vi.mock("@/lib/movie-page-palette", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/movie-page-palette")>();
   return { ...actual, extractMoviePagePalette: h.extract };
@@ -117,7 +117,7 @@ const written = () => h.updateOverride.mock.calls.at(-1)![1] as Record<string, a
 beforeEach(() => {
   Object.values(h).forEach((m) => m.mockReset());
   h.updateOverride.mockResolvedValue(undefined);
-  h.trailer.mockResolvedValue(undefined);
+  h.tmdb.mockResolvedValue({ status: "not-configured" });
   h.extract.mockResolvedValue(null);
   h.getCatalogMovies.mockResolvedValue([]);
   delete process.env.OMDB_API_KEY;
@@ -349,7 +349,7 @@ describe("syncMovieFromImdb", () => {
     process.env.OMDB_API_KEY = "k";
     installFetch({ omdb: { Title: "T", Year: "TBD" } });
     await syncMovieFromImdb(movie("m1"));
-    expect(written().releaseYear).toBe(2000);
+    expect(written()).not.toHaveProperty("releaseYear");
   });
 
   it("a series year range uses the start year and records the raw range in the snapshot", async () => {
@@ -410,7 +410,7 @@ describe("syncMovieFromImdb", () => {
       process.env.OMDB_API_KEY = "k";
       installFetch({ omdb: { Title: "S", TotalSeasons: "1" }, seasons: { 1: { Episodes: [{}] } } });
       await syncMovieFromImdb(movie("m1"));
-      expect(written().metadata.syncSnapshot).toMatchObject({ TotalSeasons: "1", totalEpisodes: 1 });
+      expect(written().metadata.syncSnapshot).toMatchObject({ totalSeasons: "1", totalEpisodes: 1 });
     });
   });
 
@@ -418,7 +418,7 @@ describe("syncMovieFromImdb", () => {
     it.each(["http-error", "throw", "bad-json"] as const)("%s from OMDb does not throw and does not blank the movie", async (mode) => {
       process.env.OMDB_API_KEY = "k";
       installFetch({ omdb: mode, related: [{ id: "tt9", titleText: { text: "R" } }] });
-      await expect(syncMovieFromImdb(movie("m1"))).resolves.toBeUndefined();
+      await expect(syncMovieFromImdb(movie("m1"))).resolves.toBeDefined();
       const w = written();
       expect(w).not.toHaveProperty("title");
       expect(w).not.toHaveProperty("summary");
@@ -533,7 +533,7 @@ describe("syncMovieFromImdb", () => {
       await syncMovieFromImdb(movie("m1"));
       expect(written().metadata).not.toHaveProperty("syncedPalette");
       h.extract.mockRejectedValue(new Error("sharp exploded"));
-      await expect(syncMovieFromImdb(movie("m1"))).resolves.toBeUndefined();
+      await expect(syncMovieFromImdb(movie("m1"))).resolves.toBeDefined();
     });
 
     it("extracts from the OMDb poster (Amazon art upsized) in preference to the stored poster", async () => {
@@ -541,19 +541,90 @@ describe("syncMovieFromImdb", () => {
       installFetch({ omdb: { Title: "T", Poster: "https://m.media-amazon.com/images/M/x._V1_SX300.jpg" } });
       await syncMovieFromImdb(movie("m1", { poster: "https://old.example/p.jpg" }));
       expect(String(h.extract.mock.calls[0]![0])).toContain("media-amazon.com");
-      expect(String(h.extract.mock.calls[0]![0])).toContain("_SX1280");
+      expect(String(h.extract.mock.calls[0]![0])).toContain("_V1_UX1000.jpg");
     });
 
     it("falls back to the stored poster for palette extraction without OMDb data", async () => {
       await syncMovieFromImdb(movie("m1", { poster: "https://old.example/p.jpg" }));
       expect(h.extract).toHaveBeenCalledWith("https://old.example/p.jpg");
     });
+  });
 
-    it("stores the TMDB trailer key when present", async () => {
-      h.trailer.mockResolvedValue("yt123");
-      await syncMovieFromImdb(movie("m1", { tmdb: "42" }));
-      expect(h.trailer).toHaveBeenCalledWith({ imdbId: "tt0382932", tmdbId: "42" });
-      expect(written().metadata.youtubeTrailerKey).toBe("yt123");
+  describe("TMDB", () => {
+    const TITLE = {
+      posterUrl: "https://image.tmdb.org/t/p/w780/p.jpg",
+      backdropUrl: "https://image.tmdb.org/t/p/original/b.jpg",
+      tagline: "He's dying to become a chef.",
+      overview: "A rat dreams of cooking.",
+      releaseYear: 1963,
+      cast: "A, B, C, D",
+      director: "TMDB Director",
+      youtubeTrailerKey: "yt123",
+    };
+    const OMDB = { Title: "T", Year: "1964", Plot: "The rat wins.", Poster: "https://p.example/o.jpg", Actors: "A", Director: "OMDb Director" };
+
+    beforeEach(() => {
+      process.env.OMDB_API_KEY = "k";
+      installFetch({ omdb: OMDB });
+      h.tmdb.mockResolvedValue({ status: "ok", title: TITLE });
+    });
+
+    it("wins for cover, header, plot, tagline, cast and year; OMDb keeps the credits", async () => {
+      await syncMovieFromImdb(movie("m1"));
+      expect(h.tmdb).toHaveBeenCalledWith("tt0382932", { fresh: true });
+      expect(written()).toMatchObject({
+        posterUrl: TITLE.posterUrl,
+        backdropUrl: TITLE.backdropUrl,
+        summary: TITLE.overview,
+        releaseYear: 1963,
+      });
+      expect(written().metadata).toMatchObject({
+        syncedHeaderBannerUrl: TITLE.backdropUrl,
+        tagline: TITLE.tagline,
+        cast: TITLE.cast,
+        director: "OMDb Director",
+        youtubeTrailerKey: "yt123",
+        metadataProvider: "TMDB and OMDb",
+      });
+    });
+
+    it("names a series' creators when OMDb has no director", async () => {
+      installFetch({ omdb: { ...OMDB, Director: "N/A" } });
+      await syncMovieFromImdb(movie("m1"));
+      expect(written().metadata.director).toBe("TMDB Director");
+    });
+
+    it("takes the episode count from TMDB without asking OMDb season by season", async () => {
+      h.tmdb.mockResolvedValue({ status: "ok", title: { episodeCount: 40 } });
+      installFetch({ omdb: { ...OMDB, Type: "series", totalSeasons: "5" } });
+      const sync = await syncMovieFromImdb(movie("m1"));
+      expect(sync?.isSeries).toBe(true);
+      expect(written().metadata.syncSnapshot.totalEpisodes).toBe(40);
+      expect(omdbCalls()).toHaveLength(1);
+    });
+
+    it("falls back to OMDb for a title TMDB doesn't have", async () => {
+      h.tmdb.mockResolvedValue({ status: "not-found" });
+      await syncMovieFromImdb(movie("m1", { metadata: { metadataProvider: "TMDB and OMDb" } }));
+      expect(written()).toMatchObject({ posterUrl: OMDB.Poster, summary: OMDB.Plot, releaseYear: 1964 });
+    });
+
+    it.each(["failed", "not-configured"])("%s: a title with TMDB data keeps it instead of dropping back to OMDb", async (status) => {
+      h.tmdb.mockResolvedValue({ status });
+      await syncMovieFromImdb(movie("m1", { metadata: { metadataProvider: "TMDB and OMDb", cast: "A, B, C, D" } }));
+      for (const key of ["posterUrl", "summary", "releaseYear"]) expect(written()).not.toHaveProperty(key);
+      expect(written().metadata).toMatchObject({ cast: "A, B, C, D", metadataProvider: "TMDB and OMDb" });
+    });
+
+    it("leaves a moderator's edits alone, and records what the source said", async () => {
+      await syncMovieFromImdb(
+        movie("m1", { metadata: { manualFields: ["posterUrl", "syncedHeaderBannerUrl", "tagline"], tagline: "Mine", syncedHeaderBannerUrl: "https://mine/h.jpg" } }),
+      );
+      expect(written()).not.toHaveProperty("posterUrl");
+      expect(written()).not.toHaveProperty("backdropUrl");
+      expect(written().summary).toBe(TITLE.overview);
+      expect(written().metadata).toMatchObject({ tagline: "Mine", syncedHeaderBannerUrl: "https://mine/h.jpg" });
+      expect(written().metadata.syncSnapshot).toMatchObject({ tagline: TITLE.tagline, posterUrl: TITLE.posterUrl });
     });
   });
 
@@ -576,14 +647,14 @@ describe("syncMovieFromImdb", () => {
 
   it("still succeeds when IMDb answers but has nothing to add (empty is not failure)", async () => {
     installFetch({});
-    await expect(syncMovieFromImdb(movie("m1"))).resolves.toBeUndefined();
+    await expect(syncMovieFromImdb(movie("m1"))).resolves.toBeDefined();
     expect(h.updateOverride).toHaveBeenCalledOnce();
   });
 
   it("succeeds when only OMDb answers and IMDb GraphQL is blocked", async () => {
     process.env.OMDB_API_KEY = "k";
     installFetch({ omdb: { Title: "Ratatouille", Year: "2007", Director: "Brad Bird" }, graphql: "http-403" });
-    await expect(syncMovieFromImdb(movie("m1"))).resolves.toBeUndefined();
+    await expect(syncMovieFromImdb(movie("m1"))).resolves.toBeDefined();
     expect(written().metadata.director).toBe("Brad Bird");
   });
 

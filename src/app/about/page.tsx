@@ -3,6 +3,7 @@ import Link from "next/link";
 import versions from "../../../versions.json";
 import { InfoPageShell, type InfoPageSection } from "@/components/layout/info-page";
 import { RatMark, type RatPose } from "@/components/ui/rat-mark";
+import { TmdbLogo } from "@/components/ui/tmdb-logo";
 
 export const metadata: Metadata = {
   title: "About",
@@ -33,10 +34,20 @@ const sections: InfoPageSection[] = [
     id: "data",
     title: "Where the movie data comes from",
     body: (
-      <p>
-        Posters, ratings and release details come from IMDb-linked data providers, including OMDb. Links out to IMDb
-        and other sites are covered by those sites&rsquo; own terms.
-      </p>
+      <>
+        <p>
+          Covers, header images, plots and cast come from{" "}
+          <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer" className="underline underline-offset-[3px]">
+            TMDB
+          </a>
+          . Ratings, awards and rat trivia come from IMDb-linked providers, including OMDb. Links out to IMDb and other
+          sites are covered by those sites&rsquo; own terms.
+        </p>
+        <p className="flex items-center gap-4">
+          <TmdbLogo className="size-12 shrink-0 text-stone-700 dark:text-stone-200" />
+          This product uses the TMDB API but is not endorsed or certified by TMDB.
+        </p>
+      </>
     ),
   },
   {
