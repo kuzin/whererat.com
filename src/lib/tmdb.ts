@@ -1,13 +1,23 @@
 /**
- * TMDB (themoviedb.org): first choice for covers, header art, plots, taglines, cast and
- * original release years. Needs `TMDB_READ_ACCESS_TOKEN`.
+ * TMDB (themoviedb.org): first choice for covers, header art, plots, taglines, cast and original
+ * release years, and the only source of reviews, related titles, photos and videos.
+ * Needs `TMDB_READ_ACCESS_TOKEN`.
  */
+import { decodeEntities } from "@/lib/html-entities";
+import { tmdbImageUrl, type TmdbImageSize } from "@/lib/tmdb-image";
+import type { TitleImage, TitleReview, TitleVideo, RelatedTitle } from "@/lib/whererat";
+
 const TMDB_API = "https://api.themoviedb.org/3";
-const TMDB_IMAGES = "https://image.tmdb.org/t/p";
 
 /** The header is about 1200 CSS px wide, so anything narrower than this looks soft on a sharp screen. */
 const MIN_HEADER_WIDTH = 1920;
 const TOP_BILLED = 6;
+const MAX_REVIEWS = 20;
+const MAX_RELATED = 12;
+const MAX_VIDEOS = 9;
+const MAX_IMAGES = 24;
+/** Best first. Types that aren't listed come last. */
+const VIDEO_TYPES = ["Trailer", "Teaser", "Clip", "Featurette", "Behind the Scenes"];
 
 type TmdbImage = {
   file_path?: string | null;
@@ -18,8 +28,27 @@ type TmdbImage = {
   iso_639_1?: string | null;
 };
 
-type TmdbVideo = { key?: string; site?: string; type?: string; official?: boolean };
+type TmdbVideo = { key?: string; name?: string; site?: string; type?: string; official?: boolean };
 type TmdbPerson = { name?: string; job?: string };
+
+type TmdbReview = {
+  id?: string;
+  author?: string;
+  author_details?: { rating?: number | null };
+  content?: string;
+  created_at?: string;
+};
+
+type TmdbRecommendation = {
+  id?: number;
+  media_type?: string;
+  title?: string;
+  name?: string;
+  release_date?: string;
+  first_air_date?: string;
+  poster_path?: string | null;
+  vote_average?: number;
+};
 
 type TmdbDetails = {
   poster_path?: string | null;
@@ -34,6 +63,8 @@ type TmdbDetails = {
   images?: { backdrops?: TmdbImage[]; posters?: TmdbImage[] };
   videos?: { results?: TmdbVideo[] };
   credits?: { cast?: TmdbPerson[]; crew?: TmdbPerson[] };
+  reviews?: { results?: TmdbReview[] };
+  recommendations?: { results?: TmdbRecommendation[] };
 };
 
 export type TmdbTitle = {
@@ -48,6 +79,12 @@ export type TmdbTitle = {
   director?: string;
   cast?: string;
   youtubeTrailerKey?: string;
+  reviews: TitleReview[];
+  related: RelatedTitle[];
+  /** Without the trailer, which has its own place on the page. */
+  videos: TitleVideo[];
+  /** Without the header picture. */
+  images: TitleImage[];
 };
 
 /**
@@ -67,8 +104,10 @@ function tmdbToken(): string | undefined {
   );
 }
 
-const imageUrl = (size: "w780" | "original", path: string | null | undefined) =>
-  path ? `${TMDB_IMAGES}/${size}${path}` : undefined;
+const imageUrl = (size: TmdbImageSize, path: string | null | undefined) =>
+  path ? tmdbImageUrl(path, size) : undefined;
+
+const yearOf = (date: string | undefined) => Number.parseInt(date ?? "", 10) || undefined;
 
 /** Pull a few votes toward the middle, so one 10/10 vote doesn't beat a well-liked image. */
 const score = ({ vote_average = 0, vote_count = 0 }: TmdbImage) => (vote_average * vote_count + 5 * 3) / (vote_count + 3);
@@ -98,22 +137,108 @@ function pickTrailerKey(videos: TmdbVideo[]): string | undefined {
   )?.key;
 }
 
+/** Reviews arrive as loose Markdown with some HTML in it. The page shows plain text. */
+function plainText(content: string): string {
+  const text = content
+    .replace(/<(?:br|\/p)\b[^>]*>/gi, " ")
+    .replace(/<\/?[a-z][^>]*>/gi, "")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\*{1,3}|~~|(?<!\w)_{1,3}|_{1,3}(?!\w)|^\s*(?:#{1,6}|>)\s+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return decodeEntities(text);
+}
+
+const mentionsRodent = (text: string) =>
+  /\b(rats?|ratty|rat-like|rat-proof|ratcatcher|mice|mouse|rodents?|gerbils?|hamsters?|squirrels?|voles?|beavers?|marmots?|guinea\s+pigs?|murine|vermin)\b/i.test(text);
+
+function toReviews(reviews: TmdbReview[] = []): TitleReview[] {
+  return reviews
+    .flatMap((review) => {
+      const text = plainText(review.content ?? "");
+      if (!review.id || !text) return [];
+      return {
+        id: review.id,
+        author: review.author?.trim() || "Anonymous",
+        summary: "",
+        text,
+        rating: review.author_details?.rating || undefined,
+        date: review.created_at?.slice(0, 10) ?? "",
+        mentionsRat: mentionsRodent(text),
+      };
+    })
+    .slice(0, MAX_REVIEWS);
+}
+
+function toRelated(titles: TmdbRecommendation[] = []): RelatedTitle[] {
+  return titles
+    .flatMap(({ id, media_type, title, name, release_date, first_air_date, poster_path, vote_average }) => {
+      const label = title ?? name;
+      if (!id || !label) return [];
+      return {
+        id: String(id),
+        title: label,
+        year: yearOf(release_date || first_air_date),
+        posterUrl: imageUrl("w342", poster_path),
+        rating: vote_average || undefined,
+        url: `https://www.themoviedb.org/${media_type === "tv" ? "tv" : "movie"}/${id}`,
+      };
+    })
+    .slice(0, MAX_RELATED);
+}
+
+function toVideos(videos: TmdbVideo[] = [], trailerKey: string | undefined): TitleVideo[] {
+  const rank = ({ type = "", official }: TmdbVideo) =>
+    (VIDEO_TYPES.includes(type) ? VIDEO_TYPES.indexOf(type) : VIDEO_TYPES.length) * 2 + (official ? 0 : 1);
+  return videos
+    .filter((v) => v.site === "YouTube" && v.key && v.key !== trailerKey)
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, MAX_VIDEOS)
+    .map((v) => ({
+      id: v.key!,
+      name: v.name?.trim() || "Video",
+      contentType: v.type,
+      thumbnailUrl: `https://img.youtube.com/vi/${v.key}/hqdefault.jpg`,
+      url: `https://www.youtube.com/watch?v=${v.key}`,
+    }));
+}
+
+/** Art without lettering, best liked first. */
+function toImages(images: TmdbImage[] = [], headerPath: string | undefined): TitleImage[] {
+  return images
+    .filter((image) => image.file_path && !image.iso_639_1 && image.file_path !== headerPath)
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, MAX_IMAGES)
+    .map(({ file_path, width, height }) => ({
+      id: file_path!,
+      url: tmdbImageUrl(file_path!, "original"),
+      width,
+      height,
+    }));
+}
+
 const names = (people: TmdbPerson[] = []) =>
   [...new Set(people.map((p) => p.name?.trim()).filter(Boolean))].join(", ") || undefined;
 
 function toTitle(details: TmdbDetails): TmdbTitle {
   const directors = details.credits?.crew?.filter((p) => p.job === "Director");
+  const headerPath = pickBackdropPath(details);
+  const youtubeTrailerKey = pickTrailerKey(details.videos?.results ?? []);
   return {
     posterUrl: imageUrl("w780", details.poster_path),
-    backdropUrl: imageUrl("original", pickBackdropPath(details)),
+    backdropUrl: imageUrl("original", headerPath),
     tagline: details.tagline?.trim() || undefined,
     overview: details.overview?.trim() || undefined,
-    releaseYear: Number.parseInt(details.release_date || details.first_air_date || "", 10) || undefined,
+    releaseYear: yearOf(details.release_date || details.first_air_date),
     runtimeMinutes: details.runtime || undefined,
     episodeCount: details.number_of_episodes || undefined,
     director: names(details.created_by) ?? names(directors),
     cast: names(details.credits?.cast?.slice(0, TOP_BILLED)),
-    youtubeTrailerKey: pickTrailerKey(details.videos?.results ?? []),
+    youtubeTrailerKey,
+    reviews: toReviews(details.reviews?.results),
+    related: toRelated(details.recommendations?.results),
+    videos: toVideos(details.videos?.results, youtubeTrailerKey),
+    images: toImages(details.images?.backdrops, headerPath),
   };
 }
 
@@ -148,7 +273,7 @@ export async function fetchTmdbTitle(
 
     const details = await get<TmdbDetails>(`/${movie ? "movie" : "tv"}/${match.id}`, {
       language: "en-US",
-      append_to_response: "images,videos,credits",
+      append_to_response: "images,videos,credits,reviews,recommendations",
       include_image_language: "en,null",
     });
     return { status: "ok", title: toTitle(details) };

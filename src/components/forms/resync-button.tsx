@@ -38,8 +38,8 @@ export function ResyncButton() {
     <button
       type="submit"
       disabled={pending}
-      aria-label={pending ? "Resyncing…" : "Resync from IMDb"}
-      title={pending ? "Resyncing…" : "Resync from IMDb"}
+      aria-label={pending ? "Refreshing…" : "Refresh details"}
+      title={pending ? "Refreshing…" : "Refresh details"}
       className="wr-btn-ghost inline-flex h-11 w-11 items-center justify-center px-0 py-0 disabled:opacity-60"
     >
       <ResyncIcon spinning={pending} />
@@ -59,7 +59,7 @@ export function ResyncMenuButton() {
       role="menuitem"
     >
       <ResyncIcon spinning={pending} />
-      {pending ? "Resyncing…" : "Resync from IMDb"}
+      {pending ? "Refreshing…" : "Refresh details"}
     </button>
   );
 }

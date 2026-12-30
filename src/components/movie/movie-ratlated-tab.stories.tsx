@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import type { ImdbRelatedTitle } from "@/lib/whererat";
+import type { RelatedTitle } from "@/lib/whererat";
 import { MovieRatlatedTab } from "./movie-ratlated-tab";
 
 const meta: Meta<typeof MovieRatlatedTab> = {
@@ -11,7 +11,7 @@ const meta: Meta<typeof MovieRatlatedTab> = {
     docs: {
       description: {
         component:
-          "Grid of related/similar IMDb titles with posters, year, and rating. Empty state when none.",
+          "Grid of related titles from TMDB with posters, year, and rating. Empty state when none.",
       },
     },
   },
@@ -20,7 +20,7 @@ export default meta;
 
 type Story = StoryObj<typeof MovieRatlatedTab>;
 
-const titles: ImdbRelatedTitle[] = [
+const titles: RelatedTitle[] = [
   { id: "tt0382932", title: "Ratatouille", year: 2007, posterUrl: "https://placehold.co/300x450/ea580c/fff?text=Ratatouille", rating: 8.1 },
   { id: "tt0118786", title: "Mouse Hunt", year: 1997, posterUrl: "https://placehold.co/300x450/92400e/fff?text=Mouse+Hunt", rating: 6.4 },
   { id: "tt0319262", title: "Willard", year: 2003, posterUrl: "https://placehold.co/300x450/1c1410/fff?text=Willard", rating: 6.2 },

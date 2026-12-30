@@ -129,6 +129,9 @@ export async function updateMovieInfo(formData: FormData) {
     metadata: {
       ...movie.metadata,
       ...details,
+      ...(formData.has("ratFacts")
+        ? { ratFacts: text("ratFacts").split("\n").map((fact) => fact.trim()).filter(Boolean) }
+        : {}),
       manualFields: manualFieldsAfterEdit(movie, { ...fields, ...details }, (name) =>
         text(name === "productionCountries" ? "countries" : name) === "",
       ),

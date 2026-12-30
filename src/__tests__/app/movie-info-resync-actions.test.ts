@@ -170,6 +170,7 @@ describe("updateMovieInfo", () => {
         metascore: "90",
         awards: "A",
         originalLanguage: "fr",
+        ratFacts: " Remy is blue. \r\n\r\nHe cooks.",
       }),
     );
     expect(r.redirect).toBe("/movies/ratatouille?toast=movie-saved");
@@ -195,6 +196,7 @@ describe("updateMovieInfo", () => {
       awards: "A",
       originalLanguage: "fr",
       productionCountries: ["France", "Italy"],
+      ratFacts: ["Remy is blue.", "He cooks."],
       syncSnapshot: { Type: "movie" },
     });
     expect(mockRevalidate).toHaveBeenCalledWith("/movies/ratatouille");

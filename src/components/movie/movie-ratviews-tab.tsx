@@ -2,7 +2,7 @@
 
 import { SelectMenu } from "@/components/ui/select-menu";
 import { useEffect, useState, type ReactNode } from "react";
-import type { ImdbReview } from "@/lib/whererat";
+import type { TitleReview } from "@/lib/whererat";
 import { tabCardClass } from "@/lib/movie-tab-classes";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RatMark } from "@/components/ui/rat-mark";
@@ -87,10 +87,10 @@ function ReviewDate({ date }: { date: string }) {
 }
 
 type Props = {
-  reviews: ImdbReview[];
+  reviews: TitleReview[];
 };
 
-function sortReviews(reviews: ImdbReview[], sort: SortKey): ImdbReview[] {
+function sortReviews(reviews: TitleReview[], sort: SortKey): TitleReview[] {
   const copy = [...reviews];
   if (sort === "latest") {
     return copy.sort((a, b) => {
@@ -174,7 +174,7 @@ export function MovieRatviewsTab({ reviews }: Props) {
 
 
       {reviews.length === 0 ? (
-        <EmptyState title="No reviews yet">Hit <strong>Resync</strong> to pull reviews from IMDb.</EmptyState>
+        <EmptyState title="No reviews yet">Refresh the details to fetch reviews from TMDB.</EmptyState>
       ) : (
         <>
           <div className={`transition-opacity duration-150 ${listFlash ? "opacity-50" : "opacity-100"}`}>
@@ -207,7 +207,7 @@ function ReviewCard({
   review,
   className,
 }: {
-  review: ImdbReview;
+  review: TitleReview;
   className: string;
 }) {
   const isLong = review.text.length > 400;

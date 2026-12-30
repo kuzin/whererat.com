@@ -66,6 +66,13 @@ describe("fetchTmdbTitle", () => {
         director: "Dee",
         cast: "A, B, C, D, E, F",
         youtubeTrailerKey: "official",
+        reviews: [],
+        related: [],
+        videos: [
+          expect.objectContaining({ id: "fan", contentType: "Trailer", url: "https://www.youtube.com/watch?v=fan" }),
+          expect.objectContaining({ id: "teaser", contentType: "Teaser" }),
+        ],
+        images: [],
       },
     });
     expect(requested().map((u) => u.pathname)).toEqual(["/3/find/tt0057076", "/3/movie/7"]);
@@ -79,6 +86,60 @@ describe("fetchTmdbTitle", () => {
     const result = await fetchTmdbTitle("tt1606375");
     expect(requested()[1]!.pathname).toBe("/3/tv/9");
     expect(result).toMatchObject({ title: { director: "Julian", releaseYear: 2010, episodeCount: 52 } });
+  });
+
+  it("maps reviews to plain text and spots rodents", async () => {
+    details = {
+      reviews: {
+        results: [
+          {
+            id: "r1",
+            author: "Remy",
+            author_details: { rating: 9 },
+            content: "**Loved** the _rat_.\r\n\r\n> It&#x27;s <em>fun</em>, see [this](https://x.example) snake_case",
+            created_at: "2020-04-12T10:00:00.000Z",
+          },
+          { id: "r2", author: " ", author_details: { rating: null }, content: "It was rated highly." },
+          { id: "r3", content: "  " },
+        ],
+      },
+    };
+    expect(await fetchTmdbTitle("tt1")).toMatchObject({
+      title: {
+        reviews: [
+          { id: "r1", author: "Remy", text: "Loved the rat. It's fun, see this snake_case", rating: 9, date: "2020-04-12", mentionsRat: true },
+          { id: "r2", author: "Anonymous", rating: undefined, date: "", mentionsRat: false },
+        ],
+      },
+    });
+  });
+
+  it("maps related movies and shows with a link to each", async () => {
+    details = {
+      recommendations: {
+        results: [
+          { id: 1, media_type: "movie", title: "Willard", release_date: "2003-03-14", poster_path: "/w.jpg", vote_average: 6.1 },
+          { id: 2, media_type: "tv", name: "Rats", first_air_date: "", vote_average: 0 },
+          { id: 3 },
+        ],
+      },
+    };
+    expect(await fetchTmdbTitle("tt1")).toMatchObject({
+      title: {
+        related: [
+          { id: "1", title: "Willard", year: 2003, posterUrl: "https://image.tmdb.org/t/p/w342/w.jpg", rating: 6.1, url: "https://www.themoviedb.org/movie/1" },
+          { id: "2", title: "Rats", year: undefined, posterUrl: undefined, rating: undefined, url: "https://www.themoviedb.org/tv/2" },
+        ],
+      },
+    });
+  });
+
+  it("offers photos without lettering, and not the header again", async () => {
+    const image = (file_path: string, iso_639_1: string | null = null) => ({ file_path, width: 1920, height: 1080, iso_639_1 });
+    details = { backdrop_path: "/head.jpg", images: { backdrops: [image("/head.jpg"), image("/logo.jpg", "en"), image("/a.jpg")] } };
+    expect(await fetchTmdbTitle("tt1")).toMatchObject({
+      title: { images: [{ id: "/a.jpg", url: "https://image.tmdb.org/t/p/original/a.jpg", width: 1920, height: 1080 }] },
+    });
   });
 
   it("tells a title TMDB doesn't have from an outage", async () => {

@@ -1,4 +1,5 @@
-import type { ImdbRelatedTitle } from "@/lib/whererat";
+import type { RelatedTitle } from "@/lib/whererat";
+import { resizeTmdbImage } from "@/lib/tmdb-image";
 import { tabMediaCardClass } from "@/lib/movie-tab-classes";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RatMark } from "@/components/ui/rat-mark";
@@ -10,25 +11,24 @@ function formatRating(rating: number) {
 function RelatedCard({
   title,
 }: {
-  title: ImdbRelatedTitle;
+  title: RelatedTitle;
 }) {
-  const imdbUrl = `https://www.imdb.com/title/${title.id}/`;
   const cardBase = `${tabMediaCardClass()}`;
 
   return (
     <a
-      href={imdbUrl}
+      href={title.url}
       target="_blank"
       rel="noreferrer"
       className={`group flex flex-col no-underline ${cardBase}`}
-      aria-label={`${title.title}${title.year ? ` (${title.year})` : ""} on IMDb`}
+      aria-label={`${title.title}${title.year ? ` (${title.year})` : ""} on TMDB`}
     >
       {/* Poster */}
       <div className="aspect-[2/3] w-full overflow-hidden bg-stone-200 dark:bg-stone-800">
         {title.posterUrl ? (
 
           <img
-            src={imdbPosterThumb(title.posterUrl)}
+            src={resizeTmdbImage(title.posterUrl, "w342")}
             alt={`${title.title} poster`}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             loading="lazy"
@@ -65,18 +65,8 @@ function RelatedCard({
   );
 }
 
-/**
- * Resize an IMDb image URL to a small poster thumbnail (~185px wide).
- * IMDb uses Amazon CloudFront URLs with a `._V1_` token we can inject size hints into.
- */
-function imdbPosterThumb(url: string): string {
-  // Replace everything after ._V1_ (or append before the file extension) with a
-  // standard thumbnail spec. The `UX185` token means "max width 185px".
-  return url.replace(/\._V1_.*?(\.\w+)$/, "._V1_UX260$1");
-}
-
 type Props = {
-  titles: ImdbRelatedTitle[];
+  titles: RelatedTitle[];
 };
 
 export function MovieRatlatedTab({ titles }: Props) {
@@ -85,7 +75,7 @@ export function MovieRatlatedTab({ titles }: Props) {
       <h2 className="sr-only">Related</h2>
 
       {titles.length === 0 ? (
-        <EmptyState title="No related titles yet">Resync to fetch recommendations from IMDb.</EmptyState>
+        <EmptyState title="No related titles yet">Refresh the details to fetch recommendations from TMDB.</EmptyState>
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4">
           {titles.map((title) => (
