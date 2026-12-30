@@ -49,16 +49,12 @@ test.describe("home page pagination (50 per page)", () => {
   });
 
   test("searching an exact title surfaces it on the first page even in a big catalog", async ({ page }) => {
-    test.fail(true, "same root cause: search results aren't ranked by relevance (exact title ends up on page 3)");
     await seedManyMovies(120);
     await page.goto("/?q=Bulk+Movie+110");
     expect(await movieLinks(page)).toContain("/movies/bulk-movie-110-2001");
   });
 
   test("searching a franchise's exact title ranks that title first, not the newest sequel", async ({ page }) => {
-    // Known bug: results are sorted by the page's sort order (newest first) after matching, and
-    // trigram similarity makes every sequel match, so "Stuart Little" lists the sequels first.
-    test.fail(true, "search results aren't ranked by relevance");
     for (const [i, title] of ["Stuart Little", "Stuart Little 2", "Stuart Little 3", "Little Women", "Stuart"].entries()) {
       await query(
         `insert into movies (id, slug, title, release_year, runtime_minutes, genres, poster_tone, poster_url, backdrop_url, poster_alt, imdb_id, summary, metadata, is_deleted, created_at)
@@ -75,19 +71,16 @@ test.describe("home page pagination (50 per page)", () => {
     await seedManyMovies(120);
     await page.goto("/");
     await expect(page.getByRole("button", { name: "Previous page" })).toBeDisabled();
-    await page.getByRole("button", { name: "Next page" }).click();
+    await page.getByRole("link", { name: "Next page" }).click();
     await expect(page).toHaveURL(/page=2/);
-    await page.getByRole("button", { name: "Next page" }).click();
+    await page.getByRole("link", { name: "Next page" }).click();
     await expect(page).toHaveURL(/page=3/);
     await expect(page.getByRole("button", { name: "Next page" })).toBeDisabled();
-    await page.getByRole("button", { name: "Previous page" }).click();
+    await page.getByRole("link", { name: "Previous page" }).click();
     await expect(page).toHaveURL(/page=2/);
   });
 
   test("the pages are reachable as real links (crawlable, and usable without JavaScript)", async ({ page }) => {
-    // Known issue: the controls are <button>s calling router.push, so there is no <a href> to
-    // page 2+. Search engines can't follow them and they don't work with JavaScript off.
-    test.fail(true, "catalog pagination has no real links");
     await seedManyMovies(120);
     await page.goto("/");
     await expect(page.locator('a[href*="page=2"]').first()).toBeVisible();

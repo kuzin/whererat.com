@@ -1,3 +1,4 @@
+import type { CatalogSortKey } from "@/lib/catalog-sort";
 import { cacheCatalogRead } from "@/lib/catalog-cache";
 import { getApprovedSubmissionRatTally, getMergedSightingsByMovie, rodentTypesFromMerged } from "@/lib/moderation-store";
 import { getCatalogListMovies, getCatalogStatsWithCommunity } from "@/lib/movie-catalog";
@@ -91,19 +92,16 @@ export function movieIdsWithRodentType(index: SightingIndex, rodentType: string)
   return ids;
 }
 
-export type CatalogSortKey =
-  | "latest-added-title"
-  | "latest-sighting"
-  | "most-rats-logged"
-  | "total-sightings";
-
 export type RankedMovie = MovieSightingMetrics & {
   movie: Movie;
   /** Position in catalog (creation) order — "latest added" is the highest. */
   catalogIndex: number;
 };
 
-/** Attaches metrics + catalog position to each result and sorts by `sort` (descending). */
+/**
+ * Attaches metrics + catalog position to each result and sorts by `sort` (descending).
+ * "best-match" keeps the order of `results`, which `searchCatalogMovies` ranks by relevance.
+ */
 export function rankMovies(
   results: readonly Movie[],
   catalog: readonly Movie[],
@@ -116,6 +114,7 @@ export function rankMovies(
     ...(index.metrics[movie.id] ?? EMPTY_SIGHTING_METRICS),
     catalogIndex: positionById.get(movie.id) ?? 0,
   }));
+  if (sort === "best-match") return ranked;
   return ranked.sort((a, b) => {
     if (sort === "latest-sighting") {
       if (b.latestSightingMs !== a.latestSightingMs) return b.latestSightingMs - a.latestSightingMs;

@@ -698,23 +698,25 @@ export async function deleteSighting(formData: FormData) {
   if (!slug || !sightingId) {
     redirect(returnTo);
   }
+  let toast = "deleted";
   if (sightingId.startsWith("queue-")) {
     const submissionId = sightingId.slice("queue-".length);
     const moderator = await requireModerator();
-    await reviewSubmission({
+    const result = await reviewSubmission({
       submissionId,
       decision: "rejected",
       moderator,
       reason: "Removed from movie page.",
       expectedStatus: "approved",
     });
+    if (!result.applied) toast = "moderation-stale";
   } else {
     await deleteSightingById(sightingId);
   }
   revalidatePath(returnTo.split("?")[0] || `/movies/${slug}`);
   revalidatePath("/moderation");
   const returnToWithToast = returnTo.includes("?")
-    ? `${returnTo}&toast=deleted`
-    : `${returnTo}?toast=deleted`;
+    ? `${returnTo}&toast=${toast}`
+    : `${returnTo}?toast=${toast}`;
   redirect(returnToWithToast);
 }
