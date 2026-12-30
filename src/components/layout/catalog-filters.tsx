@@ -248,12 +248,7 @@ function rodentLabel(id: string) {
 }
 
 function rodentIcon(id: string) {
-  const option = RODENT_TYPE_OPTIONS.find((item) => item.id === id);
-  return option ? (
-    <span aria-hidden className="-my-1 shrink-0">
-      <RodentTypeIcon openmojiCode={option.openmojiCode} label="" rodentId={option.id} size={22} />
-    </span>
-  ) : null;
+  return <RodentTypeIcon type={id} size={22} className="-my-1" />;
 }
 
 function FilterChip({ onClear, children }: { onClear: () => void; children: React.ReactNode }) {

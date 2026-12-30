@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { unstable_rethrow } from "next/navigation";
-import { normalizeImdbId, OTHER_RODENT_ID, RODENT_TYPE_OPTIONS, rodentCountFieldLabel, rodentSwarmNoun } from "@/lib/whererat";
+import { normalizeImdbId, OTHER_RODENT_ID, rodentCountFieldLabel, rodentSwarmNoun } from "@/lib/whererat";
 import {
   SightingTimestampField,
   SightingRatCountField,
@@ -283,7 +283,6 @@ export function SubmitForm({
         {/* Rat count */}
         <SightingRatCountField
           label={rodentCountFieldLabel(selectedRodentTypes)}
-          openmojiCode={RODENT_TYPE_OPTIONS.find((o) => o.id === selectedRodentTypes[0])?.openmojiCode ?? "1F400"}
           rodentId={selectedRodentTypes[0]}
           noun={rodentSwarmNoun(selectedRodentTypes)}
         />

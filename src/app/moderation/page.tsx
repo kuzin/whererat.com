@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { RodentTypeIcon } from "@/components/ui/rodent-type-icon";
 import { ExternalLinkIcon } from "@/components/ui/external-link-icon";
 import {
   formatSubmissionEpisodeContext,
@@ -499,10 +500,9 @@ export default async function ModerationPage({
                                         ? `Other: ${otherLabel}`
                                         : "Other"
                                       : (opt?.label ?? id);
-                                    const code = isOther ? "270F" : (opt?.openmojiCode ?? "26A0");
                                     return (
                                       <Badge key={id}>
-                                        <img src={`/openmoji/color/svg/${code}.svg`} alt="" width={18} height={18} aria-hidden />
+                                        <RodentTypeIcon type={id} size={18} />
                                         {display}
                                       </Badge>
                                     );

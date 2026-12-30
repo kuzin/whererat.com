@@ -19,17 +19,18 @@ import {
 import { SightingMarkdown } from "@/components/ui/sighting-markdown";
 import { SightingImageCarousel } from "@/components/movie/sighting-image-carousel";
 import { SightingRatPresenceVisual } from "@/components/movie/rat-presence-visual";
+import { RodentTypeIcon } from "@/components/ui/rodent-type-icon";
 import { SwitchFilter } from "@/components/ui/switch";
 
 function trimNote(value: string | undefined): string {
   return value?.trim() ?? "";
 }
 
-/** Emoji plus a word, for the facts that aren't on every sighting. */
-function MetaFact({ emoji, children }: { emoji: string; children: React.ReactNode }) {
+/** Icon plus a word, for the facts that aren't on every sighting. */
+function MetaFact({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <img src={`/openmoji/color/svg/${emoji}.svg`} alt="" width={20} height={20} aria-hidden />
+      {icon}
       {children}
     </span>
   );
@@ -162,11 +163,22 @@ export function MovieSightingsCards({
                     const opt = RODENT_TYPE_OPTIONS.find((o) => o.id === id);
                     const label = id === "other" ? sighting.otherRodentLabel?.trim() : opt?.label;
                     return label ? (
-                      <MetaFact key={id} emoji={id === "other" ? "270F" : (opt?.openmojiCode ?? "1F400")}>{label}</MetaFact>
+                      <MetaFact key={id} icon={<RodentTypeIcon type={id} size={20} />}>{label}</MetaFact>
                     ) : null;
                   })}
                   {(sighting.contentWarnings ?? []).map((id) => (
-                    <MetaFact key={id} emoji={CONTENT_WARNING_OPTIONS.find((o) => o.id === id)?.openmojiCode ?? "26A0"}>
+                    <MetaFact
+                      key={id}
+                      icon={
+                        <img
+                          src={`/openmoji/color/svg/${CONTENT_WARNING_OPTIONS.find((o) => o.id === id)?.openmojiCode ?? "26A0"}.svg`}
+                          alt=""
+                          width={20}
+                          height={20}
+                          aria-hidden
+                        />
+                      }
+                    >
                       {formatContentWarningLabel(id, sighting.rodentTypes)}
                     </MetaFact>
                   ))}
