@@ -20,7 +20,7 @@ export function PagingBar({ page, pageSize, total, label, scroll, hrefFor, onPag
 
   const start = (page - 1) * pageSize;
   const step = (target: number, name: string, children: ReactNode) => {
-    const props = { "aria-label": name, className: "wr-btn-ghost disabled:cursor-not-allowed disabled:opacity-40", children };
+    const props = { "aria-label": name, className: "wr-btn-ghost shrink-0 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40", children };
     const enabled = target >= 1 && (target - 1) * pageSize < total;
     // Real links, so crawlers and visitors without JavaScript can reach every page.
     return enabled && hrefFor ? (
