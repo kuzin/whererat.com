@@ -13,7 +13,6 @@ import { ImageUploadGallery, type InitialGalleryImage } from "@/components/forms
 import {
   getSightingTimestampPercent,
   getSightingImageRefs,
-  RODENT_TYPE_OPTIONS,
   rodentCountFieldLabel,
   rodentSwarmNoun,
   type Sighting,
@@ -45,7 +44,6 @@ export function EditSightingForm({
   const initialPercent = getSightingTimestampPercent(sighting.timestamp) ?? 50;
   const initialRodentTypes = (sighting as { rodentTypes?: string[] }).rodentTypes ?? ["rat"];
   const [selectedRodentTypes, setSelectedRodentTypes] = useState<string[]>(initialRodentTypes);
-  const rodentOption = RODENT_TYPE_OPTIONS.find((o) => o.id === selectedRodentTypes[0]);
 
   return (
     <form id={formId} action={updateAction} className="grid gap-5 py-5">
@@ -91,8 +89,7 @@ export function EditSightingForm({
       <SightingRatCountField
         defaultValue={sighting.approximateRatCount}
         label={rodentCountFieldLabel(selectedRodentTypes)}
-        openmojiCode={rodentOption?.openmojiCode ?? "1F400"}
-        rodentId={rodentOption?.id}
+        rodentId={selectedRodentTypes[0]}
         noun={rodentSwarmNoun(selectedRodentTypes)}
       />
 

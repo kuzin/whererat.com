@@ -16,7 +16,6 @@ import {
   getSightingTimestampPercent,
   getSubmissionImageRefs,
   getSubmissionSightingTitle,
-  RODENT_TYPE_OPTIONS,
   rodentCountFieldLabel,
   rodentSwarmNoun,
   type Submission,
@@ -34,7 +33,6 @@ export function ModerationEditModal({
 }) {
   const initialRodentTypes = submission.rodentTypes ?? ["rat"];
   const [selectedRodentTypes, setSelectedRodentTypes] = useState<string[]>(initialRodentTypes);
-  const rodentOption = RODENT_TYPE_OPTIONS.find((o) => o.id === selectedRodentTypes[0]);
   const initialImages = getSubmissionImageRefs(submission);
   const initialPercent = getSightingTimestampPercent(submission.timestamp) ?? 50;
   const isSeriesTitle = submission.imdbKind === "series";
@@ -108,8 +106,7 @@ export function ModerationEditModal({
         <SightingRatCountField
           defaultValue={submission.approximateRatCount}
           label={rodentCountFieldLabel(selectedRodentTypes)}
-          openmojiCode={rodentOption?.openmojiCode ?? "1F400"}
-          rodentId={rodentOption?.id}
+          rodentId={selectedRodentTypes[0]}
           noun={rodentSwarmNoun(selectedRodentTypes)}
         />
 
