@@ -55,14 +55,14 @@ export type SubmissionStatus = "pending" | "approved" | "rejected";
 export type ImdbTitleKind = "movie" | "series";
 
 export const RODENT_TYPE_OPTIONS = [
-  { id: "rat", emoji: "🐀", label: "Rat", plural: "rats", openmojiCode: "1F400" },
-  { id: "mouse", emoji: "🐁", label: "Mouse", plural: "mice", openmojiCode: "1F401" },
-  { id: "squirrel", emoji: "🐿️", label: "Squirrel", plural: "squirrels", openmojiCode: "1F43F" },
-  { id: "hamster", emoji: "🐹", label: "Hamster", plural: "hamsters", openmojiCode: "1F439" },
-  { id: "guinea-pig", emoji: "🐭", label: "Guinea pig", plural: "guinea pigs", openmojiCode: "1F439" },
-  { id: "gerbil", emoji: "🐭", label: "Gerbil", plural: "gerbils", openmojiCode: "1F439" },
-  { id: "beaver", emoji: "🦫", label: "Beaver", plural: "beavers", openmojiCode: "1F9AB" },
-  { id: "chipmunk", emoji: "🐿️", label: "Chipmunk", plural: "chipmunks", openmojiCode: "1F43F" },
+  { id: "rat", label: "Rat", plural: "rats" },
+  { id: "mouse", label: "Mouse", plural: "mice" },
+  { id: "squirrel", label: "Squirrel", plural: "squirrels" },
+  { id: "hamster", label: "Hamster", plural: "hamsters" },
+  { id: "guinea-pig", label: "Guinea pig", plural: "guinea pigs" },
+  { id: "gerbil", label: "Gerbil", plural: "gerbils" },
+  { id: "beaver", label: "Beaver", plural: "beavers" },
+  { id: "chipmunk", label: "Chipmunk", plural: "chipmunks" },
 ] as const;
 export type RodentTypeId = (typeof RODENT_TYPE_OPTIONS)[number]["id"];
 

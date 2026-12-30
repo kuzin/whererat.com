@@ -12,7 +12,6 @@ import { SightingMarkdown } from "@/components/ui/sighting-markdown";
 import { RodentTypeIcon } from "@/components/ui/rodent-type-icon";
 import { CONTENT_WARNING_OPTIONS, RODENT_TYPE_OPTIONS, MAX_OTHER_RODENT_LABEL_LENGTH, OTHER_RODENT_ID, formatContentWarningLabel, formatPercentAsTimestamp } from "@/lib/whererat";
 import { RatMark } from "@/components/ui/rat-mark";
-import { PencilIcon } from "@/components/ui/icons";
 import { FieldError } from "@/components/ui/notice";
 import { SwitchRow } from "@/components/ui/switch";
 
@@ -27,10 +26,9 @@ function swarmLabel(count: number, noun = "Rat"): { label: string; sublabel: str
   return { label: `${noun} apocalypse`, sublabel: "We bow to our new overlords.", fill: 6 };
 }
 
-/** How big that number looks on screen, in the same rats as the public sighting cards. */
-export function SwarmSignal({ count, openmojiCode = "1F400", rodentId, noun = "Rat" }: { count: number; openmojiCode?: string; rodentId?: string; noun?: string }) {
+/** How big that number looks on screen: rats as on the public sighting cards, or whichever rodent was picked. */
+export function SwarmSignal({ count, rodentId = "rat", noun = "Rat" }: { count: number; rodentId?: string; noun?: string }) {
   const { label, sublabel, fill } = swarmLabel(count, noun);
-  const isRat = !rodentId || rodentId === "rat";
 
   return (
     <>
@@ -38,20 +36,24 @@ export function SwarmSignal({ count, openmojiCode = "1F400", rodentId, noun = "R
         <span className="block text-base font-bold text-stone-900 dark:text-stone-50">{label}</span>
         {sublabel}
       </p>
-      {isRat ? (
-        <div className="flex shrink-0 items-end gap-1.5" aria-hidden>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <span
-              key={i}
-              className={`transition-opacity duration-200 ${i < fill ? "opacity-100" : "opacity-20 [--wr-brand-mark:currentColor]"}`}
-            >
+      <div className="flex shrink-0 items-end gap-1.5" aria-hidden>
+        {Array.from({ length: 6 }).map((_, i) => (
+          <span
+            key={i}
+            className={`transition-opacity duration-200 ${i < fill ? "opacity-100" : "opacity-20 [--wr-brand-mark:currentColor]"}`}
+          >
+            {rodentId === "rat" ? (
               <RatMark pose={i % 2 ? "stand" : "sit"} size={24} facing={i % 4 > 1 ? "left" : "right"} />
-            </span>
-          ))}
-        </div>
-      ) : (
-        <RodentTypeIcon openmojiCode={openmojiCode} label="" rodentId={rodentId} size={40} />
-      )}
+            ) : (
+              <RodentTypeIcon
+                type={rodentId}
+                size={28}
+                className={`block text-[var(--wr-brand-mark)] ${i % 4 > 1 ? "-scale-x-100" : ""}`}
+              />
+            )}
+          </span>
+        ))}
+      </div>
     </>
   );
 }
@@ -151,14 +153,12 @@ const clampRatCount = (value: number) => Math.min(MAX_RAT_COUNT, Math.max(1, val
 export function SightingRatCountField({
   defaultValue = 1,
   label,
-  openmojiCode,
   rodentId,
   noun,
   required = false,
 }: {
   defaultValue?: number;
   label?: string;
-  openmojiCode?: string;
   rodentId?: string;
   noun?: string;
   required?: boolean;
@@ -208,7 +208,7 @@ export function SightingRatCountField({
             +
           </button>
         </div>
-        <SwarmSignal count={count} openmojiCode={openmojiCode} rodentId={rodentId} noun={noun} />
+        <SwarmSignal count={count} rodentId={rodentId} noun={noun} />
       </div>
     </div>
   );
@@ -456,7 +456,7 @@ export function SightingContentWarningsField({
             onChange={handleToggleOther}
             className="sr-only"
           />
-          <PencilIcon size={16} />
+          <RodentTypeIcon type={OTHER_RODENT_ID} />
           Other
         </label>
       </div>
@@ -563,12 +563,7 @@ export function SightingRodentTypesField({
                 onChange={() => select(option.id)}
                 className="sr-only"
               />
-              <RodentTypeIcon
-                openmojiCode={option.openmojiCode}
-                label={option.label}
-                rodentId={option.id}
-                size={24}
-              />
+              <RodentTypeIcon type={option.id} />
               {option.label}
             </label>
           );
@@ -582,7 +577,7 @@ export function SightingRodentTypesField({
             onChange={() => select(OTHER_RODENT_ID)}
             className="sr-only"
           />
-          <PencilIcon size={16} />
+          <RodentTypeIcon type={OTHER_RODENT_ID} />
           Other
         </label>
       </div>

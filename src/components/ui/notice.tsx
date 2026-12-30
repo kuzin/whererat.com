@@ -6,11 +6,14 @@ export function ErrorNotice({
   title,
   children,
   action,
+  actionBeside = false,
   className = "",
 }: {
   title: ReactNode;
   children?: ReactNode;
   action?: ReactNode;
+  /** Puts the action at the end of the row instead of under the text, where there is room. */
+  actionBeside?: boolean;
   className?: string;
 }) {
   return (
@@ -19,10 +22,12 @@ export function ErrorNotice({
       className={`flex gap-3 rounded-xl bg-red-50 p-4 text-sm text-red-950 dark:bg-red-950/40 dark:text-red-100 ${className}`}
     >
       <WarningIcon size={20} className="shrink-0 text-red-700 dark:text-red-300" />
-      <div className="min-w-0 flex-1">
-        <p className="font-bold">{title}</p>
-        {children ? <div className="mt-1 leading-relaxed">{children}</div> : null}
-        {action ? <div className="mt-3">{action}</div> : null}
+      <div className={`min-w-0 flex-1 ${actionBeside ? "sm:flex sm:items-center sm:justify-between sm:gap-6" : ""}`}>
+        <div className="min-w-0">
+          <p className="font-bold">{title}</p>
+          {children ? <div className="mt-1 leading-relaxed">{children}</div> : null}
+        </div>
+        {action ? <div className={`mt-3 shrink-0 ${actionBeside ? "sm:mt-0" : ""}`}>{action}</div> : null}
       </div>
     </div>
   );

@@ -65,7 +65,12 @@ export default async function SubmitPage({
   if (status === "queued" || status === "approved") {
     const matchSlug = single(params.match);
     const movie = matchSlug ? await getCatalogMovieBySlug(matchSlug) : undefined;
-    return <SubmitSuccess published={status === "approved"} movie={movie} />;
+    return (
+      <SubmitSuccess
+        published={status === "approved"}
+        movie={movie && { slug: movie.slug, imdbId: movie.externalIds.imdb }}
+      />
+    );
   }
 
   const forImdbId = single(params.for)?.trim();

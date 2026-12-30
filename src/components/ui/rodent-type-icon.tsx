@@ -1,48 +1,22 @@
-"use client";
+import type { CSSProperties } from "react";
+import { OTHER_RODENT_ID, RODENT_TYPE_OPTIONS } from "@/lib/whererat";
 
-interface RodentTypeIconProps {
-    openmojiCode: string;
-    label: string;
-    rodentId?: string;
-    size?: number;
-}
-
+/**
+ * Silhouette for a kind of rodent, drawn to match the logo rat. Files are in
+ * `public/brand/rodents/`, one per id in `RODENT_TYPE_OPTIONS` plus a paw print for "other".
+ * It takes the color of the text around it, and is decorative: put the name next to it.
+ */
 export function RodentTypeIcon({
-    openmojiCode,
-    label,
-    rodentId,
-    size = 24,
-}: RodentTypeIconProps) {
-    // Load OpenMoji SVG from the color pack
-    const svgPath = `/openmoji/color/svg/${openmojiCode}.svg`;
-
-    // Apply filters to differentiate from base squirrel/hamster
-    const getFilterStyle = () => {
-        if (rodentId === "gerbil") {
-            return { filter: "hue-rotate(-15deg) saturate(1.1)" };
-        }
-        if (rodentId === "guinea-pig") {
-            return { filter: "saturate(0) brightness(0.85)" };
-        }
-        if (rodentId === "chipmunk") {
-            return { filter: "saturate(0) brightness(0.9)" };
-        }
-        return {};
-    };
-    const filterStyle = getFilterStyle();
-
-    return (
-        <img
-            src={svgPath}
-            alt={label}
-            title={label}
-            width={size}
-            height={size}
-            style={{
-                display: "inline-block",
-                verticalAlign: "middle",
-                ...filterStyle,
-            }}
-        />
-    );
+  type,
+  size = 24,
+  className = "",
+}: {
+  type: string;
+  size?: number;
+  className?: string;
+}) {
+  const id = RODENT_TYPE_OPTIONS.some((option) => option.id === type) ? type : OTHER_RODENT_ID;
+  const mask = `url("/brand/rodents/${id}.svg") center / contain no-repeat`;
+  const style: CSSProperties = { width: size, height: size, mask, WebkitMask: mask };
+  return <span aria-hidden className={`inline-block shrink-0 bg-current ${className}`} style={style} />;
 }
