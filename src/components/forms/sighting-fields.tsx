@@ -11,7 +11,8 @@ import type { ToolAction } from "@/components/forms/markdown-toolbar";
 import { SightingMarkdown } from "@/components/ui/sighting-markdown";
 import { RodentTypeIcon } from "@/components/ui/rodent-type-icon";
 import { CONTENT_WARNING_OPTIONS, RODENT_TYPE_OPTIONS, MAX_OTHER_RODENT_LABEL_LENGTH, OTHER_RODENT_ID, formatContentWarningLabel, formatPercentAsTimestamp } from "@/lib/whererat";
-import { RatMark } from "@/components/ui/rat-mark";
+import { ContentWarningIcon } from "@/components/ui/content-warning-icon";
+import { RodentMeter } from "@/components/ui/rodent-meter";
 import { FieldError } from "@/components/ui/notice";
 import { SwitchRow } from "@/components/ui/switch";
 
@@ -36,24 +37,7 @@ export function SwarmSignal({ count, rodentId = "rat", noun = "Rat" }: { count: 
         <span className="block text-base font-bold text-stone-900 dark:text-stone-50">{label}</span>
         {sublabel}
       </p>
-      <div className="flex shrink-0 items-end gap-1.5" aria-hidden>
-        {Array.from({ length: 6 }).map((_, i) => (
-          <span
-            key={i}
-            className={`transition-opacity duration-200 ${i < fill ? "opacity-100" : "opacity-20 [--wr-brand-mark:currentColor]"}`}
-          >
-            {rodentId === "rat" ? (
-              <RatMark pose={i % 2 ? "stand" : "sit"} size={24} facing={i % 4 > 1 ? "left" : "right"} />
-            ) : (
-              <RodentTypeIcon
-                type={rodentId}
-                size={28}
-                className={`block text-[var(--wr-brand-mark)] ${i % 4 > 1 ? "-scale-x-100" : ""}`}
-              />
-            )}
-          </span>
-        ))}
-      </div>
+      <RodentMeter types={[rodentId]} filled={fill} size={24} />
     </>
   );
 }
@@ -436,13 +420,7 @@ export function SightingContentWarningsField({
                 onChange={() => toggleChip(option.id)}
                 className="sr-only"
               />
-              <img
-                src={`/openmoji/color/svg/${option.openmojiCode}.svg`}
-                alt=""
-                width={16}
-                height={16}
-                aria-hidden
-              />
+              <ContentWarningIcon warning={option.id} />
               {formatContentWarningLabel(option.id, rodentTypes)}
             </label>
           );
@@ -456,7 +434,7 @@ export function SightingContentWarningsField({
             onChange={handleToggleOther}
             className="sr-only"
           />
-          <RodentTypeIcon type={OTHER_RODENT_ID} />
+          <ContentWarningIcon warning="other" />
           Other
         </label>
       </div>
