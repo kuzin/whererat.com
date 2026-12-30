@@ -102,7 +102,13 @@ describe("pickBackdropPath", () => {
   const art = (file_path: string, over = {}) => ({ file_path, width: 3840, iso_639_1: null, vote_average: 5, vote_count: 10, ...over });
   const pick = (...backdrops: ReturnType<typeof art>[]) => pickBackdropPath({ images: { backdrops }, backdrop_path: "/default" });
 
-  it("prefers the best-liked art without lettering that is wide enough", () => {
+  it("keeps TMDB's own pick when it is wide and has no lettering", () => {
+    expect(pick(art("/liked", { vote_average: 9 }), art("/default", { vote_average: 1 }))).toBe("/default");
+    expect(pick(art("/liked"), art("/default", { width: 1280 }))).toBe("/liked");
+    expect(pick(art("/liked"), art("/default", { iso_639_1: "en" }))).toBe("/liked");
+  });
+
+  it("otherwise prefers the best-liked art without lettering that is wide enough", () => {
     expect(
       pick(
         art("/lettered", { iso_639_1: "en", vote_average: 9 }),

@@ -74,15 +74,17 @@ const imageUrl = (size: "w780" | "original", path: string | null | undefined) =>
 const score = ({ vote_average = 0, vote_count = 0 }: TmdbImage) => (vote_average * vote_count + 5 * 3) / (vote_count + 3);
 
 /**
- * Header art: the page prints the title over it, so prefer art without lettering (TMDB leaves its
- * language empty) that is wide enough to stay sharp. Then TMDB's own pick, then the widest there is.
+ * Header art. TMDB's own pick is the best-known image of the film and usually crops well, so it wins
+ * if it is wide enough to stay sharp. The page prints the title on top, so the next choice is the
+ * best-liked wide art without lettering (TMDB leaves its language empty), then the widest there is.
  */
 export function pickBackdropPath({ images, backdrop_path }: TmdbDetails): string | undefined {
   const usable = (images?.backdrops ?? []).filter((b) => b.file_path);
   const clean = usable.filter((b) => !b.iso_639_1 && (b.width ?? 0) >= MIN_HEADER_WIDTH);
+  const own = clean.find((b) => b.file_path === backdrop_path);
   const best = clean.sort((a, b) => score(b) - score(a) || (b.width ?? 0) - (a.width ?? 0))[0];
   const widest = usable.sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
-  return best?.file_path ?? backdrop_path ?? widest?.file_path ?? undefined;
+  return own?.file_path ?? best?.file_path ?? backdrop_path ?? widest?.file_path ?? undefined;
 }
 
 /** Official trailer, then any trailer, then an official teaser, then whatever is on YouTube. */
