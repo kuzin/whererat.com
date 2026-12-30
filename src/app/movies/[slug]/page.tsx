@@ -404,10 +404,7 @@ export async function MoviePage({
   const imdbImages = movie.metadata.imdbImages ?? [];
   const youtubeTrailerKey = typeof movie.metadata.youtubeTrailerKey === "string" ? movie.metadata.youtubeTrailerKey : undefined;
   // A poster can't fill a wide header, so those titles get a plain one in the poster's color.
-  const bannerIsPoster =
-    !visuals.bannerIsWidescreen ||
-    visuals.bannerUrl === movie.posterUrl ||
-    visuals.bannerUrl.startsWith("https://m.media-amazon.com/");
+  const bannerIsPoster = !visuals.bannerIsWidescreen;
   const imdbRating = trimMeta(movie.metadata.imdbRating);
   const imdbVotes = trimMeta(movie.metadata.imdbVotes);
   const metascore = trimMeta(movie.metadata.metascore);
@@ -468,10 +465,10 @@ export async function MoviePage({
                 <MoviePoster
                   decorative
                   src={visuals.bannerUrl}
-                  alt={`${movie.title} theatrical backdrop (TMDB)`}
+                  alt=""
                   width={1280}
                   height={720}
-                  className="absolute inset-0 h-full w-full object-cover object-[center_28%]"
+                  className="absolute inset-0 h-full w-full object-cover object-[center_12%]"
                   priority
                   sizes="100vw"
                 />
@@ -598,7 +595,7 @@ export async function MoviePage({
                       ) : null}
                       {director ? (
                         <div>
-                          <dt className={sidebarDtClass}>Director</dt>
+                          <dt className={sidebarDtClass}>{isSeriesTitle ? "Created by" : "Director"}</dt>
                           <dd>
                             <ImdbCreditsInline line={director} />
                           </dd>
@@ -751,6 +748,9 @@ export async function MoviePage({
               return (
                 <form id="edit-movie-form" action={updateMovieInfo} className="py-5 grid gap-4">
                   <input type="hidden" name="slug" value={slug} />
+                  <p className="text-sm text-stone-600 dark:text-stone-400">
+                    Refreshes won&rsquo;t change what you edit here. Clear a field to go back to the automatic value.
+                  </p>
                   <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
                     Title
                     <input name="title" required defaultValue={movie.title} className="wr-input" />
@@ -784,15 +784,17 @@ export async function MoviePage({
                     Poster image URL
                     <input name="posterUrl" defaultValue={movie.posterUrl} className="wr-input" />
                   </label>
-                  <div className="flex flex-col gap-1 text-sm font-bold text-stone-700 dark:text-stone-200">
-                    Current hero banner URL
-                    <p className="break-all rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-normal text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300">
-                      {visuals.bannerUrl}
-                    </p>
+                  <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
+                    Header image URL
+                    <input
+                      name="syncedHeaderBannerUrl"
+                      defaultValue={movie.metadata.syncedHeaderBannerUrl ?? ""}
+                      className="wr-input"
+                    />
                     <span className="text-xs font-normal text-stone-600 dark:text-stone-400">
-                      Resynced {movie.metadata.lastSyncedAt ?? "never"}
+                      Wide art looks best, at least 1920px. Last refreshed {movie.metadata.lastSyncedAt || "never"}.
                     </span>
-                  </div>
+                  </label>
                   <label className="flex flex-col gap-2 text-sm font-bold text-stone-700 dark:text-stone-200">
                     Tagline
                     <input name="tagline" defaultValue={movie.metadata.tagline} className="wr-input" />

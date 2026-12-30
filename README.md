@@ -116,7 +116,7 @@ PR opened
 ## Notes
 
 - **OMDb** (`OMDB_API_KEY`) improves movie title search when set.
-- **TMDB** (`TMDB_*`) improves backdrop/lightbox stills on movie pages.
+- **TMDB** (`TMDB_*`) is the first source for covers, header images, plots, taglines, cast and release years.
 
 ## Contributing
 

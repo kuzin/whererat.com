@@ -6,17 +6,14 @@ import {
   extractMoviePagePalette,
   type MoviePagePalette,
 } from "@/lib/movie-page-palette";
-import { getTmdbBackdropUrl } from "@/lib/tmdb-banner";
+import { fetchTmdbTitle } from "@/lib/tmdb";
 
 export type MoviePageVisuals = {
   bannerUrl: string;
-  /** True when sourced from TMDB widescreen backdrop (not cropped poster art) */
+  /** False when there is no header art and this is only the poster or a placeholder. */
   bannerIsWidescreen: boolean;
   palette: MoviePagePalette | null;
   paletteDark: MoviePagePalette | null;
-  /** Synced/default banner before any manual override is applied. */
-  syncedBannerUrl: string;
-  syncedBannerIsWidescreen: boolean;
   syncedPalette: MoviePagePalette | null;
   syncedPaletteDark: MoviePagePalette | null;
   usingManualPalette: boolean;
@@ -58,29 +55,28 @@ function parsePaletteObject(raw: unknown): MoviePagePalette | null {
   return { wash, columnWash, accent, heroBloom };
 }
 
-export async function getSyncedMoviePageVisuals(movie: Movie, { forceRefresh }: { forceRefresh?: boolean } = {}): Promise<{
+export async function getSyncedMoviePageVisuals(movie: Movie): Promise<{
   bannerUrl: string;
   bannerIsWidescreen: boolean;
   palette: MoviePagePalette | null;
   paletteDark: MoviePagePalette | null;
 }> {
-  const enlargedPoster = upsizeAmazonPosterUrl(movie.posterUrl);
-  const tmdbBackdrop = await getTmdbBackdropUrl({
-    tmdbId: movie.externalIds.tmdb,
-    imdbId: movie.externalIds.imdb,
-    forceRefresh,
-  });
-  const posterCandidate = enlargedPoster || movie.posterUrl;
+  // Saved by the sync, or chosen by a moderator. Only a title that was never synced asks TMDB here.
+  const stored = movie.metadata.syncedHeaderBannerUrl;
+  const saved = typeof stored === "string" && stored ? stored : undefined;
+  const live = saved ? undefined : await fetchTmdbTitle(movie.externalIds.imdb);
+  const headerArt = saved ?? (live?.status === "ok" ? live.title.backdropUrl : undefined);
+  const posterCandidate = upsizeAmazonPosterUrl(movie.posterUrl);
   const movieTitlePlaceholder = `https://placehold.co/1200x600/292524/fef3c7/png?text=${encodeURIComponent(movie.title)}`;
 
   const bannerUrl =
-    tmdbBackdrop ||
+    headerArt ||
     posterCandidate ||
     movieTitlePlaceholder;
-  const bannerIsWidescreen = Boolean(tmdbBackdrop);
+  const bannerIsWidescreen = Boolean(headerArt);
 
   // Use palette cached during last sync if available (avoids per-request sharp processing)
-  const cachedPalette = !forceRefresh ? parsePaletteObject(movie.metadata.syncedPalette) : null;
+  const cachedPalette = parsePaletteObject(movie.metadata.syncedPalette);
   const cachedPaletteDark = cachedPalette
     ? (parsePaletteObject(movie.metadata.syncedPaletteDark) ?? deriveDarkMoviePagePalette(cachedPalette))
     : null;
@@ -105,20 +101,11 @@ export async function getMoviePageVisuals(movie: Movie): Promise<MoviePageVisual
   const { palette: manualPalette, usingOverrideAccent } = parseManualPalette(movie);
   const manualPaletteDark = parseManualDarkPalette(movie);
 
-  // Use the stored synced banner URL if available, to avoid re-fetching potentially cached wrong TMDB image.
-  const storedBannerUrl = typeof movie.metadata.syncedHeaderBannerUrl === "string" && movie.metadata.syncedHeaderBannerUrl
-    ? movie.metadata.syncedHeaderBannerUrl
-    : null;
-  const bannerUrl = storedBannerUrl ?? synced.bannerUrl;
-  const bannerIsWidescreen = storedBannerUrl ? true : synced.bannerIsWidescreen;
-
   return {
-    bannerUrl,
-    bannerIsWidescreen,
+    bannerUrl: synced.bannerUrl,
+    bannerIsWidescreen: synced.bannerIsWidescreen,
     palette: manualPalette ?? synced.palette,
     paletteDark: manualPaletteDark ?? synced.paletteDark,
-    syncedBannerUrl: synced.bannerUrl,
-    syncedBannerIsWidescreen: synced.bannerIsWidescreen,
     syncedPalette: synced.palette,
     syncedPaletteDark: synced.paletteDark,
     usingManualPalette: Boolean(manualPalette),
