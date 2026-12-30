@@ -468,7 +468,7 @@ export async function MoviePage({
                   alt=""
                   width={1280}
                   height={720}
-                  className="absolute inset-0 h-full w-full object-cover object-[center_28%]"
+                  className="absolute inset-0 h-full w-full object-cover object-[center_12%]"
                   priority
                   sizes="100vw"
                 />
