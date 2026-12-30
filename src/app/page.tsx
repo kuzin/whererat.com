@@ -18,38 +18,40 @@ import {
   CatalogPagination,
   CatalogPendingProvider,
   CatalogResultsWrapper,
-  type CatalogSortOption,
   type CatalogView,
 } from "@/components/layout/catalog-filters";
+import { resolveCatalogSort } from "@/lib/catalog-sort";
 import { RatMark } from "@/components/ui/rat-mark";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MoviePoster } from "@/components/movie/movie-poster";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export const metadata: Metadata = {
-  title: "WhereRat — Rat Sightings in Movies & TV",
-  description:
-    "An obsessive, spoiler-aware guide to rats on film. Search movies and TV shows to see where the rats appear, or add a sighting.",
-  alternates: {
-    canonical: "/",
-  },
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams?: SearchParams;
+}): Promise<Metadata> {
+  const params = searchParams ? await searchParams : {};
+  const page = parsePage(single(params.page));
+  return {
+    title: "WhereRat — Rat Sightings in Movies & TV",
+    description:
+      "An obsessive, spoiler-aware guide to rats on film. Search movies and TV shows to see where the rats appear, or add a sighting.",
+    alternates: {
+      // Each catalog page is its own page to search engines; filtered views all point home.
+      canonical: page > 1 && Object.keys(params).length === 1 ? `/?page=${page}` : "/",
+    },
+  };
+}
+
+function parsePage(value: string | undefined): number {
+  const page = parseInt(value ?? "1", 10);
+  return Number.isFinite(page) && page >= 1 ? page : 1;
+}
 
 function single(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
-}
-
-function parseCatalogSort(value: string | undefined): CatalogSortOption {
-  if (
-    value === "latest-added-title" ||
-    value === "latest-sighting" ||
-    value === "most-rats-logged" ||
-    value === "total-sightings"
-  ) {
-    return value;
-  }
-  return "latest-added-title";
 }
 
 function readSeriesYearRange(snapshot: Record<string, unknown> | undefined): string | undefined {
@@ -89,10 +91,9 @@ export default async function Home({
   const query = single(params.q) ?? "";
   const genre = single(params.genre) ?? "all";
   const rodentType = single(params.rodent) ?? "all";
-  const sort = parseCatalogSort(single(params.sort));
+  const sort = resolveCatalogSort(single(params.sort), query);
   const view: CatalogView = single(params.view) === "card" ? "card" : "list";
-  const rawPage = parseInt(single(params.page) ?? "1", 10);
-  const currentPage = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+  const currentPage = parsePage(single(params.page));
   // Three cached, independent reads (list-view movie fields, per-movie sighting metrics,
   // site-wide tallies). The catalog already excludes soft-deleted movies.
   const [catalogMovies, sightingIndex, stats] = await Promise.all([

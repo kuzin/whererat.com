@@ -121,6 +121,12 @@ test.describe("user management", () => {
     expect(await ownerCount()).toBe(1);
   });
 
+  test("a refused delete says why", async ({ page, login }) => {
+    await login();
+    await page.goto("/moderation/users?error=last_owner");
+    await expect(page.getByRole("alert").filter({ hasText: "There must always be at least one owner" })).toBeVisible();
+  });
+
   test("an owner can hand over: promote someone else first, then step down", async ({ page, login }) => {
     await login();
     await page.goto("/moderation/users?edit=acct-mod");

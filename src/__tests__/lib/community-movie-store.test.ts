@@ -99,7 +99,7 @@ function makeFakePool(initial: Row[] = []) {
       }
       // Postgres checks the ON CONFLICT arbiter (imdb_id) before raising other unique violations.
       if (rows.some((r) => r.imdb_id === imdb)) {
-        if (s.includes("on conflict (imdb_id) do nothing")) return { rows: [] };
+        if (s.includes("on conflict do nothing")) return { rows: [] };
         throw new PgError("23505", 'duplicate key value violates unique constraint "movies_imdb_id_key"');
       }
       if (rows.some((r) => r.id === id)) throw new PgError("23505", 'duplicate key value violates unique constraint "movies_pkey"');

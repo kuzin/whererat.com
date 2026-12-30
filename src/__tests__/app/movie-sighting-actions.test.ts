@@ -402,6 +402,12 @@ describe("deleteSighting", () => {
     expect(r.redirect).toBe("/movies/ratatouille?toast=deleted");
   });
 
+  it("says so when someone else already handled the sighting, instead of claiming it was deleted", async () => {
+    mockReview.mockResolvedValueOnce({ applied: false, reason: "stale", currentStatus: "rejected" });
+    const r = await run(deleteSighting, sightingForm({ returnTo: "/movies/ratatouille" }));
+    expect(r.redirect).toBe("/movies/ratatouille?toast=moderation-stale");
+  });
+
   it("other ids are soft-deleted through deleteSightingById", async () => {
     const r = await run(deleteSighting, sightingForm({ sightingId: "seed-1", returnTo: "/movies/ratatouille?sort=newest" }));
     expect(mockDeleteSighting).toHaveBeenCalledWith("seed-1");

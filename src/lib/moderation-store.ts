@@ -708,12 +708,7 @@ export async function reviewSubmission({
   const reviewedSubmission = applySubmissionEdits(submission, edits, status);
 
   const existingCatalogMovie = await findCatalogMovieForSubmission(reviewedSubmission);
-  if (
-    (decision === "approved" || decision === "edited and approved") &&
-    !existingCatalogMovie
-  ) {
-    await ensureCommunityMovieForSubmission(reviewedSubmission);
-  }
+  const needsCatalogMovie = status === "approved" && !existingCatalogMovie;
 
   const nextReviewAction: ReviewAction = {
     id: `review-${crypto.randomUUID()}`,
@@ -728,6 +723,7 @@ export async function reviewSubmission({
 
   let lostRace = false;
   let staleStatus: Submission["status"] | undefined;
+  const afterCommit: Array<() => void> = [];
   await withTransaction(async (client) => {
     if (allowedStatuses) {
       // Authoritative re-check under a row lock: a concurrent decision commits first and
@@ -743,8 +739,13 @@ export async function reviewSubmission({
         return;
       }
     }
+    // After the lock, so an approval that lost the race never publishes an empty movie page.
+    if (needsCatalogMovie) {
+      await ensureCommunityMovieForSubmission(reviewedSubmission, client, (task) => afterCommit.push(task));
+    }
     await writeReviewedSubmission(client, reviewedSubmission, nextReviewAction);
   });
+  afterCommit.forEach((task) => task());
 
   if (lostRace) {
     return { applied: false, reason: staleStatus ? "stale" : "not-found", currentStatus: staleStatus };
@@ -784,10 +785,8 @@ export async function editApprovedSubmission({
   if (submission?.status !== "approved") return false;
   const editedSubmission = applySubmissionEdits(submission, edits, "approved");
 
-  // A sighting moved to another IMDb id may name a title the catalog doesn't have yet.
-  if (!(await findCatalogMovieForSubmission(editedSubmission))) {
-    await ensureCommunityMovieForSubmission(editedSubmission);
-  }
+  const needsCatalogMovie = !(await findCatalogMovieForSubmission(editedSubmission));
+  const afterCommit: Array<() => void> = [];
 
   const saved = await withTransaction(async (client) => {
     // Re-check under a row lock: a denial that landed after the read above must win.
@@ -796,6 +795,10 @@ export async function editApprovedSubmission({
       [submissionId],
     );
     if (!live.rowCount) return false;
+    // A sighting moved to another IMDb id may name a title the catalog doesn't have yet.
+    if (needsCatalogMovie) {
+      await ensureCommunityMovieForSubmission(editedSubmission, client, (task) => afterCommit.push(task));
+    }
     await writeReviewedSubmission(client, editedSubmission, {
       id: `review-${crypto.randomUUID()}`,
       submissionId,
@@ -809,6 +812,7 @@ export async function editApprovedSubmission({
     return true;
   });
 
+  afterCommit.forEach((task) => task());
   if (saved) invalidateCatalogCache();
   return saved;
 }
