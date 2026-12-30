@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { ImdbImage, ImdbVideo } from "@/lib/whererat";
 import { tabMediaCardClass } from "@/lib/movie-tab-classes";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Badge } from "@/components/ui/badge";
 
 function formatDuration(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
@@ -243,11 +244,7 @@ function VideoCard({ video }: { video: ImdbVideo }) {
         </div>
         <div className="flex flex-col gap-1 p-3">
           {video.contentType ? (
-            <span
-              className={`w-fit rounded-lg px-1.5 py-0.5 text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200`}
-            >
-              {video.contentType}
-            </span>
+            <Badge tone="amber">{video.contentType}</Badge>
           ) : null}
           <p className="line-clamp-2 text-xs font-semibold leading-snug text-stone-800 group-hover:underline dark:text-stone-200">
             {video.name}

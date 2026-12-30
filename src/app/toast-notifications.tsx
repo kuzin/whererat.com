@@ -57,7 +57,8 @@ export function ToastNotifications() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isVisible, setIsVisible] = useState(false);
-  const toastKey = searchParams.get("toast") ?? searchParams.get("status") ?? searchParams.get("error");
+  // `error` is left to the page: login and Manage users show it beside the form.
+  const toastKey = searchParams.get("toast") ?? searchParams.get("status");
   const toast = useMemo(() => {
     if (!toastKey) return undefined;
     const base = Object.hasOwn(toastMessages, toastKey) ? toastMessages[toastKey] : undefined;

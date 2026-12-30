@@ -14,12 +14,13 @@ import { MovieRatviewsTab } from "@/components/movie/movie-ratviews-tab";
 import { MovieRatlatedTab } from "@/components/movie/movie-ratlated-tab";
 import { MovieRatMediaTab } from "@/components/movie/movie-rat-media-tab";
 import { tabCardClass } from "@/lib/movie-tab-classes";
-import { MovieSightingsPagingBar, MovieSightingsSortControl } from "@/components/movie/movie-sightings-toolbar";
+import { MovieSightingsSortControl } from "@/components/movie/movie-sightings-toolbar";
 import { ConfirmSubmitButton } from "@/components/forms/confirm-submit-button";
 import { AccentColorField } from "@/components/forms/accent-color-field";
 import { ResyncButton, ResyncMenuButton } from "@/components/forms/resync-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { ModalShell } from "@/components/ui/modal-shell";
+import { PagingBar } from "@/components/ui/paging-bar";
 import type { Action } from "@/components/ui/action-menu-row";
 import { EditSightingForm } from "@/components/movie/edit-sighting-form";
 import {
@@ -44,6 +45,7 @@ import {
   rodentSwarmNoun,
   rodentSwarmNounPlural,
   type Movie,
+  MOVIE_SIGHTINGS_PAGE_SIZE,
 } from "@/lib/whererat";
 import { getCatalogMovieBySlug, getCatalogMovies } from "@/lib/movie-catalog";
 import { getTitleShare } from "@/lib/title-share";
@@ -684,15 +686,14 @@ export async function MoviePage({
                 ) : null}
               </div>
 
-              {movieSightings.length > 0 ? (
-                <MovieSightingsPagingBar
-                  moviePath={moviePath}
-                  sort={safeSort}
-                  safePage={sightingsView.safePage}
-                  pageCount={sightingsView.pageCount}
-                  totalCount={sightingsView.totalCount}
-                />
-              ) : null}
+              <PagingBar
+                label="Sightings pages"
+                page={sightingsView.safePage}
+                pageSize={MOVIE_SIGHTINGS_PAGE_SIZE}
+                total={sightingsView.totalCount}
+                hrefFor={(page) => buildMovieSightingsPath(moviePath, { sort: safeSort, page })}
+                scroll={false}
+              />
             </div>
 
             {/* Panel 1 — Rat Facts (conditional, must match tab condition) */}

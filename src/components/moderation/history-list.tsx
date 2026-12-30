@@ -4,6 +4,7 @@ import { useState } from "react";
 import { HistoryCard } from "@/components/moderation/history-card";
 import type { Submission } from "@/lib/whererat";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PagingBar } from "@/components/ui/paging-bar";
 
 const PAGE_SIZE = 20;
 
@@ -25,8 +26,8 @@ export function HistoryList({
   removeAction: (formData: FormData) => void | Promise<void>;
 }) {
   const [page, setPage] = useState(1);
-  const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-  const safePage = Math.min(page, pageCount);
+  // Items can leave the list while you are on its last page.
+  const safePage = Math.min(page, Math.max(1, Math.ceil(items.length / PAGE_SIZE)));
   const slice = items.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   if (items.length === 0) {
@@ -54,29 +55,13 @@ export function HistoryList({
         ))}
       </div>
 
-      {pageCount > 1 ? (
-        <div className="mt-5 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={safePage === 1}
-            className="wr-btn-ghost disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            ← Previous
-          </button>
-          <p className="text-sm font-semibold text-stone-600 dark:text-stone-300">
-            Page {safePage} of {pageCount}
-          </p>
-          <button
-            type="button"
-            onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-            disabled={safePage === pageCount}
-            className="wr-btn-ghost disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Next →
-          </button>
-        </div>
-      ) : null}
+      <PagingBar
+        label={mode === "approved" ? "Approved pages" : "Denied pages"}
+        page={safePage}
+        pageSize={PAGE_SIZE}
+        total={items.length}
+        onPage={setPage}
+      />
     </>
   );
 }
