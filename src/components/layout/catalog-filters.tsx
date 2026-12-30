@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SearchIcon, SortIcon } from "@/components/ui/icons";
 import { RodentTypeIcon } from "@/components/ui/rodent-type-icon";
+import { PagingBar } from "@/components/ui/paging-bar";
 import { SelectMenu } from "@/components/ui/select-menu";
 import {
   catalogSortLabels,
@@ -310,14 +310,6 @@ type PaginationProps = {
 export function CatalogPagination({ totalResults, currentPage, pageSize }: PaginationProps) {
   const searchParams = useSearchParams();
 
-  if (totalResults <= pageSize) return null;
-
-  const totalPages = Math.ceil(totalResults / pageSize);
-  const hasPrev = currentPage > 1;
-  const hasNext = currentPage < totalPages;
-  const rangeStart = (currentPage - 1) * pageSize + 1;
-  const rangeEnd = Math.min(currentPage * pageSize, totalResults);
-
   const hrefFor = (page: number) => {
     const params = new URLSearchParams(searchParams.toString());
     if (page === 1) params.delete("page");
@@ -327,41 +319,13 @@ export function CatalogPagination({ totalResults, currentPage, pageSize }: Pagin
   };
 
   return (
-    <div className="mt-8 flex items-center justify-between gap-4 border-t border-[var(--wr-divider)] pt-6">
-      <PageLink href={hasPrev ? hrefFor(currentPage - 1) : undefined} label="Previous page">
-        ← Previous
-      </PageLink>
-
-      <p className="text-center text-sm font-semibold tabular-nums text-stone-600 dark:text-stone-400">
-        Showing {rangeStart}–{rangeEnd} of {totalResults} movies
-      </p>
-
-      <PageLink href={hasNext ? hrefFor(currentPage + 1) : undefined} label="Next page">
-        Next →
-      </PageLink>
-    </div>
-  );
-}
-
-/** A real link, so crawlers and visitors without JavaScript can reach every page; inert at the ends. */
-function PageLink({
-  href,
-  label,
-  children,
-}: {
-  href: string | undefined;
-  label: string;
-  children: React.ReactNode;
-}) {
-  const className =
-    "wr-btn-ghost px-5 py-2.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40";
-  return href ? (
-    <Link href={href} scroll={false} aria-label={label} className={className}>
-      {children}
-    </Link>
-  ) : (
-    <button type="button" disabled aria-label={label} className={className}>
-      {children}
-    </button>
+    <PagingBar
+      label="Catalog pages"
+      page={currentPage}
+      pageSize={pageSize}
+      total={totalResults}
+      hrefFor={hrefFor}
+      scroll={false}
+    />
   );
 }

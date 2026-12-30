@@ -13,6 +13,7 @@ import {
 import { MovieSearchField } from "@/components/forms/movie-search-field";
 import { ImageUploadGallery } from "@/components/forms/image-upload-gallery";
 import { ErrorNotice, FieldError } from "@/components/ui/notice";
+import { SwitchRow } from "@/components/ui/switch";
 
 // Main SubmitForm component (restored full implementation)
 type PreselectedMovie = {
@@ -315,31 +316,17 @@ export function SubmitForm({
       <div className="grid gap-6 border-t border-[var(--wr-divider)] pt-8">
         <SectionHeader title="Other settings" />
         <div className="overflow-hidden rounded-xl wr-inset">
-          <label className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100 dark:text-stone-100 dark:hover:bg-white/5">
-            <span>Contains plot spoilers</span>
-            <span className="relative inline-flex shrink-0 items-center">
-              <input name="spoiler" type="checkbox" className="peer sr-only" />
-              <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-[var(--wr-selected-bg)] dark:bg-stone-600 dark:peer-checked:bg-[var(--wr-selected-bg)]" />
-              <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
-            </span>
-          </label>
+          <SwitchRow name="spoiler" label="Contains plot spoilers" />
 
           <SightingContentWarningsField embedded rodentTypes={selectedRodentTypes} />
 
           {canAutoApprove ? (
-            <label className="flex cursor-pointer items-center justify-between gap-4 border-t border-stone-900/8 px-4 py-3 text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100 dark:border-white/8 dark:text-stone-100 dark:hover:bg-white/5">
-              <span>
-                <span className="block">Auto-approve this submission</span>
-                <span className="mt-0.5 block text-xs font-medium text-stone-600 dark:text-stone-400">
-                  Signed in as {moderatorName} · skips the pending queue
-                </span>
-              </span>
-              <span className="relative inline-flex shrink-0 items-center">
-                <input name="autoApprove" type="checkbox" className="peer sr-only" />
-                <span className="block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-[var(--wr-selected-bg)] dark:bg-stone-600 dark:peer-checked:bg-[var(--wr-selected-bg)]" />
-                <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
-              </span>
-            </label>
+            <SwitchRow
+              name="autoApprove"
+              label="Auto-approve this submission"
+              hint={<>Signed in as {moderatorName} · skips the pending queue</>}
+              className="border-t border-stone-900/8 dark:border-white/8"
+            />
           ) : null}
         </div>
       </div>

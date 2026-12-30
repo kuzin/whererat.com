@@ -16,7 +16,8 @@ const C = {
   text: "#1c1410",
   muted: "#57534e",
   accent: "#ea580c",
-  accentHover: "#c2410c",
+  /** Behind white text and for small orange text: the brand orange is too light for either. */
+  accentDeep: "#c2410c",
   amber: "#a16207",
   panelBg: "#fef9ec",
   panelBorder: "#f1d9a8",
@@ -113,18 +114,14 @@ function renderBlock(block: EmailContentBlock, centered?: boolean): string {
       // Otherwise, render as a row of thumbnails (moderation style)
       const images = block.images.slice(0, 5);
       if (!images.length) return "";
-      const cells = images
+      // Inline images wrap on a phone, where a table row would widen the whole email.
+      const thumbs = images
         .map(
-          (img) => `
-            <td valign="top" style="padding:0 6px 0 0;vertical-align:top">
-              <img src="${escapeHtml(img.url)}" alt="${escapeHtml(img.alt ?? "")}" width="104" height="104" style="display:block;width:104px;height:104px;object-fit:cover;border-radius:10px;border:1px solid ${C.borderSoft};outline:none">
-            </td>`,
+          (img) =>
+            `<img src="${escapeHtml(img.url)}" alt="${escapeHtml(img.alt ?? "")}" width="104" height="104" style="display:inline-block;width:104px;height:104px;margin:0 6px 6px 0;object-fit:cover;border-radius:10px;border:1px solid ${C.borderSoft};outline:none">`,
         )
         .join("");
-      return `
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:2px 0 18px;border-collapse:separate">
-          <tr>${cells}</tr>
-        </table>`;
+      return `<div style="margin:2px 0 12px;font-size:0">${thumbs}</div>`;
     }
     case "button":
       if (centered) {
@@ -133,7 +130,7 @@ function renderBlock(block: EmailContentBlock, centered?: boolean): string {
             <tr><td align="center">
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border-spacing:0">
                 <tr>
-                  <td style="background:${C.accent};border-radius:12px">
+                  <td style="background:${C.accentDeep};border-radius:12px">
                     <a href="${escapeHtml(block.button.href)}" style="display:inline-block;padding:10px 20px;font-family:${FONT_STACK};font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;letter-spacing:-0.005em">${escapeHtml(block.button.label)}</a>
                   </td>
                 </tr>
@@ -145,7 +142,7 @@ function renderBlock(block: EmailContentBlock, centered?: boolean): string {
         return `
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:6px 0 12px;border-collapse:separate;border-spacing:0">
             <tr>
-              <td style="background:${C.accent};border-radius:12px">
+              <td style="background:${C.accentDeep};border-radius:12px">
                 <a href="${escapeHtml(block.button.href)}" style="display:block;padding:10px 20px;font-family:${FONT_STACK};font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;letter-spacing:-0.005em;text-align:center">${escapeHtml(block.button.label)}</a>
               </td>
             </tr>
@@ -154,7 +151,7 @@ function renderBlock(block: EmailContentBlock, centered?: boolean): string {
       return `
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 12px;border-collapse:separate;border-spacing:0">
           <tr>
-            <td style="background:${C.accent};border-radius:12px">
+            <td style="background:${C.accentDeep};border-radius:12px">
               <a href="${escapeHtml(block.button.href)}" style="display:inline-block;padding:10px 20px;font-family:${FONT_STACK};font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;letter-spacing:-0.005em">${escapeHtml(block.button.label)}</a>
             </td>
           </tr>
@@ -191,7 +188,7 @@ export function renderBrandedEmail(email: BrandedEmail): { html: string; text: s
     ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:${C.bg};opacity:0">${escapeHtml(email.preheader)}</div>`
     : "";
   const eyebrow = email.eyebrow
-    ? `<p style="margin:0 0 6px;font-family:${FONT_STACK};font-size:11px;line-height:1.2;color:${C.accent};letter-spacing:0.08em;text-transform:uppercase;font-weight:600">${escapeHtml(email.eyebrow)}</p>`
+    ? `<p style="margin:0 0 6px;font-family:${FONT_STACK};font-size:11px;line-height:1.2;color:${C.accentDeep};letter-spacing:0.08em;text-transform:uppercase;font-weight:600">${escapeHtml(email.eyebrow)}</p>`
     : "";
   const cardIcon = email.emoji
     ? `<div style="text-align:center;padding:4px 0 16px;font-size:60px;line-height:1">${email.emoji}</div>`

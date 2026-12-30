@@ -6,6 +6,7 @@ import type { ImdbReview } from "@/lib/whererat";
 import { tabCardClass } from "@/lib/movie-tab-classes";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RatMark } from "@/components/ui/rat-mark";
+import { SwitchFilter } from "@/components/ui/switch";
 
 const RODENT_RE =
   /\b(rats?|ratty|rat-like|ratcatcher|mice|mouse|rodents?|gerbils?|hamsters?|squirrels?|voles?|beavers?|marmots?|guinea\s+pigs?|murine|vermin)\b/gi;
@@ -148,26 +149,12 @@ export function MovieRatviewsTab({ reviews }: Props) {
       {reviews.length > 1 ? (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           {ratCount > 0 ? (
-            <button
-              type="button"
-              role="switch"
-              aria-checked={onlyRats}
-              onClick={() => setOnlyRats((v) => !v)}
-              className="inline-flex min-h-11 items-center gap-3 rounded-lg text-sm font-bold text-stone-800 outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-4 focus-visible:ring-offset-transparent dark:text-stone-200"
-            >
-              <span
-                aria-hidden
-                className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 ${onlyRats ? "bg-orange-600" : "bg-stone-500 dark:bg-stone-600"}`}
-              >
-                <span
-                  className={`absolute left-1 top-1 size-5 rounded-full bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none ${onlyRats ? "translate-x-5" : ""}`}
-                />
-              </span>
-              <span>
-                Mentions rodents{" "}
-                <span className="font-medium tabular-nums text-stone-600 dark:text-stone-400">({ratCount})</span>
-              </span>
-            </button>
+            <SwitchFilter
+              label="Mentions rodents"
+              count={ratCount}
+              checked={onlyRats}
+              onChange={(event) => setOnlyRats(event.target.checked)}
+            />
           ) : (
             <span aria-hidden className="max-sm:hidden" />
           )}
@@ -241,6 +228,7 @@ function ReviewCard({
           {review.rating != null ? <StarRating rating={review.rating} /> : null}
           {review.mentionsRat ? (
             <span
+              role="img"
               aria-label="Mentions rats"
               className="cursor-default leading-none"
               title="This review mentions rats!"

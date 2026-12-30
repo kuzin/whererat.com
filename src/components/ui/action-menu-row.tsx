@@ -270,6 +270,7 @@ function ActionMenuItem({ action, onClose }: { action: Action; onClose: () => vo
                     <ConfirmSubmitButton
                         type="submit"
                         className={cls}
+                        role="menuitem"
                         confirmMessage={action.confirmMessage}
                         confirmDetail={action.confirmDetail}
                     >

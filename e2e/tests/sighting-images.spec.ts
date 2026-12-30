@@ -132,14 +132,14 @@ test.describe("sighting images", () => {
     await login();
     await page.goto("/moderation/images");
     await expect(page.getByText("Showing 1–24 of 25")).toBeVisible();
-    await expect(page.getByRole("link", { name: "← Previous" })).toHaveCount(0);
-    await expect(page.getByText("← Previous")).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByRole("link", { name: "Previous page" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Previous page" })).toBeDisabled();
 
-    await page.getByRole("link", { name: "Next →" }).click();
+    await page.getByRole("link", { name: "Next page" }).click();
     await expect(page).toHaveURL(/page=2/);
     await expect(page.getByText("Showing 25–25 of 25")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Next →" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "← Previous" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Next page" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Previous page" })).toBeVisible();
   });
 
   test("only the owner gets it: a moderator sees no button and is sent back from the page", async ({ page, login }) => {
